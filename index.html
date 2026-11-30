@@ -1475,7 +1475,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.11.27.1</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.11.30.1</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -10298,6 +10298,8 @@ function bkCopiar() {
   .pv-visual.pv-export th.pv-sorted { color: var(--pv-mut); }
   .pv-tabela td.pv-cod { font-size: 17px; font-weight: 700; width: 64px; color: var(--pv-fg); }
   .pv-tabela td.pv-tk { text-align: center; width: 92px; }
+  .pv-tabela th.pv-th-prop { white-space: normal; min-width: 128px; max-width: 150px; line-height: 1.25; }
+  .pv-tabela td.pv-prop { min-width: 128px; }
   .pv-tabela .pv-tk-zero { font-weight: 700; opacity: .55; }
   .pv-tabela .pv-tk-nd { opacity: .5; cursor: help; }
   .pv-grip { cursor: grab; color: var(--pv-mut); font-size: 18px; line-height: 1.2; user-select: none; padding: 0 2px; }
@@ -10444,6 +10446,22 @@ function pvTicketsTd(c) {
   if (!t.n) return '<td class="pv-tk"><span class="pv-tk-zero" title="Nenhum ticket de Digitação de pedidos em aberto">0</span></td>';
   return '<td class="pv-tk"><button type="button" class="tk-count-btn" onclick="abrirTicketsCliente(\'' + c.id + '\', false, true)" title="Ver os ' + t.n + ' ticket' + (t.n === 1 ? '' : 's') + ' de Digitação de pedidos em aberto">' + t.n + '</button></td>';
 }
+// ── "Proposta assinada e faturamento liberado": UMA coluna sim/não por cliente (2026-11-30) ──
+// Guardada dentro do mesmo jsonb `etapas` como etapas.proposta = { status: 'ok'|'pendente', data } — não é uma das 6 etapas da linha do tempo
+// (não entra no % de Status) e não exige SQL novo.
+function pvPropostaOk(r) { return pvStatusDe(r, 'proposta') === 'ok'; }
+function pvPropostaTd(r) {
+  const ok = pvPropostaOk(r), d = r.etapas.proposta && r.etapas.proposta.data;
+  return '<td class="pv-td pv-prop"><div class="pv-step pv-' + (ok ? 'ok' : 'pendente') + '">'
+    + '<button type="button" class="pv-node" onclick="pvTogglePropostaFaturamento(\'' + r.cliente_id + '\')" title="Proposta assinada e faturamento liberado — clique para marcar ou desmarcar">' + (ok ? '✓' : '') + '</button>'
+    + '<div class="pv-tag">' + (ok ? 'Liberado' : 'Pendente') + '</div>'
+    + (ok && d ? '<small class="pv-sub">em ' + escapeHtml(formatDate(d)) + '</small>' : '') + '</div></td>';
+}
+function pvTogglePropostaFaturamento(id) {
+  pvAtualizar(id, r => {
+    r.etapas.proposta = pvPropostaOk(r) ? { status: 'pendente' } : { status: 'ok', data: todayStr() };
+  });
+}
 function pvCelulaHtml(r, k) {
   const st = pvStatusDe(r, k);
   let sub = '';
@@ -10484,10 +10502,10 @@ function renderPedidoVenda() {
         [[nHC, '#22C55E', 'Hard Care concluído'], [nHCand, '#F59E0B', 'Hard Care em andamento'], [linhas.length - nHC - nHCand, '#64748B', 'Hard Care não iniciado']].filter(p => p[0] > 0),
         [['#22C55E', 'Hard Care concluído', nHC], ['#F59E0B', 'Hard Care em andamento', nHCand], ['#64748B', 'Hard Care não iniciado', linhas.length - nHC - nHCand]], 'v7-compacta') + '</div>' : '';
   const corpo = linhas.length
-    ? '<table class="pv-tabela"><thead><tr>' + pvThHtml('codigo', 'Código') + pvThHtml('nome', 'Cliente') + pvThHtml('tickets', 'Tickets') + PV_ETAPAS.map(([k, n]) => pvThHtml(k, n)).join('') + pvThHtml('status', 'Status') + '</tr></thead><tbody>'
+    ? '<table class="pv-tabela"><thead><tr>' + pvThHtml('codigo', 'Código') + pvThHtml('nome', 'Cliente') + pvThHtml('proposta', 'Proposta assinada e faturamento liberado') + pvThHtml('tickets', 'Tickets') + PV_ETAPAS.map(([k, n]) => pvThHtml(k, n)).join('') + pvThHtml('status', 'Status') + '</tr></thead><tbody>'
       + linhas.map(({ r, c }) => '<tr data-id="' + r.cliente_id + '"><td class="pv-cod">' + escapeHtml(c.codigo || '') + '</td><td><div class="pv-cli-wrap">' + (pvSortCol ? '' : '<span class="pv-grip" title="Arraste para reordenar" onmousedown="this.closest(\'tr\').draggable=true" onmouseup="this.closest(\'tr\').draggable=false">⠿</span>') + '<div><button type="button" class="pv-cli" onclick="pvAbrir(\'' + r.cliente_id + '\')" title="Abrir checklist de Setup e Validação">' + escapeHtml(c.nome) + '</button>'
           + '<span class="pv-cli-sub">' + pvSubFase(c) + '</span></div></div></td>'
-          + pvTicketsTd(c) + PV_ETAPAS.map(([k]) => pvCelulaHtml(r, k)).join('') + pvPctTd(r) + '</tr>').join('')
+          + pvPropostaTd(r) + pvTicketsTd(c) + PV_ETAPAS.map(([k]) => pvCelulaHtml(r, k)).join('') + pvPctTd(r) + '</tr>').join('')
       + '</tbody></table>'
     : '<div class="pv-vazio">Nenhum cliente neste módulo ainda. Use "Adicionar cliente" para começar.</div>';
   el.innerHTML = pvAbasHtml() + '<div class="pv-topo"><div><h2 style="margin:0 0 4px;">Módulo de Digitação de pedido</h2><p class="bk-sub" style="margin:0;">Andamento do módulo em cada cliente. Clique no selo de uma etapa para avançar (Pendente → Em andamento → Concluído) e no nome do cliente para ver o Setup e a Validação.</p></div>'
@@ -10514,7 +10532,7 @@ function pvOrdenar(col) {
 }
 function pvThHtml(col, rotulo) {
   const ativo = pvSortCol === col;
-  return '<th class="pv-sort' + (col === 'status' ? ' pv-status-th' : (col !== 'codigo' && col !== 'nome' ? ' pv-c' : '')) + (ativo ? ' pv-sorted' : '') + '" onclick="pvOrdenar(\'' + col + '\')" title="Ordenar por ' + escapeHtml(rotulo) + '">' + escapeHtml(rotulo) + (ativo ? (pvSortDir === 'asc' ? ' ▲' : ' ▼') : '') + '</th>';
+  return '<th class="pv-sort' + (col === 'status' ? ' pv-status-th' : (col !== 'codigo' && col !== 'nome' ? ' pv-c' : '')) + (ativo ? ' pv-sorted' : '') + (col === 'proposta' ? ' pv-th-prop' : '') + '" onclick="pvOrdenar(\'' + col + '\')" title="Ordenar por ' + escapeHtml(rotulo) + '">' + escapeHtml(rotulo) + (ativo ? (pvSortDir === 'asc' ? ' ▲' : ' ▼') : '') + '</th>';
 }
 function pvAplicarOrdenacao(base) {
   if (!pvSortCol) return base;
@@ -10693,7 +10711,7 @@ async function pvRemover(id) {
 // ── exportar ──
 function pvTexto() {
   const linhas = pvLinhas();
-  const l1 = linhas.map(({ r, c }) => '• ' + c.nome + ': ' + PV_ETAPAS.map(([k, n]) => {
+  const l1 = linhas.map(({ r, c }) => '• ' + c.nome + ': Proposta assinada e faturamento liberado ' + (pvPropostaOk(r) ? 'SIM' : 'PENDENTE') + ' · ' + PV_ETAPAS.map(([k, n]) => {
     const st = PV_STATUS[pvStatusDe(r, k)].toUpperCase();
     const h = k === 'hardcare' ? pvHardCare(r) : null;
     return n + ' ' + st + (k === 'setup' ? ' (' + pvFeitos(r, 'setup') + '/' + pvItens(r, 'setup').length + ')' : '') + (k === 'validacao' ? ' (' + pvFeitos(r, 'validacao') + '/' + pvItens(r, 'validacao').length + ')' : '') + (h ? ' (' + h.txt + ')' : '');
