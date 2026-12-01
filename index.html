@@ -1475,7 +1475,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.11.30.1</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.01.1</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -10481,6 +10481,7 @@ function renderPedidoVenda() {
   if (!el) return;
   if (pvAba === 'ocorrencias') { el.innerHTML = pvAbasHtml() + ocTelaHtml(); return; }
   if (pvAba === 'guia') { guiaRender(el); return; }
+  if (pvAba === 'pedidos') { el.innerHTML = pvAbasHtml() + pdTelaHtml(); return; }
   if (pvDados === null) {
     if (!pvCarregando) pvCarregar();
     if (typeof garantirLicencasErp === 'function') garantirLicencasErp();   // só para sugerir (★) quem tem o módulo no ERP
@@ -11114,6 +11115,7 @@ function pvAbasHtml() {
   return '<div class="pv-abas">'
     + '<button type="button" class="pv-aba' + (pvAba === 'andamento' ? ' on' : '') + '" onclick="pvSetAba(\'andamento\')">Andamento do módulo</button>'
     + '<button type="button" class="pv-aba' + (pvAba === 'ocorrencias' ? ' on' : '') + '" onclick="pvSetAba(\'ocorrencias\')">Ocorrências' + (n ? '<span class="pv-aba-n">' + n + '</span>' : '') + '</button>'
+    + '<button type="button" class="pv-aba' + (pvAba === 'pedidos' ? ' on' : '') + '" onclick="pvSetAba(\'pedidos\')">Pedidos</button>'
     + '<button type="button" class="pv-aba' + (pvAba === 'guia' ? ' on' : '') + '" onclick="pvSetAba(\'guia\')">Guia</button></div>';
 }
 
@@ -11749,6 +11751,118 @@ async function guiaExcluir(id) {
   guiaLimparStorage((Array.isArray(e.imagens) ? e.imagens : []).map(i => i.path));
   guiaDados = guiaDados.filter(x => x.id !== id);
   guiaPintarLista();
+}
+</script>
+<style id="pd-css">
+  .pd-barra { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin: 0 0 10px; }
+  .pd-chip { font-family: inherit; font-size: 13px; font-weight: 700; padding: 7px 16px; border-radius: 999px; cursor: pointer; border: 1px solid var(--border-light); background: var(--white); color: var(--text-main); }
+  .pd-chip:hover { border-color: var(--navy); }
+  .pd-chip.on { background: var(--navy); border-color: var(--navy); color: var(--on-navy, #fff); }
+  .pd-esp { flex: 1; }
+  .pd-datas { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; color: var(--text-main); }
+  .pd-datas input[type=date] { font-family: inherit; font-size: 13px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--border-light); background: var(--white); color: var(--text-main); }
+  .pd-info { margin: 0 0 12px; font-size: 12.5px; color: var(--gray-text); }
+  .pd-info b { color: var(--text-main); }
+  .pd-quadro { border: 1px solid var(--border-light); border-radius: 14px; background: var(--white); overflow-x: auto; }
+  .pd-tab { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .pd-tab th { text-align: left; font-size: 12px; font-weight: 700; color: var(--gray-text); padding: 12px 16px; border-bottom: 1px solid var(--border-light); vertical-align: bottom; }
+  .pd-tab td { padding: 12px 16px; border-bottom: 1px solid rgba(127, 127, 127, .15); }
+  .pd-tab th.n, .pd-tab td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .pd-tab tbody tr:hover td { background: rgba(127, 127, 127, .06); }
+  .pd-tab tfoot td { font-weight: 800; border-bottom: 0; border-top: 2px solid var(--border-light); }
+  .pd-tab td.pd-nome { font-weight: 600; }
+  .pd-zero { color: var(--gray-text); opacity: .6; }
+  .pd-nota { margin: 10px 2px 0; font-size: 12px; color: var(--gray-text); }
+</style>
+<script>
+/* ── Pedidos por empresa (Digitação de pedido → guia "Pedidos", 2026-12-01) ──
+   Para cada empresa: pedidos digitados, pedidos com nº no ERP, orçamentos com nº no ERP e o total enviado, dos documentos CRIADOS no período.
+   Lê pela função tickets-erp (?modo=pedidos&desde=&ate=, versão 7); com a função antiga mostra o aviso para publicar. Só leitura. */
+let pdFiltro = { modo: 'hoje', ini: '', fim: '' };
+let pdBuscando = '';
+const pdCache = new Map();   // 'desde|ate' -> { linhas, erro, em }
+const PD_MODOS = [['hoje', 'Hoje'], ['ontem', 'Ontem'], ['semana', 'Semana'], ['mes', 'Mês'], ['ano', 'Ano'], ['periodo', 'Período…']];
+
+function pdIntervalo() {
+  const hoje = todayStr(), [y, m] = hoje.split('-').map(Number), mo = pdFiltro.modo;
+  if (mo === 'ontem') { const o = addDays(hoje, -1); return { desde: o, ate: o }; }
+  if (mo === 'semana') return { desde: segundaDe(hoje), ate: hoje };
+  if (mo === 'mes') return { desde: y + '-' + String(m).padStart(2, '0') + '-01', ate: hoje };
+  if (mo === 'ano') return { desde: y + '-01-01', ate: hoje };
+  if (mo === 'periodo') {
+    let d = pdFiltro.ini || hoje, a = pdFiltro.fim || hoje;
+    if (a > hoje) a = hoje;
+    if (d > a) d = a;
+    return { desde: d, ate: a };
+  }
+  return { desde: hoje, ate: hoje };
+}
+function pdSetModo(m) {
+  pdFiltro.modo = m;
+  if (m === 'periodo' && !pdFiltro.ini) { pdFiltro.ini = todayStr(); pdFiltro.fim = todayStr(); }
+  renderPedidoVenda();
+}
+function pdDatas(campo, v) { pdFiltro[campo] = v || ''; }   // só guarda; a consulta sai no "Aplicar"
+function pdAplicar() { renderPedidoVenda(); }
+function pdAtualizar() { pdCarregar(true); pdRepintar(); }
+
+function pdCarregar(forcar) {
+  const { desde, ate } = pdIntervalo(), chave = desde + '|' + ate, c = pdCache.get(chave);
+  if (pdBuscando === chave) return;
+  if (!forcar && c && Date.now() - c.em < 120000) return;
+  pdBuscando = chave;
+  (async () => {
+    let r;
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) throw new Error('Sessão expirada — entre de novo.');
+      const res = await fetch(TICKETS_ERP_FN_URL + '?modo=pedidos&desde=' + desde + '&ate=' + ate, { headers: { Authorization: 'Bearer ' + session.access_token } });
+      const json = await res.json();
+      if (!res.ok || json.error) throw new Error(json.error || ('Erro ' + res.status));
+      if (!Array.isArray(json.pedidos_empresas)) throw new Error('a função tickets-erp publicada é antiga (não traz os pedidos por empresa): publique a versão atual.');
+      r = { linhas: json.pedidos_empresas, erro: '', em: Date.now() };
+    } catch (err) { r = { linhas: null, erro: (err && err.message) || String(err), em: Date.now() }; }
+    pdCache.set(chave, r);
+    pdBuscando = '';
+    pdRepintar();
+  })();
+}
+function pdRepintar() {
+  if (typeof activeTab === 'undefined' || activeTab !== 'pedidovenda' || pvAba !== 'pedidos') return;
+  const corpo = document.getElementById('pd-corpo');
+  if (corpo) corpo.innerHTML = pdCorpoHtml();
+}
+const pdNum = n => (Number(n) || 0).toLocaleString('pt-BR');
+const pdCel = n => '<td class="n' + (n ? '' : ' pd-zero') + '">' + pdNum(n) + '</td>';
+
+function pdCorpoHtml() {
+  const { desde, ate } = pdIntervalo(), chave = desde + '|' + ate, c = pdCache.get(chave);
+  const per = desde === ate ? formatDate(desde) : formatDate(desde) + ' a ' + formatDate(ate);
+  let info = 'Período: <b>' + per + '</b> · contado pela data em que o pedido foi digitado';
+  if (pdBuscando === chave) info += ' · atualizando…';
+  else if (c && c.em) info += ' · lido às ' + new Date(c.em).toLocaleTimeString('pt-BR');
+  info = '<div class="pd-info">' + info + '</div>';
+  if (!c) return info + '<div class="pv-vazio">Carregando…</div>';
+  if (!c.linhas) return info + '<div class="pv-vazio" style="color:var(--red)">Não consegui ler os pedidos: ' + escapeHtml(c.erro) + '</div>';
+  const linhas = c.linhas.map(l => {
+    const cli = (typeof tkClienteDoPainel === 'function') ? tkClienteDoPainel(l.empresa_id) : null;
+    return { nome: cli ? cli.nome : (l.nome || ('Empresa ' + l.empresa_id)), dig: Number(l.pedidos_digitados) || 0, ped: Number(l.pedidos_no_erp) || 0, orc: Number(l.orcamentos_no_erp) || 0 };
+  });
+  if (!linhas.length) return info + '<div class="pv-vazio">Nenhum pedido digitado neste período.</div>';
+  const t = linhas.reduce((s, l) => ({ dig: s.dig + l.dig, ped: s.ped + l.ped, orc: s.orc + l.orc }), { dig: 0, ped: 0, orc: 0 });
+  return info + '<div class="pd-quadro"><table class="pd-tab"><thead><tr><th>Empresa</th><th class="n">Pedidos digitados</th><th class="n">Pedidos com nº no ERP</th><th class="n">Orçamentos com nº no ERP</th><th class="n">Total enviado</th></tr></thead><tbody>'
+    + linhas.map(l => '<tr><td class="pd-nome">' + escapeHtml(l.nome) + '</td>' + pdCel(l.dig) + pdCel(l.ped) + pdCel(l.orc) + pdCel(l.ped + l.orc) + '</tr>').join('')
+    + '</tbody><tfoot><tr><td>Total</td>' + pdCel(t.dig) + pdCel(t.ped) + pdCel(t.orc) + pdCel(t.ped + t.orc) + '</tr></tfoot></table></div>'
+    + '<div class="pd-nota">“Pedidos digitados” inclui os cancelados e os que ficaram em aberto. “Com nº no ERP” é o que o Winthor já gravou e devolveu com número.</div>';
+}
+function pdTelaHtml() {
+  pdCarregar(false);
+  const hoje = todayStr();
+  const botoes = PD_MODOS.map(([k, t]) => '<button type="button" class="pd-chip' + (pdFiltro.modo === k ? ' on' : '') + '" onclick="pdSetModo(\'' + k + '\')">' + t + '</button>').join('');
+  const datas = pdFiltro.modo === 'periodo'
+    ? '<span class="pd-datas">De <input type="date" id="pd-ini" value="' + escapeHtml(pdFiltro.ini) + '" max="' + hoje + '" onchange="pdDatas(\'ini\', this.value)"> até <input type="date" id="pd-fim" value="' + escapeHtml(pdFiltro.fim) + '" max="' + hoje + '" onchange="pdDatas(\'fim\', this.value)"> <button type="button" class="pd-chip" onclick="pdAplicar()">Aplicar</button></span>'
+    : '';
+  return '<div class="pd-barra">' + botoes + datas + '<span class="pd-esp"></span><button type="button" class="pd-chip" onclick="pdAtualizar()" title="Ler de novo do ERP">🔄 Atualizar</button></div><div id="pd-corpo">' + pdCorpoHtml() + '</div>';
 }
 </script>
 </body>
