@@ -1475,7 +1475,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.01.1</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.01.2</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -11776,8 +11776,8 @@ async function guiaExcluir(id) {
 </style>
 <script>
 /* ── Pedidos por empresa (Digitação de pedido → guia "Pedidos", 2026-12-01) ──
-   Para cada empresa: pedidos digitados, pedidos com nº no ERP, orçamentos com nº no ERP e o total enviado, dos documentos CRIADOS no período.
-   Lê pela função tickets-erp (?modo=pedidos&desde=&ate=, versão 7); com a função antiga mostra o aviso para publicar. Só leitura. */
+   Para cada empresa: pedidos digitados, pedidos com nº no ERP, orçamentos com nº no ERP e o total enviado, (digitados: pelo dia em que foram criados; no ERP: pelo dia em que entraram no ERP).
+   Lê pela função tickets-erp (?modo=pedidos&desde=&ate=, versão 8); com a função antiga mostra o aviso para publicar. Só leitura. */
 let pdFiltro = { modo: 'hoje', ini: '', fim: '' };
 let pdBuscando = '';
 const pdCache = new Map();   // 'desde|ate' -> { linhas, erro, em }
@@ -11819,7 +11819,7 @@ function pdCarregar(forcar) {
       const res = await fetch(TICKETS_ERP_FN_URL + '?modo=pedidos&desde=' + desde + '&ate=' + ate, { headers: { Authorization: 'Bearer ' + session.access_token } });
       const json = await res.json();
       if (!res.ok || json.error) throw new Error(json.error || ('Erro ' + res.status));
-      if (!Array.isArray(json.pedidos_empresas)) throw new Error('a função tickets-erp publicada é antiga (não traz os pedidos por empresa): publique a versão atual.');
+      if (!Array.isArray(json.pedidos_empresas) || Number(json.versao) < 8) throw new Error('a função tickets-erp publicada é antiga (não traz a regra atual dos pedidos por empresa): publique a versão atual.');
       r = { linhas: json.pedidos_empresas, erro: '', em: Date.now() };
     } catch (err) { r = { linhas: null, erro: (err && err.message) || String(err), em: Date.now() }; }
     pdCache.set(chave, r);
@@ -11838,7 +11838,7 @@ const pdCel = n => '<td class="n' + (n ? '' : ' pd-zero') + '">' + pdNum(n) + '<
 function pdCorpoHtml() {
   const { desde, ate } = pdIntervalo(), chave = desde + '|' + ate, c = pdCache.get(chave);
   const per = desde === ate ? formatDate(desde) : formatDate(desde) + ' a ' + formatDate(ate);
-  let info = 'Período: <b>' + per + '</b> · contado pela data em que o pedido foi digitado';
+  let info = 'Período: <b>' + per + '</b> · digitados pela data de criação · no ERP pela data em que entraram no ERP';
   if (pdBuscando === chave) info += ' · atualizando…';
   else if (c && c.em) info += ' · lido às ' + new Date(c.em).toLocaleTimeString('pt-BR');
   info = '<div class="pd-info">' + info + '</div>';
@@ -11850,10 +11850,10 @@ function pdCorpoHtml() {
   });
   if (!linhas.length) return info + '<div class="pv-vazio">Nenhum pedido digitado neste período.</div>';
   const t = linhas.reduce((s, l) => ({ dig: s.dig + l.dig, ped: s.ped + l.ped, orc: s.orc + l.orc }), { dig: 0, ped: 0, orc: 0 });
-  return info + '<div class="pd-quadro"><table class="pd-tab"><thead><tr><th>Empresa</th><th class="n">Pedidos digitados</th><th class="n">Pedidos com nº no ERP</th><th class="n">Orçamentos com nº no ERP</th><th class="n">Total enviado</th></tr></thead><tbody>'
+  return info + '<div class="pd-quadro"><table class="pd-tab"><thead><tr><th>Empresa</th><th class="n">Pedidos digitados</th><th class="n">Pedidos no ERP</th><th class="n">Orçamentos no ERP</th><th class="n">Total enviado</th></tr></thead><tbody>'
     + linhas.map(l => '<tr><td class="pd-nome">' + escapeHtml(l.nome) + '</td>' + pdCel(l.dig) + pdCel(l.ped) + pdCel(l.orc) + pdCel(l.ped + l.orc) + '</tr>').join('')
     + '</tbody><tfoot><tr><td>Total</td>' + pdCel(t.dig) + pdCel(t.ped) + pdCel(t.orc) + pdCel(t.ped + t.orc) + '</tr></tfoot></table></div>'
-    + '<div class="pd-nota">“Pedidos digitados” inclui os cancelados e os que ficaram em aberto. “Com nº no ERP” é o que o Winthor já gravou e devolveu com número.</div>';
+    + '<div class="pd-nota">“Pedidos digitados” conta o dia em que foram criados no Intelipulse e inclui cancelados e em aberto. “Pedidos no ERP” e “Orçamentos no ERP” contam o dia em que entraram no ERP (Winthor), sem os cancelados, só do que foi digitado no Intelipulse — um pedido de ontem que o ERP gravou hoje entra hoje.</div>';
 }
 function pdTelaHtml() {
   pdCarregar(false);
