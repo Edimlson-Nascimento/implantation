@@ -1475,7 +1475,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.02.2</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.02.3</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -11916,13 +11916,24 @@ const adSemanas = new Map();   // segunda -> { linhas, empresas, erro, em }
 let adFila = [], adAtivos = 0;
 const AD_COR = { migrou: '#1D9E75', divide: '#EF9F27', testa: '#D85A30', nao: '#E24B4A' };
 
+function adEmpresasModulo() {   // empresas (id do ERP) dos clientes que estão no módulo de Digitação de pedido, sem a Intelipulse (empresa 1)
+  const ids = new Set();
+  (pvDados || []).forEach(d => {
+    const c = (state.clients || []).find(x => String(x.id) === String(d.cliente_id));
+    const id = c ? Number(c.erpEmpresaId != null ? c.erpEmpresaId : c.codigo) : NaN;
+    if (id > 1) ids.add(id);
+  });
+  return [...ids].sort((a, b) => a - b);
+}
+function adParamEmpresas() { const l = adEmpresasModulo(); return l.length ? '&empresas=' + l.join(',') : ''; }
 function adSemanasLista() {
   const hoje = todayStr(), seg = segundaDe(hoje), r = [];
   for (let i = 0; i < 8; i++) { const ini = addDays(seg, -7 * i); r.push({ ini, fim: i === 0 ? hoje : addDays(ini, 6) }); }
   return r;   // da semana atual para trás
 }
-function adFresca(w) { const c = adSemanas.get(w.ini); return !!c && !c.erro && Date.now() - c.em < (w.ini === segundaDe(todayStr()) ? 120000 : 1800000); }
+function adFresca(w) { const c = adSemanas.get(w.ini); return !!c && !c.erro && c.emp === adParamEmpresas() && Date.now() - c.em < (w.ini === segundaDe(todayStr()) ? 120000 : 1800000); }
 function adCarregar(forcar) {
+  if (pvDados === null) { if (!pvCarregando) pvCarregar(); return; }   // precisa saber quais empresas estão no módulo
   if (forcar) adSemanas.forEach(c => { c.em = 0; });
   const alvo = adSemanasLista().filter(w => !adFresca(w) && !adFila.some(f => f.ini === w.ini) && !adEmLeitura.has(w.ini));
   adFila.push(...alvo);
@@ -11931,7 +11942,7 @@ function adCarregar(forcar) {
 const adEmLeitura = new Set();
 // uma chamada de até 8 dias; se o banco estourar o tempo, divide a janela ao meio e junta as duas respostas
 async function adBuscarJanela(ini, fim, token) {
-  const res = await fetch(TICKETS_ERP_FN_URL + '?modo=adocao&desde=' + ini + '&ate=' + fim, { headers: { Authorization: 'Bearer ' + token } });
+  const res = await fetch(TICKETS_ERP_FN_URL + '?modo=adocao&desde=' + ini + '&ate=' + fim + adParamEmpresas(), { headers: { Authorization: 'Bearer ' + token } });
   const json = await res.json();
   if (!res.ok || json.error) {
     const msg = json.error || ('Erro ' + res.status);
@@ -11947,13 +11958,14 @@ async function adBuscarJanela(ini, fim, token) {
 }
 async function adLerSemana(w) {
   adAtivos++; adEmLeitura.add(w.ini);
+  const emp = adParamEmpresas();
   let r;
   try {
     const { data: { session } } = await sb.auth.getSession();
     if (!session) throw new Error('Sessão expirada — entre de novo.');
     const x = await adBuscarJanela(w.ini, w.fim, session.access_token);
-    r = { linhas: x.linhas, empresas: x.empresas, erro: '', em: Date.now() };
-  } catch (err) { r = { linhas: [], empresas: [], erro: (err && err.message) || String(err), em: Date.now() }; }
+    r = { linhas: x.linhas, empresas: x.empresas, erro: '', em: Date.now(), emp: emp };
+  } catch (err) { r = { linhas: [], empresas: [], erro: (err && err.message) || String(err), em: Date.now(), emp: emp }; }
   adSemanas.set(w.ini, r);
   adEmLeitura.delete(w.ini); adAtivos--;
   while (adAtivos < 2 && adFila.length) adLerSemana(adFila.shift());
@@ -12049,7 +12061,8 @@ function adCorpoHtml() {
   info = '<div class="ad-info">' + info + '</div>';
   if (!lidas) return info + (erro ? '<div class="pv-vazio ad-erro">Não consegui ler a adoção: ' + escapeHtml(erro) + '</div>' : '<div class="pv-vazio">Carregando…</div>');
   const aviso = erro ? '<div class="ad-info ad-erro">Algumas semanas não vieram: ' + escapeHtml(erro) + '</div>' : '';
-  const lista = [...us.values()].map(u => {
+  const modulo = new Set(adEmpresasModulo());
+  const lista = [...us.values()].filter(u => modulo.has(u.emp)).map(u => {
     const s = adSoma(u.dias, d1, hoje);
     return Object.assign(u, { s, r: adRotulo(s.w, s.so, s.i), tend: adTendencia(u.dias) });
   }).filter(u => u.s.w > 0 || u.s.i > 0);
@@ -12061,6 +12074,7 @@ function adFaixaHtml(migrou, divide, pouco) {
 }
 function adEmpresaHtml(lista, emps) {
   const por = new Map();
+  adEmpresasModulo().forEach(id => por.set(id, { emp: id, us: [], dias: [] }));
   lista.forEach(u => { let e = por.get(u.emp); if (!e) { e = { emp: u.emp, us: [], dias: [] }; por.set(u.emp, e); } e.us.push(u); e.dias.push(...u.dias); });
   const hoje = todayStr(), d1 = addDays(hoje, -(adDias - 1));
   const linhas = [...por.values()].map(e => {
@@ -12068,18 +12082,18 @@ function adEmpresaHtml(lista, emps) {
     const cnt = { migrou: 0, divide: 0, pouco: 0 };
     e.us.forEach(u => { if (u.r.k === 'migrou' || u.r.k === 'so') cnt.migrou++; else if (u.r.k === 'divide') cnt.divide++; else if (u.r.k === 'testa' || u.r.k === 'nao') cnt.pouco++; });
     return Object.assign(e, { s, r, cnt, nome: adNomeEmpresa(e.emp, emps), tend: adTendencia(e.dias) });
-  }).filter(e => e.s.w > 0).sort((a, b) => (a.r.pct === null ? 101 : a.r.pct) - (b.r.pct === null ? 101 : b.r.pct) || b.s.w - a.s.w);
-  if (!linhas.length) return '<div class="pv-vazio">Nenhum pedido digitado no Winthor por usuários do Intelipulse neste período.</div>';
+  }).sort((a, b) => (a.r.pct === null ? 101 : a.r.pct) - (b.r.pct === null ? 101 : b.r.pct) || b.s.w - a.s.w);
+  if (!linhas.length) return '<div class="pv-vazio">Nenhuma empresa no módulo de Digitação de pedido.</div>';
   const tw = linhas.reduce((x, e) => x + e.s.w, 0), tso = linhas.reduce((x, e) => x + e.s.so, 0);
-  const pctTot = tw ? Math.round((tw - tso) / tw * 100) : 0, baixas = linhas.filter(e => e.r.pct !== null && e.r.pct < 30).length;
+  const pctTot = tw ? Math.round((tw - tso) / tw * 100) : 0, baixas = linhas.filter(e => e.s.w > 0 && e.r.pct !== null && e.r.pct < 30).length;
   const tiles = '<div class="ad-tiles">'
-    + '<div class="ad-tile"><div class="t">Empresas com movimento</div><div class="v">' + linhas.length + '</div></div>'
+    + '<div class="ad-tile"><div class="t">Empresas no módulo</div><div class="v">' + linhas.length + '</div><div class="s">' + linhas.filter(e => e.s.w > 0).length + ' com pedido no período</div></div>'
     + '<div class="ad-tile"><div class="t">Pedidos no Winthor</div><div class="v">' + adNum(tw) + '</div><div class="s">digitados por usuários do Intelipulse</div></div>'
     + '<div class="ad-tile"><div class="t">Também no Intelipulse</div><div class="v">' + pctTot + '%</div></div>'
     + '<div class="ad-tile' + (baixas ? ' ruim' : '') + '"><div class="t">Empresas abaixo de 30%</div><div class="v">' + baixas + '</div></div></div>';
   const rows = linhas.map(e =>
     '<tr class="cl" onclick="adVerEmpresa(' + e.emp + ')" title="Ver os usuários desta empresa"><td class="ad-nome">' + escapeHtml(e.nome) + '<small>#' + e.emp + '</small></td><td class="n">' + adNum(e.s.w) + '</td><td>' + adPctHtml(e.r)
-    + '</td><td style="min-width:190px">' + adFaixaHtml(e.cnt.migrou, e.cnt.divide, e.cnt.pouco) + '<div class="ad-mini">' + e.cnt.migrou + ' migraram · ' + e.cnt.divide + ' dividem · ' + e.cnt.pouco + ' usam pouco</div></td><td>' + adSvg(e.tend)
+    + '</td><td style="min-width:190px">' + (e.s.w ? adFaixaHtml(e.cnt.migrou, e.cnt.divide, e.cnt.pouco) + '<div class="ad-mini">' + e.cnt.migrou + ' migraram · ' + e.cnt.divide + ' dividem · ' + e.cnt.pouco + ' usam pouco</div>' : '<div class="ad-mini">nenhum pedido no Winthor neste período</div>') + '</td><td>' + adSvg(e.tend)
     + '</td><td><span class="ad-sit ' + e.r.k + '">' + e.r.t + '</span></td></tr>').join('');
   return tiles + '<div class="ad-quadro"><table class="ad-tab"><thead><tr><th>Empresa</th><th class="n">Pedidos</th><th>% também no Intelipulse</th><th>Usuários por situação</th><th>Tendência (8 sem.)</th><th>Situação</th></tr></thead><tbody>' + rows + '</tbody></table></div>' + adNotaHtml();
 }
@@ -12112,7 +12126,7 @@ function adTelaHtml() {
   const dias = [[7, '7 dias'], [30, '30 dias'], [56, '8 semanas']].map(([d, t]) => '<button type="button" class="' + (adDias === d ? 'on' : '') + '" onclick="adSetDias(' + d + ')">' + t + '</button>').join('');
   let selEmp = '';
   if (adVisao === 'usuario') {
-    const ids = [...new Set([...us.values()].map(u => u.emp))].sort((a, b) => a - b);
+    const ids = adEmpresasModulo();
     selEmp = '<select class="ad-sel" onchange="adSetEmpresa(this.value)"><option value="">Todas as empresas</option>' + ids.map(id => '<option value="' + id + '"' + (String(id) === adEmpresa ? ' selected' : '') + '>' + escapeHtml(adNomeEmpresa(id, emps)) + '</option>').join('') + '</select>';
   }
   return '<div class="ad-barra"><span class="ad-seg">' + visoes + '</span>' + selEmp + '<span class="ad-esp"></span><span class="ad-seg">' + dias + '</span>'
