@@ -1475,7 +1475,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.02.3</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.02.4</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -10481,8 +10481,7 @@ function renderPedidoVenda() {
   if (!el) return;
   if (pvAba === 'ocorrencias') { el.innerHTML = pvAbasHtml() + ocTelaHtml(); return; }
   if (pvAba === 'guia') { guiaRender(el); return; }
-  if (pvAba === 'pedidos') { el.innerHTML = pvAbasHtml() + pdTelaHtml(); return; }
-  if (pvAba === 'adocao') { el.innerHTML = pvAbasHtml() + adTelaHtml(); return; }
+  if (pvAba === 'pedidos') { el.innerHTML = pvAbasHtml() + pdVisaoHtml() + (pdVisao === 'adocao' ? adTelaHtml() : pdTelaHtml()); return; }
   if (pvDados === null) {
     if (!pvCarregando) pvCarregar();
     if (typeof garantirLicencasErp === 'function') garantirLicencasErp();   // só para sugerir (★) quem tem o módulo no ERP
@@ -11109,15 +11108,20 @@ document.getElementById('at-cliente-nome').addEventListener('input', atOcCliente
 document.getElementById('at-cliente-nome').addEventListener('change', atOcClienteMudou);
 
 // ── sub-abas ──
-function ocTodas() { return atividades.filter(a => a.ocPv && !a.cancelado); }
-function pvSetAba(a) { pvAba = a; renderPedidoVenda(); }
+// só ocorrências de clientes que estão no módulo (os que têm acesso à Digitação de pedido); enquanto o módulo não carregou, não filtra
+function pvClienteNoModulo(nome) {
+  if (pvDados === null) return true;
+  const c = ocClienteObj(nome);
+  return !!c && pvDados.some(d => String(d.cliente_id) === String(c.id));
+}
+function ocTodas() { return atividades.filter(a => a.ocPv && !a.cancelado && pvClienteNoModulo(a.clienteNome)); }
+function pvSetAba(a) { if (a === 'adocao') { a = 'pedidos'; pdVisao = 'adocao'; } pvAba = a; renderPedidoVenda(); }
 function pvAbasHtml() {
   const n = ocTodas().filter(a => !ocResolvida(a)).length;
   return '<div class="pv-abas">'
     + '<button type="button" class="pv-aba' + (pvAba === 'andamento' ? ' on' : '') + '" onclick="pvSetAba(\'andamento\')">Andamento do módulo</button>'
     + '<button type="button" class="pv-aba' + (pvAba === 'ocorrencias' ? ' on' : '') + '" onclick="pvSetAba(\'ocorrencias\')">Ocorrências' + (n ? '<span class="pv-aba-n">' + n + '</span>' : '') + '</button>'
     + '<button type="button" class="pv-aba' + (pvAba === 'pedidos' ? ' on' : '') + '" onclick="pvSetAba(\'pedidos\')">Pedidos</button>'
-    + '<button type="button" class="pv-aba' + (pvAba === 'adocao' ? ' on' : '') + '" onclick="pvSetAba(\'adocao\')">Adoção</button>'
     + '<button type="button" class="pv-aba' + (pvAba === 'guia' ? ' on' : '') + '" onclick="pvSetAba(\'guia\')">Guia</button></div>';
 }
 
@@ -11781,6 +11785,11 @@ async function guiaExcluir(id) {
    Para cada empresa: pedidos digitados, pedidos com nº no ERP, orçamentos com nº no ERP e o total enviado, (digitados: pelo dia em que foram criados; no ERP: pelo dia em que entraram no ERP).
    Lê pela função tickets-erp (?modo=pedidos&desde=&ate=, versão 8); com a função antiga mostra o aviso para publicar. Só leitura. */
 let pdFiltro = { modo: 'hoje', ini: '', fim: '' };
+let pdVisao = 'enviados';   // 'enviados' (tabela de pedidos enviados ao ERP) | 'adocao'
+function pdSetVisao(v) { pdVisao = v; renderPedidoVenda(); }
+function pdVisaoHtml() {
+  return '<div class="pd-barra"><span class="ad-seg">' + [['enviados', 'Enviados ao ERP'], ['adocao', 'Adoção']].map(([k, t]) => '<button type="button" class="' + (pdVisao === k ? 'on' : '') + '" onclick="pdSetVisao(\'' + k + '\')">' + t + '</button>').join('') + '</span></div>';
+}
 let pdBuscando = '';
 const pdCache = new Map();   // 'desde|ate' -> { linhas, erro, em }
 const PD_MODOS = [['hoje', 'Hoje'], ['ontem', 'Ontem'], ['semana', 'Semana'], ['mes', 'Mês'], ['ano', 'Ano'], ['periodo', 'Período…']];
@@ -11830,7 +11839,7 @@ function pdCarregar(forcar) {
   })();
 }
 function pdRepintar() {
-  if (typeof activeTab === 'undefined' || activeTab !== 'pedidovenda' || pvAba !== 'pedidos') return;
+  if (typeof activeTab === 'undefined' || activeTab !== 'pedidovenda' || pvAba !== 'pedidos' || pdVisao !== 'enviados') return;
   const corpo = document.getElementById('pd-corpo');
   if (corpo) corpo.innerHTML = pdCorpoHtml();
 }
@@ -11846,11 +11855,15 @@ function pdCorpoHtml() {
   info = '<div class="pd-info">' + info + '</div>';
   if (!c) return info + '<div class="pv-vazio">Carregando…</div>';
   if (!c.linhas) return info + '<div class="pv-vazio" style="color:var(--red)">Não consegui ler os pedidos: ' + escapeHtml(c.erro) + '</div>';
-  const linhas = c.linhas.map(l => {
+  if (pvDados === null) return info + '<div class="pv-vazio">Carregando…</div>';
+  const modulo = adEmpresasModulo();   // só as empresas do módulo (com acesso à Digitação de pedido), mesmo as sem pedido no período
+  if (!modulo.length) return info + '<div class="pv-vazio">Nenhuma empresa no módulo de Digitação de pedido.</div>';
+  const lidas = new Map(c.linhas.map(l => [Number(l.empresa_id), l]));
+  const linhas = modulo.map(id => lidas.get(id) || { empresa_id: id, nome: '', pedidos_digitados: 0, pedidos_no_erp: 0, orcamentos_no_erp: 0 }).map(l => {
     const cli = (typeof tkClienteDoPainel === 'function') ? tkClienteDoPainel(l.empresa_id) : null;
     return { nome: cli ? cli.nome : (l.nome || ('Empresa ' + l.empresa_id)), dig: Number(l.pedidos_digitados) || 0, ped: Number(l.pedidos_no_erp) || 0, orc: Number(l.orcamentos_no_erp) || 0 };
   });
-  if (!linhas.length) return info + '<div class="pv-vazio">Nenhum pedido digitado neste período.</div>';
+  linhas.sort((a, b) => b.dig - a.dig || a.nome.localeCompare(b.nome));
   const t = linhas.reduce((s, l) => ({ dig: s.dig + l.dig, ped: s.ped + l.ped, orc: s.orc + l.orc }), { dig: 0, ped: 0, orc: 0 });
   return info + '<div class="pd-quadro"><table class="pd-tab"><thead><tr><th>Empresa</th><th class="n">Pedidos digitados</th><th class="n">Pedidos no ERP</th><th class="n">Orçamentos no ERP</th><th class="n">Total enviado</th></tr></thead><tbody>'
     + linhas.map(l => '<tr><td class="pd-nome">' + escapeHtml(l.nome) + '</td>' + pdCel(l.dig) + pdCel(l.ped) + pdCel(l.orc) + pdCel(l.ped + l.orc) + '</tr>').join('')
@@ -11977,7 +11990,7 @@ function adSetDias(d) { adDias = Number(d); renderPedidoVenda(); }
 function adSetEmpresa(v) { adEmpresa = v; renderPedidoVenda(); }
 function adVerEmpresa(e) { adEmpresa = String(e); adVisao = 'usuario'; renderPedidoVenda(); }
 function adRepintar() {
-  if (typeof activeTab === 'undefined' || activeTab !== 'pedidovenda' || pvAba !== 'adocao') return;
+  if (typeof activeTab === 'undefined' || activeTab !== 'pedidovenda' || pvAba !== 'pedidos' || pdVisao !== 'adocao') return;
   const c = document.getElementById('ad-corpo');
   if (c) c.innerHTML = adCorpoHtml();
 }
