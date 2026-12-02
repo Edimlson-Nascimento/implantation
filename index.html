@@ -1475,7 +1475,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.01.2</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.02.1</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -10482,6 +10482,7 @@ function renderPedidoVenda() {
   if (pvAba === 'ocorrencias') { el.innerHTML = pvAbasHtml() + ocTelaHtml(); return; }
   if (pvAba === 'guia') { guiaRender(el); return; }
   if (pvAba === 'pedidos') { el.innerHTML = pvAbasHtml() + pdTelaHtml(); return; }
+  if (pvAba === 'adocao') { el.innerHTML = pvAbasHtml() + adTelaHtml(); return; }
   if (pvDados === null) {
     if (!pvCarregando) pvCarregar();
     if (typeof garantirLicencasErp === 'function') garantirLicencasErp();   // só para sugerir (★) quem tem o módulo no ERP
@@ -11116,6 +11117,7 @@ function pvAbasHtml() {
     + '<button type="button" class="pv-aba' + (pvAba === 'andamento' ? ' on' : '') + '" onclick="pvSetAba(\'andamento\')">Andamento do módulo</button>'
     + '<button type="button" class="pv-aba' + (pvAba === 'ocorrencias' ? ' on' : '') + '" onclick="pvSetAba(\'ocorrencias\')">Ocorrências' + (n ? '<span class="pv-aba-n">' + n + '</span>' : '') + '</button>'
     + '<button type="button" class="pv-aba' + (pvAba === 'pedidos' ? ' on' : '') + '" onclick="pvSetAba(\'pedidos\')">Pedidos</button>'
+    + '<button type="button" class="pv-aba' + (pvAba === 'adocao' ? ' on' : '') + '" onclick="pvSetAba(\'adocao\')">Adoção</button>'
     + '<button type="button" class="pv-aba' + (pvAba === 'guia' ? ' on' : '') + '" onclick="pvSetAba(\'guia\')">Guia</button></div>';
 }
 
@@ -11863,6 +11865,285 @@ function pdTelaHtml() {
     ? '<span class="pd-datas">De <input type="date" id="pd-ini" value="' + escapeHtml(pdFiltro.ini) + '" max="' + hoje + '" onchange="pdDatas(\'ini\', this.value)"> até <input type="date" id="pd-fim" value="' + escapeHtml(pdFiltro.fim) + '" max="' + hoje + '" onchange="pdDatas(\'fim\', this.value)"> <button type="button" class="pd-chip" onclick="pdAplicar()">Aplicar</button></span>'
     : '';
   return '<div class="pd-barra">' + botoes + datas + '<span class="pd-esp"></span><button type="button" class="pd-chip" onclick="pdAtualizar()" title="Ler de novo do ERP">🔄 Atualizar</button></div><div id="pd-corpo">' + pdCorpoHtml() + '</div>';
+}
+</script>
+<style id="ad-css">
+  .ad-barra { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin: 0 0 10px; }
+  .ad-seg { display: inline-flex; border: 1px solid var(--border-light); border-radius: 999px; overflow: hidden; }
+  .ad-seg button { font-family: inherit; font-size: 13px; font-weight: 700; padding: 7px 16px; border: 0; background: var(--white); color: var(--text-main); cursor: pointer; }
+  .ad-seg button.on { background: var(--navy); color: var(--on-navy, #fff); }
+  .ad-sel { font-family: inherit; font-size: 13px; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--border-light); background: var(--white); color: var(--text-main); }
+  .ad-esp { flex: 1; }
+  .ad-info { margin: 0 0 12px; font-size: 12.5px; color: var(--gray-text); }
+  .ad-info b { color: var(--text-main); }
+  .ad-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 0 0 12px; }
+  .ad-tile { border-radius: 12px; padding: 12px 14px; background: rgba(127, 127, 127, .09); }
+  .ad-tile .t { font-size: 12px; color: var(--gray-text); }
+  .ad-tile .v { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .ad-tile .s { font-size: 12px; color: var(--gray-text); }
+  .ad-tile.ruim { background: rgba(226, 75, 74, .12); } .ad-tile.ruim .v, .ad-tile.ruim .t { color: #E24B4A; }
+  .ad-faixa { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: rgba(127, 127, 127, .15); margin: 0 0 3px; }
+  .ad-quadro { border: 1px solid var(--border-light); border-radius: 14px; background: var(--white); overflow-x: auto; }
+  .ad-tab { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .ad-tab th { text-align: left; font-size: 12px; font-weight: 700; color: var(--gray-text); padding: 12px 14px; border-bottom: 1px solid var(--border-light); vertical-align: bottom; white-space: nowrap; }
+  .ad-tab td { padding: 11px 14px; border-bottom: 1px solid rgba(127, 127, 127, .15); vertical-align: middle; }
+  .ad-tab th.n, .ad-tab td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .ad-tab tbody tr.cl { cursor: pointer; } .ad-tab tbody tr.cl:hover td { background: rgba(127, 127, 127, .07); }
+  .ad-nome { font-weight: 700; } .ad-nome small { color: var(--gray-text); font-weight: 400; margin-left: 6px; }
+  .ad-pct { display: flex; align-items: center; gap: 8px; min-width: 150px; font-variant-numeric: tabular-nums; }
+  .ad-pct .b { flex: 1; height: 7px; border-radius: 4px; background: rgba(127, 127, 127, .18); overflow: hidden; } .ad-pct .b i { display: block; height: 100%; border-radius: 4px; }
+  .ad-pct .p { width: 38px; text-align: right; font-weight: 700; }
+  .ad-sit { display: inline-block; color: var(--text-main); font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
+  .ad-sit.migrou { background: rgba(29, 158, 117, .28); } .ad-sit.divide { background: rgba(239, 159, 39, .3); }
+  .ad-sit.testa { background: rgba(216, 90, 48, .3); } .ad-sit.nao { background: rgba(226, 75, 74, .3); }
+  .ad-sit.sem { background: rgba(127, 127, 127, .22); } .ad-sit.so { background: rgba(55, 138, 221, .28); }
+  .ad-mini { font-size: 11px; color: var(--gray-text); }
+  .ad-nota { margin: 10px 2px 0; font-size: 12px; color: var(--gray-text); line-height: 1.5; }
+  .ad-erro { color: var(--red); }
+  #ad-ov { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 9999; display: none; align-items: center; justify-content: center; padding: 20px; }
+  #ad-ov.open { display: flex; }
+  #ad-ov .bx { background: var(--white); color: var(--text-main); border-radius: 16px; max-width: 760px; width: 100%; max-height: 86vh; display: flex; flex-direction: column; }
+  #ad-ov .hd { padding: 16px 20px 8px; display: flex; gap: 10px; align-items: flex-start; } #ad-ov .hd h3 { margin: 0; font-size: 16px; } #ad-ov .hd p { margin: 3px 0 0; font-size: 12.5px; color: var(--gray-text); }
+  #ad-ov .cp { padding: 4px 20px 16px; overflow: auto; }
+</style>
+<script>
+/* ── Adoção da Digitação de pedido (2026-12-02) ──
+   Mostra se quem tem acesso à digitação está usando o Intelipulse ou continua no Winthor. "Usuário" = emitente do Winthor (t50_emitente_codigo = t01_matricula_erp)
+   de quem tem login no Intelipulse. % = pedidos que ele digitou no Winthor e que TAMBÉM existem no Intelipulse ÷ todos os que digitou no Winthor (sem cancelados).
+   Lê pela função tickets-erp (?modo=adocao, versão 9) uma semana por chamada (a consulta leva ~1 s por dia) e junta no navegador; ?modo=adocao_solo lista os pedidos só do Winthor. Só leitura. */
+let adVisao = 'empresa', adDias = 30, adEmpresa = '';
+const adSemanas = new Map();   // segunda -> { linhas, empresas, erro, em }
+let adFila = [], adAtivos = 0;
+const AD_COR = { migrou: '#1D9E75', divide: '#EF9F27', testa: '#D85A30', nao: '#E24B4A' };
+
+function adSemanasLista() {
+  const hoje = todayStr(), seg = segundaDe(hoje), r = [];
+  for (let i = 0; i < 8; i++) { const ini = addDays(seg, -7 * i); r.push({ ini, fim: i === 0 ? hoje : addDays(ini, 6) }); }
+  return r;   // da semana atual para trás
+}
+function adFresca(w) { const c = adSemanas.get(w.ini); return !!c && !c.erro && Date.now() - c.em < (w.ini === segundaDe(todayStr()) ? 120000 : 1800000); }
+function adCarregar(forcar) {
+  if (forcar) adSemanas.forEach(c => { c.em = 0; });
+  const alvo = adSemanasLista().filter(w => !adFresca(w) && !adFila.some(f => f.ini === w.ini) && !adEmLeitura.has(w.ini));
+  adFila.push(...alvo);
+  while (adAtivos < 2 && adFila.length) adLerSemana(adFila.shift());
+}
+const adEmLeitura = new Set();
+async function adLerSemana(w) {
+  adAtivos++; adEmLeitura.add(w.ini);
+  let r;
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) throw new Error('Sessão expirada — entre de novo.');
+    const res = await fetch(TICKETS_ERP_FN_URL + '?modo=adocao&desde=' + w.ini + '&ate=' + w.fim, { headers: { Authorization: 'Bearer ' + session.access_token } });
+    const json = await res.json();
+    if (!res.ok || json.error) throw new Error(json.error || ('Erro ' + res.status));
+    if (!Array.isArray(json.adocao) || Number(json.versao) < 9) throw new Error('a função tickets-erp publicada é antiga (não traz a adoção): publique a versão atual.');
+    r = { linhas: json.adocao, empresas: json.empresas || [], erro: '', em: Date.now() };
+  } catch (err) { r = { linhas: [], empresas: [], erro: (err && err.message) || String(err), em: Date.now() }; }
+  adSemanas.set(w.ini, r);
+  adEmLeitura.delete(w.ini); adAtivos--;
+  while (adAtivos < 2 && adFila.length) adLerSemana(adFila.shift());
+  adRepintar();
+}
+function adAtualizar() { adCarregar(true); adRepintar(); }
+function adSetVisao(v) { adVisao = v; if (v === 'empresa') adEmpresa = ''; renderPedidoVenda(); }
+function adSetDias(d) { adDias = Number(d); renderPedidoVenda(); }
+function adSetEmpresa(v) { adEmpresa = v; renderPedidoVenda(); }
+function adVerEmpresa(e) { adEmpresa = String(e); adVisao = 'usuario'; renderPedidoVenda(); }
+function adRepintar() {
+  if (typeof activeTab === 'undefined' || activeTab !== 'pedidovenda' || pvAba !== 'adocao') return;
+  const c = document.getElementById('ad-corpo');
+  if (c) c.innerHTML = adCorpoHtml();
+}
+
+const adNum = n => (Number(n) || 0).toLocaleString('pt-BR');
+function adRotulo(winthor, so, intel) {
+  if (winthor === 0 && intel === 0) return { k: 'sem', t: 'Sem movimento', pct: null };
+  if (winthor === 0) return { k: 'so', t: 'Só Intelipulse', pct: 100 };
+  const pct = Math.round((winthor - so) / winthor * 100);
+  if (pct >= 80) return { k: 'migrou', t: 'Migrou', pct };
+  if (pct >= 30) return { k: 'divide', t: 'Dividindo', pct };
+  if (pct > 0 || intel > 0) return { k: 'testa', t: 'Testando', pct };
+  return { k: 'nao', t: 'Não usa', pct };
+}
+function adCorPct(p) { return p >= 80 ? AD_COR.migrou : p >= 30 ? AD_COR.divide : p > 0 ? AD_COR.testa : AD_COR.nao; }
+// junta as semanas lidas: usuários (empresa|chave) com seus dias, e os nomes das empresas
+function adReunir() {
+  const us = new Map(), emps = new Map(); let lidas = 0, erro = '';
+  adSemanasLista().forEach(w => {
+    const c = adSemanas.get(w.ini);
+    if (!c) return;
+    if (c.erro) { erro = c.erro; return; }
+    lidas++;
+    c.empresas.forEach(e => emps.set(Number(e.id), e.nome));
+    c.linhas.forEach(l => {
+      const k = l.empresa_id + '|' + l.chave;
+      let u = us.get(k);
+      if (!u) { u = { k, emp: Number(l.empresa_id), chave: String(l.chave), nome: l.nome || ('Matrícula ' + l.chave), dias: [] }; us.set(k, u); }
+      if (l.nome) u.nome = l.nome;
+      u.dias.push({ dia: String(l.dia).slice(0, 10), w: Number(l.winthor) || 0, so: Number(l.so_winthor) || 0, i: Number(l.intel) || 0, sem: w.ini });
+    });
+  });
+  return { us, emps, lidas, erro };
+}
+function adSoma(dias, d1, d2) {
+  let w = 0, so = 0, i = 0, ult = '';
+  dias.forEach(x => { if (x.dia >= d1 && x.dia <= d2) { w += x.w; so += x.so; i += x.i; if (x.so > 0 && x.dia > ult) ult = x.dia; } });
+  return { w, so, i, ult };
+}
+function adTendencia(dias) {   // % de cada semana, da mais antiga para a atual (null = sem pedido no Winthor)
+  return adSemanasLista().slice().reverse().map(wk => {
+    let w = 0, so = 0;
+    dias.forEach(x => { if (x.sem === wk.ini) { w += x.w; so += x.so; } });
+    return w > 0 ? Math.round((w - so) / w * 100) : null;
+  });
+}
+function adSvg(serie) {
+  const W = 96, H = 22, n = serie.length, dx = (W - 4) / (n - 1), seg = [];
+  let atual = [];
+  serie.forEach((p, i) => {
+    if (p === null) { if (atual.length) seg.push(atual); atual = []; }
+    else atual.push([+(2 + i * dx).toFixed(1), +(H - 3 - (p / 100) * (H - 6)).toFixed(1)]);
+  });
+  if (atual.length) seg.push(atual);
+  const ult = [...serie].reverse().find(p => p !== null);
+  if (ult === undefined) return '<span class="ad-mini">—</span>';
+  const cor = adCorPct(ult);
+  return '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Tendência de 8 semanas">'
+    + seg.map(s => s.length === 1 ? '<circle cx="' + s[0][0] + '" cy="' + s[0][1] + '" r="2" fill="' + cor + '"/>' : '<polyline fill="none" stroke="' + cor + '" stroke-width="2" stroke-linejoin="round" points="' + s.map(p => p.join(',')).join(' ') + '"/>').join('') + '</svg>';
+}
+function adDesde(dia) {
+  if (!dia) return '—';
+  const n = Math.round((Date.parse(todayStr()) - Date.parse(dia)) / 86400000);
+  return n <= 0 ? 'hoje' : n === 1 ? 'ontem' : 'há ' + n + ' dias';
+}
+function adPctHtml(r) {
+  if (r.pct === null) return '<span class="ad-mini">—</span>';
+  return '<div class="ad-pct"><div class="b"><i style="width:' + r.pct + '%;background:' + adCorPct(r.pct) + '"></i></div><span class="p">' + r.pct + '%</span></div>';
+}
+function adNomeEmpresa(id, emps) {
+  const cli = (typeof tkClienteDoPainel === 'function') ? tkClienteDoPainel(id) : null;
+  return cli ? cli.nome : (emps.get(id) || ('Empresa ' + id));
+}
+
+function adCorpoHtml() {
+  const { us, emps, lidas, erro } = adReunir();
+  const hoje = todayStr(), d1 = addDays(hoje, -(adDias - 1));
+  const falta = adFila.length + adAtivos;
+  let info = 'Período: <b>' + formatDate(d1) + ' a ' + formatDate(hoje) + '</b> · pedidos do Winthor pelo dia em que entraram no ERP, sem cancelados';
+  if (falta) info += ' · lendo as semanas (' + (8 - falta) + ' de 8)…';
+  info = '<div class="ad-info">' + info + '</div>';
+  if (!lidas) return info + (erro ? '<div class="pv-vazio ad-erro">Não consegui ler a adoção: ' + escapeHtml(erro) + '</div>' : '<div class="pv-vazio">Carregando…</div>');
+  const aviso = erro ? '<div class="ad-info ad-erro">Algumas semanas não vieram: ' + escapeHtml(erro) + '</div>' : '';
+  const lista = [...us.values()].map(u => {
+    const s = adSoma(u.dias, d1, hoje);
+    return Object.assign(u, { s, r: adRotulo(s.w, s.so, s.i), tend: adTendencia(u.dias) });
+  }).filter(u => u.s.w > 0 || u.s.i > 0);
+  return info + aviso + (adVisao === 'empresa' ? adEmpresaHtml(lista, emps) : adUsuarioHtml(lista, emps));
+}
+function adFaixaHtml(migrou, divide, pouco) {
+  const t = migrou + divide + pouco || 1;
+  return '<div class="ad-faixa"><i style="width:' + (migrou / t * 100) + '%;background:' + AD_COR.migrou + '"></i><i style="width:' + (divide / t * 100) + '%;background:' + AD_COR.divide + '"></i><i style="width:' + (pouco / t * 100) + '%;background:' + AD_COR.nao + '"></i></div>';
+}
+function adEmpresaHtml(lista, emps) {
+  const por = new Map();
+  lista.forEach(u => { let e = por.get(u.emp); if (!e) { e = { emp: u.emp, us: [], dias: [] }; por.set(u.emp, e); } e.us.push(u); e.dias.push(...u.dias); });
+  const hoje = todayStr(), d1 = addDays(hoje, -(adDias - 1));
+  const linhas = [...por.values()].map(e => {
+    const s = adSoma(e.dias, d1, hoje), r = adRotulo(s.w, s.so, s.i);
+    const cnt = { migrou: 0, divide: 0, pouco: 0 };
+    e.us.forEach(u => { if (u.r.k === 'migrou' || u.r.k === 'so') cnt.migrou++; else if (u.r.k === 'divide') cnt.divide++; else if (u.r.k === 'testa' || u.r.k === 'nao') cnt.pouco++; });
+    return Object.assign(e, { s, r, cnt, nome: adNomeEmpresa(e.emp, emps), tend: adTendencia(e.dias) });
+  }).filter(e => e.s.w > 0).sort((a, b) => (a.r.pct === null ? 101 : a.r.pct) - (b.r.pct === null ? 101 : b.r.pct) || b.s.w - a.s.w);
+  if (!linhas.length) return '<div class="pv-vazio">Nenhum pedido digitado no Winthor por usuários do Intelipulse neste período.</div>';
+  const tw = linhas.reduce((x, e) => x + e.s.w, 0), tso = linhas.reduce((x, e) => x + e.s.so, 0);
+  const pctTot = tw ? Math.round((tw - tso) / tw * 100) : 0, baixas = linhas.filter(e => e.r.pct !== null && e.r.pct < 30).length;
+  const tiles = '<div class="ad-tiles">'
+    + '<div class="ad-tile"><div class="t">Empresas com movimento</div><div class="v">' + linhas.length + '</div></div>'
+    + '<div class="ad-tile"><div class="t">Pedidos no Winthor</div><div class="v">' + adNum(tw) + '</div><div class="s">digitados por usuários do Intelipulse</div></div>'
+    + '<div class="ad-tile"><div class="t">Também no Intelipulse</div><div class="v">' + pctTot + '%</div></div>'
+    + '<div class="ad-tile' + (baixas ? ' ruim' : '') + '"><div class="t">Empresas abaixo de 30%</div><div class="v">' + baixas + '</div></div></div>';
+  const rows = linhas.map(e =>
+    '<tr class="cl" onclick="adVerEmpresa(' + e.emp + ')" title="Ver os usuários desta empresa"><td class="ad-nome">' + escapeHtml(e.nome) + '<small>#' + e.emp + '</small></td><td class="n">' + adNum(e.s.w) + '</td><td>' + adPctHtml(e.r)
+    + '</td><td style="min-width:190px">' + adFaixaHtml(e.cnt.migrou, e.cnt.divide, e.cnt.pouco) + '<div class="ad-mini">' + e.cnt.migrou + ' migraram · ' + e.cnt.divide + ' dividem · ' + e.cnt.pouco + ' usam pouco</div></td><td>' + adSvg(e.tend)
+    + '</td><td><span class="ad-sit ' + e.r.k + '">' + e.r.t + '</span></td></tr>').join('');
+  return tiles + '<div class="ad-quadro"><table class="ad-tab"><thead><tr><th>Empresa</th><th class="n">Pedidos</th><th>% também no Intelipulse</th><th>Usuários por situação</th><th>Tendência (8 sem.)</th><th>Situação</th></tr></thead><tbody>' + rows + '</tbody></table></div>' + adNotaHtml();
+}
+function adUsuarioHtml(lista, emps) {
+  if (adEmpresa) lista = lista.filter(u => String(u.emp) === adEmpresa);
+  lista.sort((a, b) => b.s.w - a.s.w || b.s.i - a.s.i);
+  if (!lista.length) return '<div class="pv-vazio">Nenhum usuário com pedido neste período.</div>';
+  const tw = lista.reduce((x, u) => x + u.s.w, 0), tso = lista.reduce((x, u) => x + u.s.so, 0);
+  const comMov = lista.filter(u => u.s.w > 0), migrou = comMov.filter(u => u.r.k === 'migrou').length, nao = comMov.filter(u => u.r.k === 'nao').length;
+  const tiles = '<div class="ad-tiles">'
+    + '<div class="ad-tile"><div class="t">Pedidos no Winthor</div><div class="v">' + adNum(tw) + '</div></div>'
+    + '<div class="ad-tile"><div class="t">Também no Intelipulse</div><div class="v">' + (tw ? Math.round((tw - tso) / tw * 100) : 0) + '%</div></div>'
+    + '<div class="ad-tile"><div class="t">Usuários que migraram</div><div class="v">' + migrou + ' de ' + comMov.length + '</div><div class="s">80% ou mais pelo Intelipulse</div></div>'
+    + '<div class="ad-tile' + (nao ? ' ruim' : '') + '"><div class="t">Não usam</div><div class="v">' + nao + '</div></div></div>';
+  const rows = lista.map(u =>
+    '<tr class="cl" onclick="adAbrirUsuario(\'' + escapeHtml(u.k) + '\')" title="Ver os pedidos feitos só no Winthor"><td class="ad-nome">' + escapeHtml(u.nome) + (adEmpresa ? '' : '<small>' + escapeHtml(adNomeEmpresa(u.emp, emps)) + '</small>') + '</td><td class="n">' + adNum(u.s.w)
+    + '</td><td>' + adPctHtml(u.r) + '</td><td><span class="ad-sit ' + u.r.k + '">' + u.r.t + '</span></td><td class="n">' + (u.s.so ? adNum(u.s.so) : '<span class="ad-mini">0</span>') + '</td><td>' + adDesde(u.s.ult) + '</td><td>' + adSvg(u.tend) + '</td></tr>').join('');
+  return tiles + '<div class="ad-quadro"><table class="ad-tab"><thead><tr><th>Usuário</th><th class="n">Pedidos</th><th>% também no Intelipulse</th><th>Situação</th><th class="n">Só no Winthor</th><th>Último só Winthor</th><th>Tendência (8 sem.)</th></tr></thead><tbody>' + rows + '</tbody></table></div>' + adNotaHtml();
+}
+function adNotaHtml() {
+  return '<div class="ad-nota"><b>Como ler:</b> “usuário” é quem digita o pedido no Winthor (emitente) e tem login no Intelipulse. “% também no Intelipulse” = dos pedidos que ele digitou no Winthor, quantos existem também no Intelipulse. '
+    + 'Situação: <b>Não usa</b> = 0%, <b>Testando</b> = até 29%, <b>Dividindo</b> = 30% a 79%, <b>Migrou</b> = 80% ou mais. Clicar numa linha abre o detalhe. '
+    + 'Quem tem login mas não digitou nada no período (nos dois sistemas) não aparece. A tendência mostra o % de cada uma das últimas 8 semanas.</div>';
+}
+
+function adTelaHtml() {
+  adCarregar(false);
+  const { us, emps } = adReunir();
+  const visoes = [['empresa', 'Por empresa'], ['usuario', 'Por usuário']].map(([k, t]) => '<button type="button" class="' + (adVisao === k ? 'on' : '') + '" onclick="adSetVisao(\'' + k + '\')">' + t + '</button>').join('');
+  const dias = [[7, '7 dias'], [30, '30 dias'], [56, '8 semanas']].map(([d, t]) => '<button type="button" class="' + (adDias === d ? 'on' : '') + '" onclick="adSetDias(' + d + ')">' + t + '</button>').join('');
+  let selEmp = '';
+  if (adVisao === 'usuario') {
+    const ids = [...new Set([...us.values()].map(u => u.emp))].sort((a, b) => a - b);
+    selEmp = '<select class="ad-sel" onchange="adSetEmpresa(this.value)"><option value="">Todas as empresas</option>' + ids.map(id => '<option value="' + id + '"' + (String(id) === adEmpresa ? ' selected' : '') + '>' + escapeHtml(adNomeEmpresa(id, emps)) + '</option>').join('') + '</select>';
+  }
+  return '<div class="ad-barra"><span class="ad-seg">' + visoes + '</span>' + selEmp + '<span class="ad-esp"></span><span class="ad-seg">' + dias + '</span>'
+    + '<button type="button" class="pd-chip" onclick="adAtualizar()" title="Ler de novo do ERP">🔄 Atualizar</button></div><div id="ad-corpo">' + adCorpoHtml() + '</div>';
+}
+
+/* detalhe: pedidos que o usuário digitou só no Winthor (7 dias por vez) */
+let adSolo = null;
+function adAbrirUsuario(k) {
+  const partes = k.split('|');
+  if (!document.getElementById('ad-ov')) { const d = document.createElement('div'); d.id = 'ad-ov'; d.onclick = ev => { if (ev.target === d) adFechar(); }; document.body.appendChild(d); }
+  const { us, emps } = adReunir(), u = us.get(k);
+  adSolo = { emp: Number(partes[0]), chave: partes[1], nome: u ? u.nome : ('Matrícula ' + partes[1]), empresa: adNomeEmpresa(Number(partes[0]), emps), blocos: [], carregando: false, erro: '' };
+  document.getElementById('ad-ov').classList.add('open');
+  adSoloMais();
+}
+function adFechar() { const o = document.getElementById('ad-ov'); if (o) o.classList.remove('open'); adSolo = null; }
+async function adSoloMais() {
+  const s = adSolo; if (!s || s.carregando) return;
+  const fim = s.blocos.length ? addDays(s.blocos[s.blocos.length - 1].ini, -1) : todayStr(), ini = addDays(fim, -6);
+  s.carregando = true; s.erro = ''; adSoloPintar();
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) throw new Error('Sessão expirada — entre de novo.');
+    const res = await fetch(TICKETS_ERP_FN_URL + '?modo=adocao_solo&desde=' + ini + '&ate=' + fim + '&empresa=' + s.emp + '&chave=' + encodeURIComponent(s.chave), { headers: { Authorization: 'Bearer ' + session.access_token } });
+    const json = await res.json();
+    if (!res.ok || json.error) throw new Error(json.error || ('Erro ' + res.status));
+    if (!Array.isArray(json.adocao_solo)) throw new Error('a função tickets-erp publicada é antiga: publique a versão atual.');
+    s.blocos.push({ ini, fim, linhas: json.adocao_solo });
+  } catch (err) { s.erro = (err && err.message) || String(err); }
+  s.carregando = false;
+  if (adSolo === s) adSoloPintar();
+}
+function adSoloPintar() {
+  const s = adSolo, o = document.getElementById('ad-ov'); if (!s || !o) return;
+  const todos = s.blocos.flatMap(b => b.linhas);
+  const per = s.blocos.length ? formatDate(s.blocos[s.blocos.length - 1].ini) + ' a ' + formatDate(s.blocos[0].fim) : '';
+  const moeda = v => (v === null || v === undefined) ? '—' : Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  o.innerHTML = '<div class="bx"><div class="hd"><div style="flex:1"><h3>' + escapeHtml(s.nome) + ' — pedidos só no Winthor</h3><p>' + escapeHtml(s.empresa) + (per ? ' · ' + per : '') + ' · ' + todos.length + ' pedido(s) que existem no Winthor e não no Intelipulse</p></div><button type="button" class="pd-chip" onclick="adFechar()">Fechar</button></div><div class="cp">'
+    + (todos.length ? '<div class="ad-quadro"><table class="ad-tab"><thead><tr><th>Pedido</th><th>Data</th><th class="n">Valor</th><th>Canal</th><th>Situação no ERP</th></tr></thead><tbody>'
+      + todos.map(l => '<tr><td>' + escapeHtml(l.numero) + '</td><td>' + formatDate(String(l.dia).slice(0, 10)) + '</td><td class="n">' + moeda(l.valor) + '</td><td>' + escapeHtml(l.canal || '—') + '</td><td>' + escapeHtml(l.status || '—') + '</td></tr>').join('') + '</tbody></table></div>'
+      : (s.carregando ? '' : '<div class="pv-vazio">Nenhum pedido só no Winthor nesses dias.</div>'))
+    + (s.erro ? '<div class="pv-vazio ad-erro">' + escapeHtml(s.erro) + '</div>' : '')
+    + '<div style="margin-top:10px;display:flex;gap:8px;align-items:center">' + (s.carregando ? '<span class="ad-mini">Lendo…</span>' : '<button type="button" class="pd-chip" onclick="adSoloMais()">Ver mais 7 dias</button>') + '</div></div></div>';
 }
 </script>
 </body>
