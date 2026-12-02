@@ -1475,7 +1475,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.02.4</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.02.5</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -9265,6 +9265,11 @@ function scrumBaixarPDF() {
   .bkp-tab tr.suave td:first-child .bkp-nome { font-weight: 600; }
   .bkp-cel { cursor: pointer; min-width: 92px; }
   .bkp-cel:hover { background: rgba(127,127,127,.1); }
+  .bk-cli { margin: 14px 0 18px; }
+  .bkc-cod { font-weight: 500; color: var(--gray-text); }
+  .bkc-0 { color: var(--gray-text); opacity: .55; }
+  .bkc-v { color: #F59E0B; }
+  .bkc-ruim { color: #F87171; }
   .bkp-cel.atual { background: rgba(59,130,246,.08); }
   .bkp-mini { height: 5px; margin-top: 5px; border-radius: 3px; background: rgba(127,127,127,.2); overflow: hidden; }
   .bkp-mini i { display: block; height: 100%; margin-left: auto; border-radius: 3px; background: var(--ac, #3B82F6); }
@@ -9683,7 +9688,7 @@ function bkTip(titulo, o, estados, rotuloFechado) {
 const bkRegistro = {};                                        // itens de cada cartão, para abrir a lista ao clicar numa linha
 function bkAbrirLista(li) {
   const d = li.dataset;
-  const itens = (bkRegistro[d.t + ':' + d.g] || []).filter(i => d.c === 'todos' || (d.c === 'velhos' ? i.dias > 15 : (d.c === 'grupo' ? i.grupo === d.v : (d.c === 'sit' ? i.situacao : i.pessoa) === d.v))).sort((a, b) => b.dias - a.dias);
+  const itens = (bkRegistro[d.t + ':' + d.g] || []).filter(i => d.c === 'todos' || (d.c === 'velhos' ? i.dias > 15 : (d.c === 'cliente' ? i.cliente === d.v : d.c === 'grupo' ? i.grupo === d.v : (d.c === 'sit' ? i.situacao : i.pessoa) === d.v))).sort((a, b) => b.dias - a.dias);
   const g = BK_GRUPOS.find(x => x.k === d.g);
   bkFecharTip();
   const fundo = document.createElement('div');
@@ -9691,7 +9696,7 @@ function bkAbrirLista(li) {
   fundo.id = 'bk-modal-fundo';
   fundo.onclick = ev => { if (ev.target === fundo) bkFecharTip(); };
   const unidade = d.t === 'atividade' ? 'atividade' : 'ticket';
-  fundo.innerHTML = '<div class="bk-modal larga"><div class="bk-modal-topo"><div><b>' + (d.c === 'velhos' ? 'Há mais de 15 dias · ' + escapeHtml(d.v) : d.c === 'grupo' ? 'Tickets de ' + escapeHtml(d.g) + ' · ' + escapeHtml(BK_GRUPO_CURTO[d.v] || d.v) : (d.c === 'todos' ? 'Tickets em aberto de ' : (d.c === 'sit' ? 'Situação: ' : 'Responsável: ')) + escapeHtml(d.v)) + '</b>'
+  fundo.innerHTML = '<div class="bk-modal larga"><div class="bk-modal-topo"><div><b>' + (d.c === 'velhos' ? 'Há mais de 15 dias · ' + escapeHtml(d.v) : d.c === 'cliente' ? 'Tickets em aberto · ' + escapeHtml(d.v) : d.c === 'grupo' ? 'Tickets de ' + escapeHtml(d.g) + ' · ' + escapeHtml(BK_GRUPO_CURTO[d.v] || d.v) : (d.c === 'todos' ? 'Tickets em aberto de ' : (d.c === 'sit' ? 'Situação: ' : 'Responsável: ')) + escapeHtml(d.v)) + '</b>'
     + '<small>' + (g ? escapeHtml(g.nome) + ' · ' : '') + itens.length + ' ' + unidade + (itens.length === 1 ? '' : 's') + '</small></div>'
     + '<button type="button" onclick="bkFecharTip()" title="Fechar">×</button></div>'
     + '<div class="bk-modal-lista">' + (itens.length ? itens.map(i => '<div class="bk-it"><div>' + (i.rotulo ? '<b>' + escapeHtml(i.rotulo) + '</b> ' : '') + escapeHtml(i.cliente) + (i.titulo ? ' — ' + escapeHtml(i.titulo) : '')
@@ -9783,6 +9788,37 @@ async function bkCarregarMensal() {
   if (activeTab === 'backlog') renderBacklog();
 }
 
+// Tickets em aberto por cliente de implantação (o mesmo recorte de Indicadores, mas olhando o estoque: idade e quem está com cada um)
+function bkClientesImplHtml(itens) {
+  const doGrupo = itens.filter(i => i.grupo === 'implantacao');
+  const mapa = new Map();
+  if (bkVerTudo()) (state.clients || []).forEach(c => {
+    if ((c.fase || 'implantacao') === 'implantacao' && String(c.codigo || '').trim() !== '1') mapa.set(c.nome, { nome: c.nome, cod: String(c.codigo || '').trim(), itens: [] });
+  });
+  doGrupo.forEach(i => { if (!mapa.has(i.cliente)) mapa.set(i.cliente, { nome: i.cliente, cod: '', itens: [] }); mapa.get(i.cliente).itens.push(i); });
+  const pessoas = BK_EQUIPE.concat(['Outros']);
+  const conta = (arr, p) => p === 'Outros' ? arr.filter(i => !BK_EQUIPE.includes(i.pessoa)).length : arr.filter(i => i.pessoa === p).length;
+  const linhas = [...mapa.values()].map(l => ({ ...l, r: bkResumo(l.itens), dev: l.itens.filter(i => i.situacao === 'Fila de desenvolvimento').length }))
+    .sort((a, b) => b.itens.length - a.itens.length || a.nome.localeCompare(b.nome));
+  if (!linhas.length) return '';
+  const num = (n, extra) => n ? '<b class="bkc-v">' + n + '</b>' : '<span class="bkc-0">0</span>';
+  const tr = l => {
+    const n = l.itens.length;
+    const attr = n ? ' class="bkp-n" title="Ver os tickets" data-t="ticket" data-g="implantacao" data-c="cliente" data-v="' + escapeHtml(l.nome) + '" onclick="bkAbrirLista(this)"' : '';
+    return '<tr><td><span class="bkp-nome">' + escapeHtml(l.nome) + (l.cod ? ' <small class="bkc-cod">#' + escapeHtml(l.cod) + '</small>' : '') + '</span></td>'
+      + '<td' + attr + '>' + num(n) + '</td><td>' + (l.dev ? l.dev : '<span class="bkc-0">0</span>') + '</td>'
+      + '<td>' + bkMedio(l.r.medio) + '</td><td>' + (n ? l.r.maisAntigo + ' d' : '—') + '</td><td>' + (l.r.velhos15 ? '<b class="bkc-ruim">' + l.r.velhos15 + '</b>' : '<span class="bkc-0">0</span>') + '</td>'
+      + pessoas.map(p => '<td>' + num(conta(l.itens, p)) + '</td>').join('') + '</tr>';
+  };
+  const todos = linhas.reduce((a, l) => a.concat(l.itens), []);
+  const rt = bkResumo(todos);
+  const total = '<tr class="tot"><td>Total — clientes de implantação</td><td>' + todos.length + '</td><td>' + linhas.reduce((s, l) => s + l.dev, 0) + '</td><td>' + bkMedio(rt.medio) + '</td><td>' + (todos.length ? rt.maisAntigo + ' d' : '—') + '</td><td>' + rt.velhos15 + '</td>'
+    + pessoas.map(p => '<td>' + conta(todos, p) + '</td>').join('') + '</tr>';
+  return '<div class="bk-cli"><div class="bk-sec">Clientes de implantação · tickets em aberto por cliente</div>'
+    + '<p class="bk-fonte">Estoque de hoje: tudo que está sem fechar (inclui a fila de desenvolvimento, na coluna "em dev"). Clique no número de um cliente para ver os tickets dele.</p>'
+    + '<div class="bkp-wrap"><table class="bkp-tab"><thead><tr><th>Cliente</th><th>Em aberto</th><th>↳ em dev</th><th>Idade média</th><th>Mais antigo</th><th>+15 dias</th>'
+    + pessoas.map(p => '<th>' + escapeHtml(p) + '</th>').join('') + '</tr></thead><tbody>' + linhas.map(tr).join('') + total + '</tbody></table></div></div>';
+}
 // itens = em aberto agora; hist = todos (abertos e já saídos) com criado/fechado, ou null se não há histórico
 function bkFaixaResumo(itens) {
   const rr = bkResumo(itens);
@@ -10173,6 +10209,8 @@ function renderBacklog() {
         : (bkSemanalSemFn ? 'Para ver o gráfico <b>Criados por semana</b>, publique a versão nova da função <b>tickets-erp</b> no Supabase (Edge Functions → tickets-erp → Code → colar o index.ts → Deploy).' : ''));
     const vt = bkVerTudo();   // os gráficos e o histórico são da empresa inteira: só para quem vê tudo
     tickets = bkSecao('🎫 Tickets', fonteTk, bkItensTickets(), vt && temHist ? bkHistTickets() : null, inicio, 'saíram do backlog', vt ? aviso : '', vt ? bkLinhasMesTickets() : [], 'fechados', 'ticket', vt ? bkLinhasSemTickets() : []);
+    const tabCli = bkClientesImplHtml(bkItensTickets());
+    if (tabCli) tickets = tickets.replace('<div class="bk-grid">', () => tabCli + '<div class="bk-grid">');
   }
   const ativ = bkSecao('✅ Atividades do painel', 'Atividades não concluídas e não canceladas. O grupo vem do cliente da atividade (em implantação, na Base ou Intelipulse; atividade sem cliente cadastrado entra em Intelipulse). A idade conta a partir da data de criação da atividade, e a evolução usa as datas de criação e de conclusão.', bkItensAtividades(), bkHistAtividades(), null, 'foram concluídas', '', bkLinhasMesAtividades(), 'concluídas', 'atividade');
   const nTk = indisp ? null : bkItensTickets().length, nAt = bkItensAtividades().length;
