@@ -1475,7 +1475,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.03.3</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.03.4</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -11918,6 +11918,8 @@ function pdRepintar() {
 }
 const pdNum = n => (Number(n) || 0).toLocaleString('pt-BR');
 const pdCel = n => '<td class="n' + (n ? '' : ' pd-zero') + '">' + pdNum(n) + '</td>';
+const pdCelErp = (n, canc) => !canc ? pdCel(n)
+  : '<td class="n">' + pdNum(n) + '<span style="display:block;white-space:nowrap;font-size:11px;font-weight:500;color:var(--gray-text)">' + pdNum(canc) + (canc === 1 ? ' cancelado' : ' cancelados') + '</span></td>';
 
 function pdCorpoHtml() {
   const { desde, ate } = pdIntervalo(), chave = desde + '|' + ate, c = pdCache.get(chave);
@@ -11935,18 +11937,21 @@ function pdCorpoHtml() {
   const temNao = (c.versao || 0) >= 10;   // função antiga não conta os não enviados: mostra "—" e o aviso
   const linhas = modulo.map(id => lidas.get(id) || { empresa_id: id, nome: '' }).map(l => {
     return { id: Number(l.empresa_id), nome: pdNomeEmpresa(l.empresa_id, l.nome), dig: Number(l.pedidos_digitados) || 0, ped: Number(l.pedidos_no_erp) || 0, orc: Number(l.orcamentos_no_erp) || 0,
-      pedNao: Number(l.pedidos_nao_enviados) || 0, orcNao: Number(l.orcamentos_nao_enviados) || 0 };
+      pedNao: Number(l.pedidos_nao_enviados) || 0, orcNao: Number(l.orcamentos_nao_enviados) || 0,
+      pedCanc: Number(l.pedidos_cancelados_erp) || 0, orcCanc: Number(l.orcamentos_cancelados_erp) || 0 };
   });
   linhas.sort((a, b) => b.dig - a.dig || a.nome.localeCompare(b.nome));
-  const t = linhas.reduce((s, l) => ({ dig: s.dig + l.dig, ped: s.ped + l.ped, orc: s.orc + l.orc, pedNao: s.pedNao + l.pedNao, orcNao: s.orcNao + l.orcNao }), { dig: 0, ped: 0, orc: 0, pedNao: 0, orcNao: 0 });
+  const t = linhas.reduce((s, l) => ({ dig: s.dig + l.dig, ped: s.ped + l.ped, orc: s.orc + l.orc, pedNao: s.pedNao + l.pedNao, orcNao: s.orcNao + l.orcNao,
+    pedCanc: s.pedCanc + l.pedCanc, orcCanc: s.orcCanc + l.orcCanc }), { dig: 0, ped: 0, orc: 0, pedNao: 0, orcNao: 0, pedCanc: 0, orcCanc: 0 });
   const semDado = '<td class="n pd-zero">—</td>';
   const celNao = (l, n, tipo) => !temNao ? semDado : !n ? pdCel(0)
     : '<td class="n"><button type="button" class="pd-nao" title="Ver a lista" onclick="pdAbrirNao(' + l.id + ',\'' + tipo + '\')">' + pdNum(n) + '</button></td>';
   const aviso = temNao ? '' : '<div class="pd-info" style="color:var(--red)">Os “não enviados” aparecem depois de publicar a versão atual da função tickets-erp.</div>';
-  return info + aviso + '<div class="pd-quadro"><table class="pd-tab"><thead><tr><th>Empresa</th><th class="n">Pedidos digitados</th><th class="n">Pedidos no ERP</th><th class="n">Pedidos não enviados</th><th class="n">Orçamentos no ERP</th><th class="n">Orçamentos não enviados</th><th class="n">Total enviado</th></tr></thead><tbody>'
-    + linhas.map(l => '<tr><td class="pd-nome">' + escapeHtml(l.nome) + '</td>' + pdCel(l.dig) + pdCel(l.ped) + celNao(l, l.pedNao, 'Pedido') + pdCel(l.orc) + celNao(l, l.orcNao, 'Orcamento') + pdCel(l.ped + l.orc) + '</tr>').join('')
-    + '</tbody><tfoot><tr><td>Total</td>' + pdCel(t.dig) + pdCel(t.ped) + (temNao ? pdCel(t.pedNao) : semDado) + pdCel(t.orc) + (temNao ? pdCel(t.orcNao) : semDado) + pdCel(t.ped + t.orc) + '</tr></tfoot></table></div>'
-    + '<div class="pd-nota">“Pedidos digitados” conta o dia em que foram criados no Intelipulse e inclui cancelados e em aberto. “Pedidos no ERP” e “Orçamentos no ERP” contam o dia em que entraram no ERP (Winthor), sem os cancelados, só do que foi digitado no Intelipulse — um pedido de ontem que o ERP gravou hoje entra hoje.</div>'
+  const avisoCanc = (c.versao || 0) >= 12 ? '' : '<div class="pd-info" style="color:var(--red)">Os cancelados no ERP ainda estão fora destes números: publique a versão atual da função tickets-erp.</div>';
+  return info + aviso + avisoCanc + '<div class="pd-quadro"><table class="pd-tab"><thead><tr><th>Empresa</th><th class="n">Pedidos digitados</th><th class="n">Pedidos no ERP</th><th class="n">Pedidos não enviados</th><th class="n">Orçamentos no ERP</th><th class="n">Orçamentos não enviados</th><th class="n">Total enviado</th></tr></thead><tbody>'
+    + linhas.map(l => '<tr><td class="pd-nome">' + escapeHtml(l.nome) + '</td>' + pdCel(l.dig) + pdCelErp(l.ped, l.pedCanc) + celNao(l, l.pedNao, 'Pedido') + pdCelErp(l.orc, l.orcCanc) + celNao(l, l.orcNao, 'Orcamento') + pdCelErp(l.ped + l.orc, l.pedCanc + l.orcCanc) + '</tr>').join('')
+    + '</tbody><tfoot><tr><td>Total</td>' + pdCel(t.dig) + pdCelErp(t.ped, t.pedCanc) + (temNao ? pdCel(t.pedNao) : semDado) + pdCelErp(t.orc, t.orcCanc) + (temNao ? pdCel(t.orcNao) : semDado) + pdCelErp(t.ped + t.orc, t.pedCanc + t.orcCanc) + '</tr></tfoot></table></div>'
+    + '<div class="pd-nota">“Pedidos digitados” conta o dia em que foram criados no Intelipulse e inclui cancelados e em aberto. “Pedidos no ERP” e “Orçamentos no ERP” contam o dia em que entraram no ERP (Winthor), só do que foi digitado no Intelipulse, incluindo o que foi cancelado depois (a linha menor diz quantos) — um pedido de ontem que o ERP gravou hoje entra hoje.</div>'
     + '<div class="pd-nota">“Não enviados” conta o que foi criado no período, não tem número no ERP e não está cancelado nem perdido (o de hoje pode ainda estar sendo digitado). Fica de fora o orçamento que já existe no ERP e só foi reaberto. Como as datas usadas são diferentes, as colunas não somam entre si.</div>';
 }
 function pdNomeEmpresa(id, reserva) {
@@ -12069,7 +12074,7 @@ function pdTelaHtml() {
 <script>
 /* ── Adoção da Digitação de pedido (2026-12-02) ──
    Mostra se quem tem acesso à digitação está usando o Intelipulse ou continua no Winthor. "Usuário" = emitente do Winthor (t50_emitente_codigo = t01_matricula_erp)
-   de quem tem login no Intelipulse. % = pedidos que ele digitou no Winthor e que TAMBÉM existem no Intelipulse ÷ todos os que digitou no Winthor (sem cancelados).
+   de quem tem login no Intelipulse. % = pedidos que ele digitou no Winthor e que TAMBÉM existem no Intelipulse ÷ todos os que digitou no Winthor (cancelados incluídos: foram enviados).
    Lê pela função tickets-erp (?modo=adocao, versão 9) uma semana por chamada, só as semanas do período escolhido, e junta no navegador; ?modo=adocao_inicio (versão 11) traz o 1º pedido de cada empresa no Winthor; ?modo=adocao_solo lista os pedidos só do Winthor. Só leitura. */
 let adVisao = 'empresa', adDias = 30, adEmpresa = '';
 const adSemanas = new Map();   // segunda -> { linhas, empresas, erro, em }
@@ -12104,6 +12109,7 @@ async function adCarregarInicio(forcar) {
     const json = await res.json();
     if (!res.ok || json.error) throw new Error(json.error || ('Erro ' + res.status));
     if (!Array.isArray(json.adocao_inicio)) throw new Error('a função tickets-erp publicada é antiga (não traz a data): publique a versão atual.');
+    atual.versao = Number(json.versao) || 0;
     atual.dias = new Map(json.adocao_inicio.map(l => [Number(l.empresa_id), String(l.dia).slice(0, 10)]));
   } catch (err) { atual.erro = (err && err.message) || String(err); }
   atual.lendo = false;
@@ -12128,12 +12134,12 @@ async function adBuscarJanela(ini, fim, token) {
     if (/timeout/i.test(msg) && ini < fim) {
       const meio = addDays(ini, Math.floor((Date.parse(fim) - Date.parse(ini)) / 86400000 / 2));
       const [x, y] = await Promise.all([adBuscarJanela(ini, meio, token), adBuscarJanela(addDays(meio, 1), fim, token)]);
-      return { linhas: x.linhas.concat(y.linhas), empresas: x.empresas.length ? x.empresas : y.empresas };
+      return { linhas: x.linhas.concat(y.linhas), empresas: x.empresas.length ? x.empresas : y.empresas, versao: Math.min(x.versao, y.versao) };
     }
     throw new Error(msg);
   }
   if (!Array.isArray(json.adocao) || Number(json.versao) < 9) throw new Error('a função tickets-erp publicada é antiga (não traz a adoção): publique a versão atual.');
-  return { linhas: json.adocao, empresas: json.empresas || [] };
+  return { linhas: json.adocao, empresas: json.empresas || [], versao: Number(json.versao) };
 }
 async function adLerSemana(w) {
   adAtivos++; adEmLeitura.add(w.ini);
@@ -12143,7 +12149,7 @@ async function adLerSemana(w) {
     const { data: { session } } = await sb.auth.getSession();
     if (!session) throw new Error('Sessão expirada — entre de novo.');
     const x = await adBuscarJanela(w.ini, w.fim, session.access_token);
-    r = { linhas: x.linhas, empresas: x.empresas, erro: '', em: Date.now(), emp: emp };
+    r = { linhas: x.linhas, empresas: x.empresas, erro: '', em: Date.now(), emp: emp, versao: x.versao };
   } catch (err) { r = { linhas: [], empresas: [], erro: (err && err.message) || String(err), em: Date.now(), emp: emp }; }
   adSemanas.set(w.ini, r);
   adEmLeitura.delete(w.ini); adAtivos--;
@@ -12212,12 +12218,14 @@ function adNomeEmpresa(id, emps) {
 function adCorpoHtml() {
   const { us, emps, lidas, erro } = adReunir();
   const hoje = todayStr(), d1 = addDays(hoje, -(adDias - 1));
-  let info = 'Período: <b>' + formatDate(d1) + ' a ' + formatDate(hoje) + '</b> · pedidos do Winthor pelo dia em que entraram no ERP, sem cancelados';
+  let info = 'Período: <b>' + formatDate(d1) + ' a ' + formatDate(hoje) + '</b> · pedidos do Winthor pelo dia em que entraram no ERP, cancelados incluídos';
   const semanas = adSemanasLista(), lendo = semanas.filter(w => adEmLeitura.has(w.ini) || adFila.some(f => f.ini === w.ini)).length;
   if (lendo) info += ' · lendo as semanas (' + (semanas.length - lendo) + ' de ' + semanas.length + ')…';
   info = '<div class="ad-info">' + info + '</div>';
   if (!lidas) return info + (erro ? '<div class="pv-vazio ad-erro">Não consegui ler a adoção: ' + escapeHtml(erro) + '</div>' : '<div class="pv-vazio">Carregando…</div>');
-  const aviso = erro ? '<div class="ad-info ad-erro">Algumas semanas não vieram: ' + escapeHtml(erro) + '</div>' : '';
+  const antiga = semanas.some(w => { const c = adSemanas.get(w.ini); return c && !c.erro && c.versao < 12; }) || !!(adInicio && adInicio.dias && adInicio.versao < 12);
+  const aviso = (erro ? '<div class="ad-info ad-erro">Algumas semanas não vieram: ' + escapeHtml(erro) + '</div>' : '')
+    + (antiga ? '<div class="ad-info ad-erro">Os cancelados no ERP ainda estão fora destes números: publique a versão atual da função tickets-erp.</div>' : '');
   const modulo = new Set(adEmpresasModulo());
   const lista = [...us.values()].filter(u => modulo.has(u.emp)).map(u => {
     const s = adSoma(u.dias, d1, hoje);
@@ -12245,7 +12253,7 @@ function adEmpresaHtml(lista, emps) {
     + '<div class="ad-tile"><div class="t">Também no Intelipulse</div><div class="v">' + pctTot + '%</div></div>'
     + '<div class="ad-tile' + (baixas ? ' ruim' : '') + '"><div class="t">Empresas abaixo de 30%</div><div class="v">' + baixas + '</div></div></div>';
   const ini = adInicio && adInicio.dias;
-  const desde = id => !ini ? '<span class="ad-mini">' + (adInicio && adInicio.erro ? '—' : '…') + '</span>' : (ini.get(id) ? formatDate(ini.get(id)) : '<span class="ad-mini" title="Nenhum pedido do Intelipulse está no Winthor sem estar cancelado">—</span>');
+  const desde = id => !ini ? '<span class="ad-mini">' + (adInicio && adInicio.erro ? '—' : '…') + '</span>' : (ini.get(id) ? formatDate(ini.get(id)) : '<span class="ad-mini" title="Nenhum pedido do Intelipulse chegou ao Winthor">—</span>');
   const pessoas = c => '<span style="color:' + AD_COR.usa + '">' + c.usa + (c.usa === 1 ? ' usa' : ' usam') + '</span> · <span style="color:' + AD_COR.parte + '">' + c.parte + ' em parte</span> · <span style="color:' + AD_COR.pouco + '">' + c.pouco + ' quase não</span>';
   const rows = linhas.map(e =>
     '<tr class="cl" onclick="adVerEmpresa(' + e.emp + ')" title="Ver os usuários desta empresa"><td class="ad-nome">' + escapeHtml(e.nome) + '<small>#' + e.emp + '</small></td><td>' + desde(e.emp) + '</td><td class="n">' + adNum(e.s.w) + '</td><td>' + adPctHtml(e.r)
@@ -12272,7 +12280,7 @@ function adUsuarioHtml(lista, emps) {
 function adNotaHtml() {
   return '<div class="ad-nota"><b>Como ler:</b> “usuário” é quem digita o pedido no Winthor (emitente) e tem login no Intelipulse. “% também no Intelipulse” = dos pedidos que ele digitou no Winthor, quantos existem também no Intelipulse. '
     + 'Cores e usuários: <b style="color:' + AD_COR.usa + '">usam</b> = 80% ou mais, <b style="color:' + AD_COR.parte + '">em parte</b> = 30% a 79%, <b style="color:' + AD_COR.pouco + '">quase não</b> = menos de 30%. '
-    + (adVisao === 'empresa' ? '“1º pedido no Winthor” = data do primeiro pedido digitado no Intelipulse que está no Winthor e não foi cancelado (pode ter sido um teste). ' : '')
+    + (adVisao === 'empresa' ? '“1º pedido no Winthor” = data do primeiro pedido digitado no Intelipulse que chegou ao Winthor, mesmo que depois cancelado (pode ter sido um teste). ' : '')
     + 'Clicar numa linha abre o detalhe. Quem tem login mas não digitou nada no período (nos dois sistemas) não aparece.</div>';
 }
 
