@@ -1475,7 +1475,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.02.6</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.03.1</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -11841,6 +11841,17 @@ async function guiaExcluir(id) {
   .pd-tab td.pd-nome { font-weight: 600; }
   .pd-zero { color: var(--gray-text); opacity: .6; }
   .pd-nota { margin: 10px 2px 0; font-size: 12px; color: var(--gray-text); }
+  .pd-nao { font-family: inherit; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; border: 0; border-radius: 8px; padding: 3px 11px; cursor: pointer; background: rgba(245, 158, 11, .16); color: var(--text-main); text-decoration: underline; text-decoration-color: #F59E0B; text-underline-offset: 3px; }
+  .pd-nao:hover { background: rgba(245, 158, 11, .32); }
+  .pd-over { position: fixed; inset: 0; z-index: 1200; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .pd-modal { width: min(940px, 100%); max-height: 86vh; display: flex; flex-direction: column; border-radius: 16px; background: var(--white); color: var(--text-main); border: 1px solid var(--border-light); overflow: hidden; }
+  .pd-modal-topo { display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px 6px; }
+  .pd-modal-topo h3 { margin: 0 auto 0 0; font-size: 17px; }
+  .pd-modal-topo small { display: block; margin-top: 3px; font-size: 12.5px; font-weight: 500; color: var(--gray-text); }
+  .pd-modal-filtro { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 20px 10px; }
+  .pd-modal-corpo { overflow: auto; padding: 0 4px 12px; }
+  .pd-modal-corpo .pd-tab { font-size: 13px; }
+  .pd-erro { display: block; margin-top: 3px; font-size: 12px; color: var(--red); }
 </style>
 <script>
 /* ── Pedidos por empresa (Digitação de pedido → guia "Pedidos", 2026-12-01) ──
@@ -11893,7 +11904,7 @@ function pdCarregar(forcar) {
       const json = await res.json();
       if (!res.ok || json.error) throw new Error(json.error || ('Erro ' + res.status));
       if (!Array.isArray(json.pedidos_empresas) || Number(json.versao) < 8) throw new Error('a função tickets-erp publicada é antiga (não traz a regra atual dos pedidos por empresa): publique a versão atual.');
-      r = { linhas: json.pedidos_empresas, erro: '', em: Date.now() };
+      r = { linhas: json.pedidos_empresas, erro: '', em: Date.now(), versao: Number(json.versao) };
     } catch (err) { r = { linhas: null, erro: (err && err.message) || String(err), em: Date.now() }; }
     pdCache.set(chave, r);
     pdBuscando = '';
@@ -11921,17 +11932,92 @@ function pdCorpoHtml() {
   const modulo = adEmpresasModulo();   // só as empresas do módulo (com acesso à Digitação de pedido), mesmo as sem pedido no período
   if (!modulo.length) return info + '<div class="pv-vazio">Nenhuma empresa no módulo de Digitação de pedido.</div>';
   const lidas = new Map(c.linhas.map(l => [Number(l.empresa_id), l]));
-  const linhas = modulo.map(id => lidas.get(id) || { empresa_id: id, nome: '', pedidos_digitados: 0, pedidos_no_erp: 0, orcamentos_no_erp: 0 }).map(l => {
-    const cli = (typeof tkClienteDoPainel === 'function') ? tkClienteDoPainel(l.empresa_id) : null;
-    return { nome: cli ? cli.nome : (l.nome || ('Empresa ' + l.empresa_id)), dig: Number(l.pedidos_digitados) || 0, ped: Number(l.pedidos_no_erp) || 0, orc: Number(l.orcamentos_no_erp) || 0 };
+  const temNao = (c.versao || 0) >= 10;   // função antiga não conta os não enviados: mostra "—" e o aviso
+  const linhas = modulo.map(id => lidas.get(id) || { empresa_id: id, nome: '' }).map(l => {
+    return { id: Number(l.empresa_id), nome: pdNomeEmpresa(l.empresa_id, l.nome), dig: Number(l.pedidos_digitados) || 0, ped: Number(l.pedidos_no_erp) || 0, orc: Number(l.orcamentos_no_erp) || 0,
+      pedNao: Number(l.pedidos_nao_enviados) || 0, orcNao: Number(l.orcamentos_nao_enviados) || 0 };
   });
   linhas.sort((a, b) => b.dig - a.dig || a.nome.localeCompare(b.nome));
-  const t = linhas.reduce((s, l) => ({ dig: s.dig + l.dig, ped: s.ped + l.ped, orc: s.orc + l.orc }), { dig: 0, ped: 0, orc: 0 });
-  return info + '<div class="pd-quadro"><table class="pd-tab"><thead><tr><th>Empresa</th><th class="n">Pedidos digitados</th><th class="n">Pedidos no ERP</th><th class="n">Orçamentos no ERP</th><th class="n">Total enviado</th></tr></thead><tbody>'
-    + linhas.map(l => '<tr><td class="pd-nome">' + escapeHtml(l.nome) + '</td>' + pdCel(l.dig) + pdCel(l.ped) + pdCel(l.orc) + pdCel(l.ped + l.orc) + '</tr>').join('')
-    + '</tbody><tfoot><tr><td>Total</td>' + pdCel(t.dig) + pdCel(t.ped) + pdCel(t.orc) + pdCel(t.ped + t.orc) + '</tr></tfoot></table></div>'
-    + '<div class="pd-nota">“Pedidos digitados” conta o dia em que foram criados no Intelipulse e inclui cancelados e em aberto. “Pedidos no ERP” e “Orçamentos no ERP” contam o dia em que entraram no ERP (Winthor), sem os cancelados, só do que foi digitado no Intelipulse — um pedido de ontem que o ERP gravou hoje entra hoje.</div>';
+  const t = linhas.reduce((s, l) => ({ dig: s.dig + l.dig, ped: s.ped + l.ped, orc: s.orc + l.orc, pedNao: s.pedNao + l.pedNao, orcNao: s.orcNao + l.orcNao }), { dig: 0, ped: 0, orc: 0, pedNao: 0, orcNao: 0 });
+  const semDado = '<td class="n pd-zero">—</td>';
+  const celNao = (l, n, tipo) => !temNao ? semDado : !n ? pdCel(0)
+    : '<td class="n"><button type="button" class="pd-nao" title="Ver a lista" onclick="pdAbrirNao(' + l.id + ',\'' + tipo + '\')">' + pdNum(n) + '</button></td>';
+  const aviso = temNao ? '' : '<div class="pd-info" style="color:var(--red)">Os “não enviados” aparecem depois de publicar a versão atual da função tickets-erp.</div>';
+  return info + aviso + '<div class="pd-quadro"><table class="pd-tab"><thead><tr><th>Empresa</th><th class="n">Pedidos digitados</th><th class="n">Pedidos no ERP</th><th class="n">Pedidos não enviados</th><th class="n">Orçamentos no ERP</th><th class="n">Orçamentos não enviados</th><th class="n">Total enviado</th></tr></thead><tbody>'
+    + linhas.map(l => '<tr><td class="pd-nome">' + escapeHtml(l.nome) + '</td>' + pdCel(l.dig) + pdCel(l.ped) + celNao(l, l.pedNao, 'Pedido') + pdCel(l.orc) + celNao(l, l.orcNao, 'Orcamento') + pdCel(l.ped + l.orc) + '</tr>').join('')
+    + '</tbody><tfoot><tr><td>Total</td>' + pdCel(t.dig) + pdCel(t.ped) + (temNao ? pdCel(t.pedNao) : semDado) + pdCel(t.orc) + (temNao ? pdCel(t.orcNao) : semDado) + pdCel(t.ped + t.orc) + '</tr></tfoot></table></div>'
+    + '<div class="pd-nota">“Pedidos digitados” conta o dia em que foram criados no Intelipulse e inclui cancelados e em aberto. “Pedidos no ERP” e “Orçamentos no ERP” contam o dia em que entraram no ERP (Winthor), sem os cancelados, só do que foi digitado no Intelipulse — um pedido de ontem que o ERP gravou hoje entra hoje.</div>'
+    + '<div class="pd-nota">“Não enviados” conta o que foi criado no período, não tem número no ERP e não está cancelado nem perdido (o de hoje pode ainda estar sendo digitado). Fica de fora o orçamento que já existe no ERP e só foi reaberto. Como as datas usadas são diferentes, as colunas não somam entre si.</div>';
 }
+function pdNomeEmpresa(id, reserva) {
+  const cli = (typeof tkClienteDoPainel === 'function') ? tkClienteDoPainel(id) : null;
+  return cli ? cli.nome : (reserva || ('Empresa ' + id));
+}
+
+// Lista dos não enviados de uma empresa (abre ao clicar no número)
+let pdNao = null;   // { id, tipo, desde, ate, lista, erro, truncado, filtro }
+const PD_SITUACOES = ['Não finalizado', 'Vazio', 'Erro no envio', 'Fechado sem número'];
+const pdSituacao = x => x.erro ? 'Erro no envio' : x.status === 'Fechado' ? 'Fechado sem número' : Number(x.itens) ? 'Não finalizado' : 'Vazio';
+function pdAbrirNao(id, tipo) {
+  const { desde, ate } = pdIntervalo();
+  const alvo = pdNao = { id, tipo, desde, ate, lista: null, erro: '', truncado: false, filtro: '' };
+  pdNaoPintar();
+  (async () => {
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) throw new Error('Sessão expirada — entre de novo.');
+      const res = await fetch(TICKETS_ERP_FN_URL + '?modo=pedidos_nao&desde=' + desde + '&ate=' + ate + '&empresa=' + id + '&tipo=' + tipo, { headers: { Authorization: 'Bearer ' + session.access_token } });
+      const json = await res.json();
+      if (!res.ok || json.error) throw new Error(json.error || ('Erro ' + res.status));
+      if (!Array.isArray(json.pedidos_nao)) throw new Error('a função tickets-erp publicada é antiga: publique a versão atual.');
+      alvo.lista = json.pedidos_nao.slice().reverse();   // do mais antigo para o mais novo
+      alvo.truncado = !!json.truncado;
+    } catch (err) { alvo.erro = (err && err.message) || String(err); }
+    if (pdNao === alvo) pdNaoPintar();
+  })();
+}
+function pdNaoFechar() {
+  pdNao = null;
+  const o = document.getElementById('pd-nao-overlay');
+  if (o) o.remove();
+}
+function pdNaoFiltrar(i) { if (!pdNao) return; pdNao.filtro = i < 0 ? '' : PD_SITUACOES[i]; pdNaoPintar(); }
+function pdNaoPintar() {
+  if (!pdNao) return;
+  let o = document.getElementById('pd-nao-overlay');
+  if (!o) {
+    o = document.createElement('div');
+    o.id = 'pd-nao-overlay';
+    o.className = 'pd-over';
+    o.addEventListener('click', e => { if (e.target === o) pdNaoFechar(); });
+    document.body.appendChild(o);
+  }
+  const { lista, erro, tipo, desde, ate, filtro, truncado } = pdNao;
+  const doc = tipo === 'Pedido' ? ['pedido não enviado', 'pedidos não enviados', 'Pedido'] : ['orçamento não enviado', 'orçamentos não enviados', 'Orçamento'];
+  const per = desde === ate ? formatDate(desde) : formatDate(desde) + ' a ' + formatDate(ate);
+  const nome = pdNomeEmpresa(pdNao.id, '');
+  const titulo = escapeHtml(nome) + (lista ? ': ' + lista.length + ' ' + doc[lista.length === 1 ? 0 : 1] : ': ' + doc[1]);
+  let filtros = '', corpo;
+  if (erro) corpo = '<div class="pv-vazio" style="color:var(--red)">Não consegui ler a lista: ' + escapeHtml(erro) + '</div>';
+  else if (!lista) corpo = '<div class="pv-vazio">Carregando…</div>';
+  else {
+    const conta = s => lista.filter(x => pdSituacao(x) === s).length;
+    filtros = '<div class="pd-modal-filtro"><button type="button" class="pd-chip' + (filtro ? '' : ' on') + '" onclick="pdNaoFiltrar(-1)">Todos ' + lista.length + '</button>'
+      + PD_SITUACOES.map((s, i) => conta(s) ? '<button type="button" class="pd-chip' + (filtro === s ? ' on' : '') + '" onclick="pdNaoFiltrar(' + i + ')">' + s + ' ' + conta(s) + '</button>' : '').join('') + '</div>';
+    const vis = lista.filter(x => !filtro || pdSituacao(x) === filtro);
+    corpo = vis.length ? '<table class="pd-tab"><thead><tr><th>' + doc[2] + '</th><th>Digitado</th><th>Usuário</th><th>Cliente</th><th>Situação</th></tr></thead><tbody>'
+      + vis.map(x => {
+        const [dia, hora] = String(x.criado || '').split(' ');
+        const n = Number(x.itens) || 0;
+        const sit = pdSituacao(x) + (n ? ' (' + n + (n === 1 ? ' item' : ' itens') + ')' : '');
+        return '<tr><td>#' + escapeHtml(String(x.id)) + '</td><td>' + escapeHtml(dia ? formatDate(dia) + ' ' + (hora || '') : '—') + '</td><td>' + escapeHtml(x.usuario || '—') + '</td><td>'
+          + escapeHtml([x.cliente_codigo, x.cliente_nome].filter(Boolean).join(' · ') || '—') + '</td><td>' + escapeHtml(sit) + (x.erro ? '<span class="pd-erro">' + escapeHtml(x.erro) + '</span>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table>' : '<div class="pv-vazio">Nada nesta lista.</div>';
+  }
+  o.innerHTML = '<div class="pd-modal" role="dialog" aria-modal="true"><div class="pd-modal-topo"><h3>' + titulo + '<small>Digitados em ' + per + (truncado ? ' · mostrando os 500 mais recentes' : '') + '</small></h3>'
+    + '<button type="button" class="pd-chip" onclick="pdNaoFechar()">Fechar</button></div>' + filtros + '<div class="pd-modal-corpo">' + corpo + '</div></div>';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && pdNao) pdNaoFechar(); });
 function pdTelaHtml() {
   pdCarregar(false);
   const hoje = todayStr();
