@@ -1475,7 +1475,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.03.1</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.03.2</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -12021,7 +12021,11 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && pdNao) pdN
 function pdTelaHtml() {
   pdCarregar(false);
   const hoje = todayStr();
-  const botoes = PD_MODOS.map(([k, t]) => '<button type="button" class="pd-chip' + (pdFiltro.modo === k ? ' on' : '') + '" onclick="pdSetModo(\'' + k + '\')">' + t + '</button>').join('');
+  const noPeriodo = pdFiltro.modo === 'periodo';
+  const botoes = '<select class="ad-sel" aria-label="Período" onchange="pdSetModo(this.value)">'
+    + (noPeriodo ? '<option value="periodo" selected disabled hidden>Escolher período</option>' : '')
+    + PD_MODOS.filter(([k]) => k !== 'periodo').map(([k, t]) => '<option value="' + k + '"' + (pdFiltro.modo === k ? ' selected' : '') + '>' + t + '</option>').join('')
+    + '</select><button type="button" class="pd-chip' + (noPeriodo ? ' on' : '') + '" onclick="pdSetModo(\'periodo\')">Período…</button>';
   const datas = pdFiltro.modo === 'periodo'
     ? '<span class="pd-datas">De <input type="date" id="pd-ini" value="' + escapeHtml(pdFiltro.ini) + '" max="' + hoje + '" onchange="pdDatas(\'ini\', this.value)"> até <input type="date" id="pd-fim" value="' + escapeHtml(pdFiltro.fim) + '" max="' + hoje + '" onchange="pdDatas(\'fim\', this.value)"> <button type="button" class="pd-chip" onclick="pdAplicar()">Aplicar</button></span>'
     : '';
@@ -12284,13 +12288,13 @@ function adTelaHtml() {
   adCarregar(false);
   const { us, emps } = adReunir();
   const visoes = [['empresa', 'Por empresa'], ['usuario', 'Por usuário']].map(([k, t]) => '<button type="button" class="' + (adVisao === k ? 'on' : '') + '" onclick="adSetVisao(\'' + k + '\')">' + t + '</button>').join('');
-  const dias = [[7, '7 dias'], [30, '30 dias'], [56, '8 semanas']].map(([d, t]) => '<button type="button" class="' + (adDias === d ? 'on' : '') + '" onclick="adSetDias(' + d + ')">' + t + '</button>').join('');
+  const dias = '<select class="ad-sel" aria-label="Período" onchange="adSetDias(this.value)">' + [[7, '7 dias'], [30, '30 dias'], [56, '8 semanas']].map(([d, t]) => '<option value="' + d + '"' + (adDias === d ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>';
   let selEmp = '';
   if (adVisao === 'usuario') {
     const ids = adEmpresasModulo();
     selEmp = '<select class="ad-sel" onchange="adSetEmpresa(this.value)"><option value="">Todas as empresas</option>' + ids.map(id => '<option value="' + id + '"' + (String(id) === adEmpresa ? ' selected' : '') + '>' + escapeHtml(adNomeEmpresa(id, emps)) + '</option>').join('') + '</select>';
   }
-  return '<div class="ad-barra"><span class="ad-seg">' + visoes + '</span>' + selEmp + '<span class="ad-esp"></span><span class="ad-seg">' + dias + '</span>'
+  return '<div class="ad-barra"><span class="ad-seg">' + visoes + '</span>' + selEmp + '<span class="ad-esp"></span>' + dias
     + '<button type="button" class="pd-chip" onclick="adAtualizar()" title="Ler de novo do ERP">🔄 Atualizar</button></div><div id="ad-corpo">' + adCorpoHtml() + '</div>';
 }
 
