@@ -1475,7 +1475,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.04.1</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.04.2</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -11865,14 +11865,14 @@ function pdVisaoHtml() {
 }
 let pdBuscando = '';
 const pdCache = new Map();   // 'desde|ate' -> { linhas, erro, em }
-const PD_MODOS = [['hoje', 'Hoje'], ['ontem', 'Ontem'], ['semana', 'Semana'], ['mes', 'Mês'], ['ano', 'Ano'], ['periodo', 'Período…']];
+const PD_MODOS = [['hoje', 'Hoje'], ['ontem', 'Ontem'], ['7d', '7 dias'], ['30d', '30 dias'], ['1a', '1 ano'], ['periodo', 'Período…']];
 
 function pdIntervalo() {
-  const hoje = todayStr(), [y, m] = hoje.split('-').map(Number), mo = pdFiltro.modo;
+  const hoje = todayStr(), mo = pdFiltro.modo;
   if (mo === 'ontem') { const o = addDays(hoje, -1); return { desde: o, ate: o }; }
-  if (mo === 'semana') return { desde: segundaDe(hoje), ate: hoje };
-  if (mo === 'mes') return { desde: y + '-' + String(m).padStart(2, '0') + '-01', ate: hoje };
-  if (mo === 'ano') return { desde: y + '-01-01', ate: hoje };
+  if (mo === '7d') return { desde: addDays(hoje, -6), ate: hoje };   // os últimos 7 dias, contando hoje
+  if (mo === '30d') return { desde: addDays(hoje, -29), ate: hoje };
+  if (mo === '1a') return { desde: addDays(hoje, -364), ate: hoje };
   if (mo === 'periodo') {
     let d = pdFiltro.ini || hoje, a = pdFiltro.fim || hoje;
     if (a > hoje) a = hoje;
