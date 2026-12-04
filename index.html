@@ -1475,7 +1475,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.03.4</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.04.1</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -12023,8 +12023,8 @@ function pdNaoPintar() {
     + '<button type="button" class="pd-chip" onclick="pdNaoFechar()">Fechar</button></div>' + filtros + '<div class="pd-modal-corpo">' + corpo + '</div></div>';
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && pdNao) pdNaoFechar(); });
-function pdTelaHtml() {
-  pdCarregar(false);
+// o mesmo filtro de período vale para "Enviados ao ERP" e "Adoção" (o escolhido numa vale na outra)
+function pdFiltroHtml() {
   const hoje = todayStr();
   const noPeriodo = pdFiltro.modo === 'periodo';
   const botoes = '<select class="ad-sel" aria-label="Período" onchange="pdSetModo(this.value)">'
@@ -12034,7 +12034,11 @@ function pdTelaHtml() {
   const datas = pdFiltro.modo === 'periodo'
     ? '<span class="pd-datas">De <input type="date" id="pd-ini" value="' + escapeHtml(pdFiltro.ini) + '" max="' + hoje + '" onchange="pdDatas(\'ini\', this.value)"> até <input type="date" id="pd-fim" value="' + escapeHtml(pdFiltro.fim) + '" max="' + hoje + '" onchange="pdDatas(\'fim\', this.value)"> <button type="button" class="pd-chip" onclick="pdAplicar()">Aplicar</button></span>'
     : '';
-  return '<div class="pd-barra">' + botoes + datas + '<span class="pd-esp"></span><button type="button" class="pd-chip" onclick="pdAtualizar()" title="Ler de novo do ERP">🔄 Atualizar</button></div><div id="pd-corpo">' + pdCorpoHtml() + '</div>';
+  return botoes + datas;
+}
+function pdTelaHtml() {
+  pdCarregar(false);
+  return '<div class="pd-barra">' + pdFiltroHtml() + '<span class="pd-esp"></span><button type="button" class="pd-chip" onclick="pdAtualizar()" title="Ler de novo do ERP">🔄 Atualizar</button></div><div id="pd-corpo">' + pdCorpoHtml() + '</div>';
 }
 </script>
 <style id="ad-css">
@@ -12076,7 +12080,7 @@ function pdTelaHtml() {
    Mostra se quem tem acesso à digitação está usando o Intelipulse ou continua no Winthor. "Usuário" = emitente do Winthor (t50_emitente_codigo = t01_matricula_erp)
    de quem tem login no Intelipulse. % = pedidos que ele digitou no Winthor e que TAMBÉM existem no Intelipulse ÷ todos os que digitou no Winthor (cancelados incluídos: foram enviados).
    Lê pela função tickets-erp (?modo=adocao, versão 9) uma semana por chamada, só as semanas do período escolhido, e junta no navegador; ?modo=adocao_inicio (versão 11) traz o 1º pedido de cada empresa no Winthor; ?modo=adocao_solo lista os pedidos só do Winthor. Só leitura. */
-let adVisao = 'empresa', adDias = 30, adEmpresa = '';
+let adVisao = 'empresa', adEmpresa = '';
 const adSemanas = new Map();   // segunda -> { linhas, empresas, erro, em }
 let adFila = [], adAtivos = 0;
 const AD_COR = { usa: '#1D9E75', parte: '#EF9F27', pouco: '#E24B4A' };
@@ -12092,9 +12096,16 @@ function adEmpresasModulo() {   // empresas (id do ERP) dos clientes que estão 
   return [...ids].sort((a, b) => a - b);
 }
 function adParamEmpresas() { const l = adEmpresasModulo(); return l.length ? '&empresas=' + l.join(',') : ''; }
-function adSemanasLista() {   // só as semanas que o período escolhido toca, da atual para trás
-  const hoje = todayStr(), seg = segundaDe(hoje), d1 = addDays(hoje, -(adDias - 1)), r = [];
-  for (let i = 0; i < 10; i++) { const ini = addDays(seg, -7 * i), fim = i === 0 ? hoje : addDays(ini, 6); if (fim < d1) break; r.push({ ini, fim }); }
+// período do filtro; períodos que começam antes do 1º pedido do módulo são cortados nele (antes disso não há uso e cada semana é uma leitura do ERP)
+function adIntervalo() {
+  const p = pdIntervalo(), dias = adInicio && adInicio.dias;
+  const primeiro = dias && dias.size ? [...dias.values()].sort()[0] : '';
+  const cortado = !!primeiro && p.desde < primeiro && primeiro <= p.ate;
+  return { desde: cortado ? primeiro : p.desde, ate: p.ate, cortado };
+}
+function adSemanasLista() {   // só as semanas que o período escolhido toca, da mais recente para trás
+  const hoje = todayStr(), { desde, ate } = adIntervalo(), r = [];
+  for (let i = 0, ini = segundaDe(ate); i < 106 && addDays(ini, 6) >= desde; i++, ini = addDays(ini, -7)) { const fim = addDays(ini, 6); r.push({ ini, fim: fim > hoje ? hoje : fim }); }
   return r;
 }
 async function adCarregarInicio(forcar) {
@@ -12113,15 +12124,19 @@ async function adCarregarInicio(forcar) {
     atual.dias = new Map(json.adocao_inicio.map(l => [Number(l.empresa_id), String(l.dia).slice(0, 10)]));
   } catch (err) { atual.erro = (err && err.message) || String(err); }
   atual.lendo = false;
-  if (adInicio === atual) adRepintar();
+  if (adInicio !== atual) return;
+  if (typeof activeTab !== 'undefined' && activeTab === 'pedidovenda' && pvAba === 'pedidos' && pdVisao === 'adocao') adCarregar(false);   // período longo espera esta data para saber onde começar
+  adRepintar();
 }
 function adFresca(w) { const c = adSemanas.get(w.ini); return !!c && !c.erro && c.emp === adParamEmpresas() && Date.now() - c.em < (w.ini === segundaDe(todayStr()) ? 120000 : 1800000); }
 function adCarregar(forcar) {
   if (pvDados === null) { if (!pvCarregando) pvCarregar(); return; }   // precisa saber quais empresas estão no módulo
   if (forcar) adSemanas.forEach(c => { c.em = 0; });
   adCarregarInicio(forcar);
-  const alvo = adSemanasLista().filter(w => !adFresca(w) && !adFila.some(f => f.ini === w.ini) && !adEmLeitura.has(w.ini));
-  adFila.push(...alvo);
+  const p = pdIntervalo();
+  if (adInicio && adInicio.lendo && !adInicio.dias && Date.parse(p.ate) - Date.parse(p.desde) > 40 * 86400000) { adFila = []; return; }
+  // a fila é refeita: semanas de um período que não está mais escolhido deixam de ser lidas
+  adFila = adSemanasLista().filter(w => !adFresca(w) && !adEmLeitura.has(w.ini));
   while (adAtivos < 2 && adFila.length) adLerSemana(adFila.shift());
 }
 const adEmLeitura = new Set();
@@ -12158,7 +12173,6 @@ async function adLerSemana(w) {
 }
 function adAtualizar() { adCarregar(true); adRepintar(); }
 function adSetVisao(v) { adVisao = v; if (v === 'empresa') adEmpresa = ''; renderPedidoVenda(); }
-function adSetDias(d) { adDias = Number(d); renderPedidoVenda(); }
 function adSetEmpresa(v) { adEmpresa = v; renderPedidoVenda(); }
 function adVerEmpresa(e) { adEmpresa = String(e); adVisao = 'usuario'; renderPedidoVenda(); }
 function adRepintar() {
@@ -12217,8 +12231,8 @@ function adNomeEmpresa(id, emps) {
 
 function adCorpoHtml() {
   const { us, emps, lidas, erro } = adReunir();
-  const hoje = todayStr(), d1 = addDays(hoje, -(adDias - 1));
-  let info = 'Período: <b>' + formatDate(d1) + ' a ' + formatDate(hoje) + '</b> · pedidos do Winthor pelo dia em que entraram no ERP, cancelados incluídos';
+  const { desde: d1, ate: d2, cortado } = adIntervalo();
+  let info = 'Período: <b>' + (d1 === d2 ? formatDate(d1) : formatDate(d1) + ' a ' + formatDate(d2)) + '</b>' + (cortado ? ' (desde o 1º pedido do módulo)' : '') + ' · pedidos do Winthor pelo dia em que entraram no ERP, cancelados incluídos';
   const semanas = adSemanasLista(), lendo = semanas.filter(w => adEmLeitura.has(w.ini) || adFila.some(f => f.ini === w.ini)).length;
   if (lendo) info += ' · lendo as semanas (' + (semanas.length - lendo) + ' de ' + semanas.length + ')…';
   info = '<div class="ad-info">' + info + '</div>';
@@ -12228,7 +12242,7 @@ function adCorpoHtml() {
     + (antiga ? '<div class="ad-info ad-erro">Os cancelados no ERP ainda estão fora destes números: publique a versão atual da função tickets-erp.</div>' : '');
   const modulo = new Set(adEmpresasModulo());
   const lista = [...us.values()].filter(u => modulo.has(u.emp)).map(u => {
-    const s = adSoma(u.dias, d1, hoje);
+    const s = adSoma(u.dias, d1, d2);
     return Object.assign(u, { s, r: adRotulo(s.w, s.so, s.i) });
   }).filter(u => u.s.w > 0 || u.s.i > 0);
   return info + aviso + (adVisao === 'empresa' ? adEmpresaHtml(lista, emps) : adUsuarioHtml(lista, emps));
@@ -12237,9 +12251,9 @@ function adEmpresaHtml(lista, emps) {
   const por = new Map();
   adEmpresasModulo().forEach(id => por.set(id, { emp: id, us: [], dias: [] }));
   lista.forEach(u => { let e = por.get(u.emp); if (!e) { e = { emp: u.emp, us: [], dias: [] }; por.set(u.emp, e); } e.us.push(u); e.dias.push(...u.dias); });
-  const hoje = todayStr(), d1 = addDays(hoje, -(adDias - 1));
+  const { desde: d1, ate: d2 } = adIntervalo();
   const linhas = [...por.values()].map(e => {
-    const s = adSoma(e.dias, d1, hoje), r = adRotulo(s.w, s.so, s.i);
+    const s = adSoma(e.dias, d1, d2), r = adRotulo(s.w, s.so, s.i);
     const cnt = { usa: 0, parte: 0, pouco: 0 };
     e.us.forEach(u => { const k = u.r.k === 'so' ? 'usa' : u.r.k; if (k in cnt) cnt[k]++; });
     return Object.assign(e, { s, r, cnt, nome: adNomeEmpresa(e.emp, emps) });
@@ -12288,30 +12302,32 @@ function adTelaHtml() {
   adCarregar(false);
   const { us, emps } = adReunir();
   const visoes = [['empresa', 'Por empresa'], ['usuario', 'Por usuário']].map(([k, t]) => '<button type="button" class="' + (adVisao === k ? 'on' : '') + '" onclick="adSetVisao(\'' + k + '\')">' + t + '</button>').join('');
-  const dias = '<select class="ad-sel" aria-label="Período" onchange="adSetDias(this.value)">' + [[7, '7 dias'], [30, '30 dias']].map(([d, t]) => '<option value="' + d + '"' + (adDias === d ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>';
   let selEmp = '';
   if (adVisao === 'usuario') {
     const ids = adEmpresasModulo();
     selEmp = '<select class="ad-sel" onchange="adSetEmpresa(this.value)"><option value="">Todas as empresas</option>' + ids.map(id => '<option value="' + id + '"' + (String(id) === adEmpresa ? ' selected' : '') + '>' + escapeHtml(adNomeEmpresa(id, emps)) + '</option>').join('') + '</select>';
   }
-  return '<div class="ad-barra"><span class="ad-seg">' + visoes + '</span>' + selEmp + '<span class="ad-esp"></span>' + dias
-    + '<button type="button" class="pd-chip" onclick="adAtualizar()" title="Ler de novo do ERP">🔄 Atualizar</button></div><div id="ad-corpo">' + adCorpoHtml() + '</div>';
+  return '<div class="pd-barra">' + pdFiltroHtml() + '<span class="pd-esp"></span><button type="button" class="pd-chip" onclick="adAtualizar()" title="Ler de novo do ERP">🔄 Atualizar</button></div>'
+    + '<div class="ad-barra"><span class="ad-seg">' + visoes + '</span>' + selEmp + '</div><div id="ad-corpo">' + adCorpoHtml() + '</div>';
 }
 
-/* detalhe: pedidos que o usuário digitou só no Winthor (7 dias por vez) */
+/* detalhe: pedidos que o usuário digitou só no Winthor, dentro do período escolhido (7 dias por vez) */
 let adSolo = null;
 function adAbrirUsuario(k) {
   const partes = k.split('|');
   if (!document.getElementById('ad-ov')) { const d = document.createElement('div'); d.id = 'ad-ov'; d.onclick = ev => { if (ev.target === d) adFechar(); }; document.body.appendChild(d); }
   const { us, emps } = adReunir(), u = us.get(k);
-  adSolo = { emp: Number(partes[0]), chave: partes[1], nome: u ? u.nome : ('Matrícula ' + partes[1]), empresa: adNomeEmpresa(Number(partes[0]), emps), blocos: [], carregando: false, erro: '' };
+  const p = adIntervalo();
+  adSolo = { desde: p.desde, ate: p.ate, emp: Number(partes[0]), chave: partes[1], nome: u ? u.nome : ('Matrícula ' + partes[1]), empresa: adNomeEmpresa(Number(partes[0]), emps), blocos: [], carregando: false, erro: '' };
   document.getElementById('ad-ov').classList.add('open');
   adSoloMais();
 }
 function adFechar() { const o = document.getElementById('ad-ov'); if (o) o.classList.remove('open'); adSolo = null; }
 async function adSoloMais() {
   const s = adSolo; if (!s || s.carregando) return;
-  const fim = s.blocos.length ? addDays(s.blocos[s.blocos.length - 1].ini, -1) : todayStr(), ini = addDays(fim, -6);
+  const fim = s.blocos.length ? addDays(s.blocos[s.blocos.length - 1].ini, -1) : s.ate;
+  if (fim < s.desde) return;
+  const ini = addDays(fim, -6) < s.desde ? s.desde : addDays(fim, -6);
   s.carregando = true; s.erro = ''; adSoloPintar();
   try {
     const { data: { session } } = await sb.auth.getSession();
@@ -12335,7 +12351,7 @@ function adSoloPintar() {
       + todos.map(l => '<tr><td>' + escapeHtml(l.numero) + '</td><td>' + formatDate(String(l.dia).slice(0, 10)) + '</td><td class="n">' + moeda(l.valor) + '</td><td>' + escapeHtml(l.canal || '—') + '</td><td>' + escapeHtml(l.status || '—') + '</td></tr>').join('') + '</tbody></table></div>'
       : (s.carregando ? '' : '<div class="pv-vazio">Nenhum pedido só no Winthor nesses dias.</div>'))
     + (s.erro ? '<div class="pv-vazio ad-erro">' + escapeHtml(s.erro) + '</div>' : '')
-    + '<div style="margin-top:10px;display:flex;gap:8px;align-items:center">' + (s.carregando ? '<span class="ad-mini">Lendo…</span>' : '<button type="button" class="pd-chip" onclick="adSoloMais()">Ver mais 7 dias</button>') + '</div></div></div>';
+    + '<div style="margin-top:10px;display:flex;gap:8px;align-items:center">' + (s.carregando ? '<span class="ad-mini">Lendo…</span>' : (!s.blocos.length || s.blocos[s.blocos.length - 1].ini > s.desde) ? '<button type="button" class="pd-chip" onclick="adSoloMais()">Ver mais 7 dias</button>' : '<span class="ad-mini">Período completo.</span>') + '</div></div></div>';
 }
 </script>
 </body>
