@@ -1475,7 +1475,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.06.2</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.06.3</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -12389,7 +12389,7 @@ function adSoloPintar() {
   .uso-msg { padding: 14px 16px; border-radius: 12px; background: var(--white); border: 1px solid var(--border-light); color: var(--text-muted); font-size: 13px; }
 </style>
 <script>
-/* ── AUDITORIA DE USO DA FERRAMENTA (Pendências > Uso da ferramenta, 2026-12-06) ──
+/* ── AUDITORIA DE USO DA FERRAMENTA (Pendências > Pulso, 2026-12-06) ──
    Mede, por cliente em implantação, se a equipe do cliente usa o que treinamos (dados do banco do Intelipulse, só leitura,
    pela função tickets-erp versão 13). Visível para toda a equipe. A leitura só começa ao abrir esta visão. */
 let usoVisao = false, usoSel = null, usoAtivos = 0, usoFila = [], usoLidoEm = null;
@@ -12606,7 +12606,7 @@ function usoAplicar() {
   if (!sec || !seg) return;
   const pode = usoPode(), on = pode && usoVisao;
   seg.style.display = pode ? '' : 'none';
-  if (pode) seg.innerHTML = '<div class="uso-segb"><button type="button" class="' + (on ? '' : 'on') + '" onclick="usoSetVisao(false)">Pendências</button><button type="button" class="' + (on ? 'on' : '') + '" onclick="usoSetVisao(true)">Uso da ferramenta</button></div>' + (on ? '<span class="uso-nota">Leitura sob demanda do banco do Intelipulse</span>' : '');
+  if (pode) seg.innerHTML = '<div class="uso-segb"><button type="button" class="' + (on ? '' : 'on') + '" onclick="usoSetVisao(false)">Pendências</button><button type="button" class="' + (on ? 'on' : '') + '" onclick="usoSetVisao(true)">Pulso</button></div>' + (on ? '<span class="uso-nota"><b>Pulso</b> · o cliente está usando o que entregamos? · leitura direto do banco do Intelipulse</span>' : '');
   sec.classList.toggle('uso-on', on);
   if (!on) return;
   usoRender(); usoCarregar();
