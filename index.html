@@ -1475,7 +1475,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.07.1</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.07.2</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -12399,7 +12399,7 @@ const USO_COLS = [
   ['conversa', 'Conversa', 'Tela de conversa: usuários ativos que enviaram mensagem em 30 dias'],
   ['agenda', 'Agenda', 'Agenda recorrente: planos ativos e tickets gerados em 30 dias'],
   ['campanhas', 'Campanha', 'Campanhas criadas (90 dias)'],
-  ['workflow', 'Workflow', 'Raias e ações do workflow (o movimento ainda não é medido)'],
+  ['workflow', 'Workflow', 'Workflow: cards mudados de raia por pessoas em 30 dias (mudança automática não conta)'],
   ['oportunidade', 'Oportun.', 'Oportunidades criadas em 30 dias'],
   ['mural', 'Mural', 'Posts no mural em 90 dias'],
   ['contatos', 'Contatos', 'Clientes com contato associado'],
@@ -12432,9 +12432,14 @@ function usoClassifica(c, d) {
   // campanhas
   const c90 = usoN(d, 'campanhas', 'd90'), cd = usoN(d, 'campanhas', 'desde');
   r.campanhas = c90 === null ? Q('não consegui ler') : c90 > 0 ? ['U', c90 + ' campanha(s) em 90 dias'] : cd > 0 ? ['P', cd + ' desde o início, nenhuma em 90 dias'] : ['N', 'nenhuma campanha'];
-  // workflow (movimento ainda não medido)
+  // workflow: cards mudados de raia por PESSOAS em 30 dias. Usa = em 5 ou mais dias e para 3 ou mais raias; em parte = algum movimento
   const ra = usoN(d, 'workflow', 'raias'), ac = usoN(d, 'workflow', 'acoes');
-  r.workflow = ra === null ? Q('não consegui ler') : Q(ra + ' raias, ' + (ac ? ac + ' ação(ões)' : 'sem ação') + ' · movimento a medir');
+  const wfCfg = ra === null ? '' : ra + ' raias, ' + (ac ? ac + ' ação(ões)' : 'sem ação');
+  const mt = usoN(d, 'workflow_mov', 'tickets'), md = usoN(d, 'workflow_mov', 'dias'), mr = usoN(d, 'workflow_mov', 'destinos'), mp = usoN(d, 'workflow_mov', 'pessoas');
+  if (d.erros && d.erros.workflow_mov) r.workflow = Q('não consegui ler o movimento: ' + d.erros.workflow_mov);
+  else if (mt === null) r.workflow = Q((wfCfg ? wfCfg + ' · ' : '') + 'movimento a medir (publique a função tickets-erp e atualize a leitura)');
+  else if (!mt) r.workflow = ['N', 'nenhum card mudado de raia por uma pessoa em 30 dias' + (wfCfg ? ' (' + wfCfg + ')' : '')];
+  else r.workflow = [md >= 5 && mr >= 3 ? 'U' : 'P', usoFmt(mt) + ' card(s) mudado(s) de raia por ' + mp + ' pessoa(s), em ' + md + ' dia(s), para ' + mr + ' raia(s) · 30 dias'];
   // oportunidade
   const o30 = usoN(d, 'oportunidade', 'd30'), od = usoN(d, 'oportunidade', 'desde');
   r.oportunidade = o30 === null ? Q('não consegui ler') : o30 >= 5 ? ['U', usoFmt(o30) + ' em 30 dias'] : od > 0 ? ['P', (o30 ? o30 + ' em 30 dias (poucas)' : usoFmt(od) + ' desde o início, nenhuma em 30 dias')] : ['N', 'nenhuma oportunidade'];
