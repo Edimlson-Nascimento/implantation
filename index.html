@@ -1475,7 +1475,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.07.4</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.07.5</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -12396,9 +12396,9 @@ let usoVisao = false, usoSel = null, usoAtivos = 0, usoFila = [], usoLidoEm = nu
 const USO_PARALELO = 3;   // clientes lidos ao mesmo tempo
 const usoCache = new Map();
 const USO_COLS = [
-  ['conversa', 'Conversa', 'Tela de conversa: usuários ativos que enviaram mensagem em 30 dias'],
-  ['agenda', 'Agenda', 'Agenda recorrente: planos ativos e tickets gerados em 30 dias'],
-  ['campanhas', 'Campanha', 'Campanhas criadas (90 dias)'],
+  ['conversa', 'Conversa', 'Tela de conversa: usuários ativos que enviaram mensagem em 30 dias (mensagem automática não conta)'],
+  ['agenda', 'Agenda', 'Agenda recorrente: agendas geradas e fechadas em 30 dias; só conta como uso o fechamento feito por pessoas'],
+  ['campanhas', 'Campanha', 'Campanhas com mensagem enviada (90 dias); criada, cancelada ou com erro não é envio'],
   ['workflow', 'Workflow', 'Workflow (tickets): criados e fechados em 30 dias; só conta como uso o fechamento feito por pessoas'],
   ['oportunidade', 'Oportun.', 'Oportunidades criadas e fechadas em 30 dias; só conta como uso o fechamento feito por pessoas'],
   ['mural', 'Mural', 'Posts no mural em 90 dias'],
@@ -12426,12 +12426,21 @@ function usoClassifica(c, d) {
   else if (!ativos.length) r.conversa = ['X', 'sem usuários ativos'];
   else if (!d.conversaOk) r.conversa = Q('lendo as mensagens…');
   else { const n = ativos.filter(u => d.usuarios.has(u)).length, pct = Math.round(n / ativos.length * 100); r.conversa = [pct >= 70 ? 'U' : pct >= 30 ? 'P' : 'N', n + ' de ' + ativos.length + ' usuários ativos (' + pct + '%)' + (d.parcial ? ' · leitura parcial' : '')]; }
-  // agenda recorrente
+  // agenda recorrente: usa = pessoas fecharam agendas em 5 ou mais dias (o sistema também fecha sozinho, e isso não conta)
   const pl = usoN(d, 'agenda', 'planos'), t30 = usoN(d, 'agenda', 'tickets30');
-  r.agenda = pl === null ? Q('não consegui ler') : pl > 0 && t30 > 0 ? ['U', pl + ' plano(s), ' + usoFmt(t30) + ' tickets em 30 dias'] : pl > 0 ? ['P', pl + ' plano(s), nenhum ticket gerado em 30 dias'] : ['N', 'nenhum plano de agenda'];
-  // campanhas
+  const af = usoN(d, 'agenda', 'fechados_pessoa'), aq = usoN(d, 'agenda', 'pessoas'), ad = usoN(d, 'agenda', 'dias');
+  if (pl === null) r.agenda = Q('não consegui ler' + (d.erros && d.erros.agenda ? ': ' + d.erros.agenda : ''));
+  else if (!pl && !af) r.agenda = ['N', 'nenhum plano de agenda'];
+  else if (af === null) r.agenda = t30 > 0 ? ['U', pl + ' plano(s), ' + usoFmt(t30) + ' tickets em 30 dias'] : ['P', pl + ' plano(s), nenhum ticket gerado em 30 dias'];   // função antiga
+  else r.agenda = [!af ? 'N' : ad >= 5 ? 'U' : 'P', pl + ' plano(s), ' + usoFmt(t30) + ' agenda(s) gerada(s) em 30 dias, ' + (af ? usoFmt(af) + ' fechada(s) por ' + aq + ' pessoa(s), em ' + ad + ' dia(s)' : 'nenhuma fechada por pessoa')];
+  // campanhas: usa = enviou em 90 dias; em parte = tentou disparar e deu erro; não usa = nada saiu e não houve tentativa
   const c90 = usoN(d, 'campanhas', 'd90'), cd = usoN(d, 'campanhas', 'desde');
-  r.campanhas = c90 === null ? Q('não consegui ler') : c90 > 0 ? ['U', c90 + ' campanha(s) em 90 dias'] : cd > 0 ? ['P', cd + ' desde o início, nenhuma em 90 dias'] : ['N', 'nenhuma campanha'];
+  const env = usoN(d, 'campanhas', 'enviadas90'), cerr = usoN(d, 'campanhas', 'com_erro90');
+  if (c90 === null) r.campanhas = Q('não consegui ler' + (d.erros && d.erros.campanhas ? ': ' + d.erros.campanhas : ''));
+  else if (env === null) r.campanhas = c90 > 0 ? ['U', c90 + ' campanha(s) em 90 dias'] : cd > 0 ? ['P', cd + ' desde o início, nenhuma em 90 dias'] : ['N', 'nenhuma campanha'];   // função antiga
+  else if (env > 0) r.campanhas = ['U', env + ' campanha(s) com envio em 90 dias' + (cerr > 0 ? ' · ' + cerr + ' com erro, sem sair' : '')];
+  else if (cerr > 0) r.campanhas = ['P', c90 + ' campanha(s) criada(s) em 90 dias, nenhuma enviada: ' + cerr + ' com erro no disparo'];
+  else r.campanhas = ['N', c90 > 0 ? c90 + ' campanha(s) criada(s) em 90 dias, nenhuma enviada' : 'nenhuma campanha enviada em 90 dias'];
   // workflow (todos os tickets) e oportunidade: mesma regra em 30 dias. Usa = há novos e PESSOAS fecharam em 5 ou mais dias; em parte = pessoas fecharam, mas pouco
   const abreFecha = (bloco, nome, o) => {
     if (d.erros && d.erros[bloco]) return Q('não consegui ler: ' + d.erros[bloco]);
