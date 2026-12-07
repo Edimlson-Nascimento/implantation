@@ -1475,7 +1475,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.07.3</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.07.4</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -12400,7 +12400,7 @@ const USO_COLS = [
   ['agenda', 'Agenda', 'Agenda recorrente: planos ativos e tickets gerados em 30 dias'],
   ['campanhas', 'Campanha', 'Campanhas criadas (90 dias)'],
   ['workflow', 'Workflow', 'Workflow (tickets): criados e fechados em 30 dias; só conta como uso o fechamento feito por pessoas'],
-  ['oportunidade', 'Oportun.', 'Oportunidades criadas em 30 dias'],
+  ['oportunidade', 'Oportun.', 'Oportunidades criadas e fechadas em 30 dias; só conta como uso o fechamento feito por pessoas'],
   ['mural', 'Mural', 'Posts no mural em 90 dias'],
   ['contatos', 'Contatos', 'Clientes com contato associado'],
   ['grupos', 'Grupos', 'Chat Interno: grupos e conversa direta'],
@@ -12432,19 +12432,23 @@ function usoClassifica(c, d) {
   // campanhas
   const c90 = usoN(d, 'campanhas', 'd90'), cd = usoN(d, 'campanhas', 'desde');
   r.campanhas = c90 === null ? Q('não consegui ler') : c90 > 0 ? ['U', c90 + ' campanha(s) em 90 dias'] : cd > 0 ? ['P', cd + ' desde o início, nenhuma em 90 dias'] : ['N', 'nenhuma campanha'];
-  // workflow = tickets (30 dias). Usa = tickets criados e fechados por PESSOAS em 5 ou mais dias; em parte = pessoas fecharam, mas pouco
-  const tc = usoN(d, 'workflow_tk', 'criados30'), tf = usoN(d, 'workflow_tk', 'fechados30'), tp = usoN(d, 'workflow_tk', 'fechados_pessoa');
-  const tq = usoN(d, 'workflow_tk', 'pessoas'), td = usoN(d, 'workflow_tk', 'dias'), ta = usoN(d, 'workflow_tk', 'abertos_hoje');
-  if (d.erros && d.erros.workflow_tk) r.workflow = Q('não consegui ler os tickets: ' + d.erros.workflow_tk);
-  else if (tc === null) r.workflow = Q('tickets a medir (publique a função tickets-erp e atualize a leitura)');
-  else {
-    const base = usoFmt(tc) + ' ticket(s) criado(s) e ' + usoFmt(tf) + ' fechado(s) em 30 dias';
-    const quem = tp ? ' (' + usoFmt(tp) + ' por ' + tq + ' pessoa(s), em ' + td + ' dia(s))' : tf ? ' (nenhum por pessoa: fechamento automático)' : '';
-    r.workflow = [!tp ? 'N' : tc > 0 && td >= 5 ? 'U' : 'P', base + quem + ' · ' + usoFmt(ta) + ' em aberto hoje'];
+  // workflow (todos os tickets) e oportunidade: mesma regra em 30 dias. Usa = há novos e PESSOAS fecharam em 5 ou mais dias; em parte = pessoas fecharam, mas pouco
+  const abreFecha = (bloco, nome, o) => {
+    if (d.erros && d.erros[bloco]) return Q('não consegui ler: ' + d.erros[bloco]);
+    const n = k => usoN(d, bloco, k);
+    const tc = n('criados30'), tf = n('fechados30'), tp = n('fechados_pessoa'), tq = n('pessoas'), td = n('dias'), ta = n('abertos_hoje');
+    if (tc === null) return null;   // função antiga: não manda este bloco
+    const base = usoFmt(tc) + ' ' + nome + '(s) criad' + o + '(s) e ' + usoFmt(tf) + ' fechad' + o + '(s) em 30 dias';
+    const quem = tp ? ' (' + usoFmt(tp) + ' por ' + tq + ' pessoa(s), em ' + td + ' dia(s))' : tf ? ' (nada por pessoa: fechamento automático)' : '';
+    return [!tp ? 'N' : tc > 0 && td >= 5 ? 'U' : 'P', base + quem + ' · ' + usoFmt(ta) + ' em aberto hoje'];
+  };
+  r.workflow = abreFecha('workflow_tk', 'ticket', 'o') || Q('tickets a medir (publique a função tickets-erp e atualize a leitura)');
+  // oportunidade (enquanto a função antiga estiver no ar vale a regra anterior: criadas em 30 dias)
+  r.oportunidade = abreFecha('oportunidade_tk', 'oportunidade', 'a');
+  if (!r.oportunidade) {
+    const o30 = usoN(d, 'oportunidade', 'd30'), od = usoN(d, 'oportunidade', 'desde');
+    r.oportunidade = o30 === null ? Q('não consegui ler') : o30 >= 5 ? ['U', usoFmt(o30) + ' em 30 dias'] : od > 0 ? ['P', (o30 ? o30 + ' em 30 dias (poucas)' : usoFmt(od) + ' desde o início, nenhuma em 30 dias')] : ['N', 'nenhuma oportunidade'];
   }
-  // oportunidade
-  const o30 = usoN(d, 'oportunidade', 'd30'), od = usoN(d, 'oportunidade', 'desde');
-  r.oportunidade = o30 === null ? Q('não consegui ler') : o30 >= 5 ? ['U', usoFmt(o30) + ' em 30 dias'] : od > 0 ? ['P', (o30 ? o30 + ' em 30 dias (poucas)' : usoFmt(od) + ' desde o início, nenhuma em 30 dias')] : ['N', 'nenhuma oportunidade'];
   // mural
   const m90 = usoN(d, 'mural', 'd90');
   r.mural = m90 === null ? Q('não consegui ler') : m90 > 0 ? ['U', m90 + ' post(s) em 90 dias'] : ['N', 'nenhum post em 90 dias'];
