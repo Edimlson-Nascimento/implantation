@@ -1475,7 +1475,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.06.3</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.07.1</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -12392,7 +12392,8 @@ function adSoloPintar() {
 /* ── AUDITORIA DE USO DA FERRAMENTA (Pendências > Pulso, 2026-12-06) ──
    Mede, por cliente em implantação, se a equipe do cliente usa o que treinamos (dados do banco do Intelipulse, só leitura,
    pela função tickets-erp versão 13). Visível para toda a equipe. A leitura só começa ao abrir esta visão. */
-let usoVisao = false, usoSel = null, usoAtivos = 0, usoFila = [], usoLidoEm = null;
+let usoVisao = false, usoSel = null, usoAtivos = 0, usoFila = [], usoLidoEm = null, usoIni = 0, usoDur = 0;
+const USO_PARALELO = 3;   // clientes lidos ao mesmo tempo
 const usoCache = new Map();
 const USO_COLS = [
   ['conversa', 'Conversa', 'Tela de conversa: usuários ativos que enviaram mensagem em 30 dias'],
@@ -12494,8 +12495,11 @@ async function usoLerConversa(emp, e, token) {
 }
 async function usoLerCliente(c) {
   usoAtivos++;
+  const velho = usoCache.get(c.id), t0 = Date.now();
+  const guardado = !!(velho && velho.estado === 'ok');   // já há leitura na tela: ela fica até a nova terminar
   const e = { estado: 'lendo', em: Date.now(), usuarios: new Set(), conversaOk: false, parcial: false, base: null, erros: {}, msg: '' };
-  usoCache.set(c.id, e); usoRepintar();
+  if (!guardado) usoCache.set(c.id, e);
+  usoRepintar();
   try {
     const emp = usoEmpresaId(c);
     const { data: { session } } = await sb.auth.getSession();
@@ -12503,26 +12507,38 @@ async function usoLerCliente(c) {
     const desde = c.inicio ? String(c.inicio).slice(0, 10) : addDays(todayStr(), -90);
     const j = await usoChamar('modo=uso&empresa=' + emp + '&desde=' + desde, session.access_token);
     if (!j.uso || Number(j.versao) < 13) throw new Error('a função tickets-erp publicada é antiga (não traz a auditoria de uso): publique a versão atual.');
-    e.base = j.uso; e.erros = j.uso_erros || {};
+    e.base = j.uso; e.erros = j.uso_erros || {}; e.versao = Number(j.versao); e.msBlocos = Date.now() - t0;
     usoRepintar();
     await usoLerConversa(emp, e, session.access_token);
-    e.estado = 'ok';
-  } catch (err) { e.estado = 'erro'; e.msg = (err && err.message) || String(err); }
-  e.em = Date.now(); usoLidoEm = new Date(); usoAtivos--;
+    e.estado = 'ok'; e.msTotal = Date.now() - t0; e.em = Date.now();
+    usoCache.set(c.id, e);
+  } catch (err) {
+    e.estado = 'erro'; e.msg = (err && err.message) || String(err); e.em = Date.now();
+    if (guardado) { velho.atualizando = false; velho.falhou = e.msg; }   // não apaga o que já estava na tela
+    else usoCache.set(c.id, e);
+  }
+  usoLidoEm = new Date(); usoAtivos--;
+  if (!usoAtivos && !usoFila.length) usoDur = Math.round((Date.now() - usoIni) / 1000);
   usoRepintar();
-  while (usoAtivos < 2 && usoFila.length) usoLerCliente(usoFila.shift());
+  while (usoAtivos < USO_PARALELO && usoFila.length) usoLerCliente(usoFila.shift());
 }
-function usoCarregar() {
+// A leitura fica guardada até recarregar a página ou clicar em "Atualizar leitura" (forcar). Só o que deu erro é tentado de novo (após 1 min).
+function usoCarregar(forcar) {
   usoLista().forEach(c => {
     if (usoEmpresaId(c) == null) return;
     const e = usoCache.get(c.id);
-    if (e && (e.estado === 'lendo' || e.estado === 'fila' || Date.now() - e.em < 600000)) return;
-    usoCache.set(c.id, { estado: 'fila', em: Date.now(), usuarios: new Set(), conversaOk: false, base: null, erros: {} });
+    if (e) {
+      if (e.estado === 'lendo' || e.estado === 'fila' || e.atualizando) return;
+      if (!forcar && (e.estado === 'ok' || Date.now() - e.em < 60000)) return;
+    }
+    if (!usoAtivos && !usoFila.length) usoIni = Date.now();
+    if (e && e.estado === 'ok') { e.atualizando = true; e.falhou = ''; }
+    else usoCache.set(c.id, { estado: 'fila', em: Date.now(), usuarios: new Set(), conversaOk: false, base: null, erros: {} });
     usoFila.push(c);
   });
-  while (usoAtivos < 2 && usoFila.length) usoLerCliente(usoFila.shift());
+  while (usoAtivos < USO_PARALELO && usoFila.length) usoLerCliente(usoFila.shift());
 }
-function usoAtualizar() { usoFila = []; usoLista().forEach(c => { const e = usoCache.get(c.id); if (!e || (e.estado !== 'lendo')) usoCache.delete(c.id); }); usoCarregar(); usoRender(); }
+function usoAtualizar() { usoCarregar(true); usoRender(); }
 
 // ── tela ──
 function usoSetVisao(v) { usoVisao = !!v; renderPendencias(); }
@@ -12542,7 +12558,7 @@ function usoRender() {
   if (!lista.length) { wrap.innerHTML = '<div class="uso-msg">Nenhum cliente nesse filtro.</div>'; return; }
   if (licencasErp === null) { wrap.innerHTML = '<div class="uso-msg">Lendo o ERP…</div>'; return; }
   const linhas = lista.map(c => { const e = usoCache.get(c.id), emp = usoEmpresaId(c); return { c, e, emp, r: e && e.base ? usoClassifica(c, e) : null }; });
-  const lendo = linhas.filter(x => x.emp != null && (!x.e || x.e.estado === 'lendo' || x.e.estado === 'fila')).length;
+  const lendo = linhas.filter(x => x.emp != null && (!x.e || x.e.estado === 'lendo' || x.e.estado === 'fila' || x.e.atualizando)).length;
   // faixa de cima: situação da conversa (a medida principal) e canais desconectados
   const cv = { U: [], P: [], N: [] }; let fora = 0;
   linhas.forEach(x => { if (x.r && x.r.conversa && cv[x.r.conversa[0]]) cv[x.r.conversa[0]].push(x.c.nome); });
@@ -12574,11 +12590,17 @@ function usoRender() {
     else {
       det += '<table>' + USO_COLS.map(x => '<tr><td>' + USO_NOMES[x[0]] + '</td><td>' + usoDotHtml(r[x[0]][0], USO_ROT[r[x[0]][0]]) + '</td><td>' + escapeHtml(r[x[0]][1]) + '</td></tr>').join('') + '</table>';
       const faltam = USO_COLS.filter(x => r[x[0]][0] === 'N').map(x => USO_NOMES[x[0]].toLowerCase());
+      const t = sel.e, seg = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
+      if (t && t.msTotal) det += '<div class="uso-sub" style="margin-top:8px">Lido às ' + new Date(t.em).toTimeString().slice(0, 5) + ' em ' + seg(t.msTotal) + ' (dados ' + seg(t.msBlocos) + ', conversa ' + seg(t.msTotal - t.msBlocos) + ')' + (t.falhou ? ' · a última atualização falhou: ' + escapeHtml(t.falhou) : '') + '</div>';
       if (faltam.length) det += '<div class="uso-cobrar"><b>Para cobrar do gestor:</b> ' + faltam.join(', ') + '.</div>';
     }
     det += '</div>';
   }
-  const status = lendo ? 'Lendo ' + (linhas.filter(x => x.emp != null).length - lendo) + ' de ' + linhas.filter(x => x.emp != null).length + ' clientes…' : (usoLidoEm ? 'Lido às ' + usoLidoEm.toTimeString().slice(0, 5) : '');
+  const total = linhas.filter(x => x.emp != null).length;
+  const versao = Math.max(0, ...linhas.map(x => (x.e && x.e.versao) || 0));
+  const antes = linhas.some(x => x.e && x.e.atualizando);
+  const status = lendo ? (antes ? 'Atualizando (a leitura anterior segue na tela): ' : 'Lendo ') + (total - lendo) + ' de ' + total + ' clientes…'
+    : (usoLidoEm ? 'Lido às ' + usoLidoEm.toTimeString().slice(0, 5) + (usoDur ? ' · levou ' + usoDur + ' s' : '') + (versao ? ' · função v' + versao : '') : '');
   wrap.innerHTML = faixa + '<div class="uso-scroll"><table class="uso-tab">' + th + corpo + '</table></div>'
     + '<div class="uso-leg"><span><i class="uso-dot" style="background:' + USO_COR.U + '"></i>Usa</span><span><i class="uso-dot" style="background:' + USO_COR.P + '"></i>Usa em parte</span><span><i class="uso-dot" style="background:' + USO_COR.N + '"></i>Não usa</span><span><i class="uso-dot" style="background:' + USO_COR.Q + '"></i>A medir</span><span><i class="uso-dot X"></i>Não se aplica</span>'
     + '<span style="margin-left:auto">' + escapeHtml(status) + ' <a href="#" onclick="usoAtualizar();return false" style="margin-left:8px">🔄 Atualizar leitura</a></span></div>'
