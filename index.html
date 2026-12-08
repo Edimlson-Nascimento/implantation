@@ -1475,7 +1475,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.2</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.3</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -2145,11 +2145,10 @@
       <div class="form-field">
         <label>Fase</label>
         <div style="display:flex;gap:8px;align-items:center;">
-          <select id="f-fase" style="flex:1;" onchange="sincronizarAnalistaBase()">
+          <select id="f-fase" style="flex:1;" onchange="faseMudou()">
             <option value="implantacao">Em Implantação</option>
             <option value="base">Na Base (só manutenção)</option>
           </select>
-          <button type="button" class="btn btn-sm" onclick="moverParaBase()" title="Marca como Base e limpa o próximo contato agendado">→ Base</button>
         </div>
       </div>
       <div class="form-field"><label>Início da Implantação</label><input type="date" id="f-inicio"></div>
@@ -4121,24 +4120,38 @@ async function registrarContatoModal() {
   renderStats();
 }
 
-// A etapa da Base é achada pelo nome (a lista de etapas é editável em Configurações). Sem essa etapa, nada muda.
-function idEtapaBase() {
-  const s = STAGES.find(s => String(s.nome).normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase() === 'cliente na base');
-  return s ? s.id : null;
+// Etapa "Cliente na Base": usa a da lista de Configurações; se não existir, é criada ao salvar o primeiro cliente na Base.
+const ETAPA_BASE_ID = 'cliente_na_base', ETAPA_BASE_NOME = 'Cliente na Base';
+function etapaBaseExistente() {
+  const n = s => String(s.nome).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  return STAGES.find(s => n(s) === 'cliente na base') || STAGES.find(s => s.id === ETAPA_BASE_ID)
+    || STAGES.find(s => /^(clientes? )?((na|em) )?base$/.test(n(s))) || null;
+}
+function idEtapaBase() { const s = etapaBaseExistente(); return s ? s.id : ETAPA_BASE_ID; }
+
+async function garantirEtapaBase(id) {
+  if (id !== ETAPA_BASE_ID || STAGES.some(s => s.id === ETAPA_BASE_ID)) return true;
+  const nova = { id: ETAPA_BASE_ID, nome: ETAPA_BASE_NOME, cor: '#64748B', ordem: STAGES.length ? Math.max(...STAGES.map(s => s.ordem)) + 1 : 1 };
+  const { error } = await sb.from('etapas').insert(nova);
+  if (error && error.code !== '23505') { alert('Não consegui criar a etapa "Cliente na Base": ' + error.message); return false; }
+  STAGES.push(nova);
+  populateStageOptions();
+  return true;
 }
 
 function sincronizarAnalistaBase() {
   if (document.getElementById('f-fase').value !== 'base') return;
   document.getElementById('f-analista-responsavel').value = ANALISTA_BASE;
-  const etapaBase = idEtapaBase();
-  if (etapaBase) document.getElementById('f-etapa').value = etapaBase;
+  const sel = document.getElementById('f-etapa'), id = idEtapaBase();
+  if (![...sel.options].some(o => o.value === id)) sel.add(new Option(ETAPA_BASE_NOME, id));
+  sel.value = id;
   atualizarBannerCliente();
 }
 
-function moverParaBase() {
-  document.getElementById('f-fase').value = 'base';
+// Escolha feita pela pessoa no campo Fase: indo para a Base, o cliente também fica sem próximo contato agendado.
+function faseMudou() {
   sincronizarAnalistaBase();
-  document.getElementById('f-proximo').value = '';
+  if (document.getElementById('f-fase').value === 'base') document.getElementById('f-proximo').value = '';
 }
 
 // Licenças contratadas / ativas / disponíveis (disponíveis = contratadas − ativas, sempre calculado).
@@ -4522,6 +4535,8 @@ async function saveClient(silent) {
   const novaSaude = document.getElementById('f-saude').value;
   const novoMotivo = document.getElementById('f-saude-motivo').value.trim();
   const novaFase = document.getElementById('f-fase').value;
+  const etapaEscolhida = novaFase === 'base' ? idEtapaBase() : document.getElementById('f-etapa').value;
+  if (!(await garantirEtapaBase(etapaEscolhida))) return;
 
   const payload = {
     id: clientId,
@@ -4529,7 +4544,7 @@ async function saveClient(silent) {
     nome,
     responsavel: document.getElementById('f-responsavel').value.trim(),
     analista_responsavel: novaFase === 'base' ? ANALISTA_BASE : (document.getElementById('f-analista-responsavel').value || null),
-    etapa: (novaFase === 'base' && idEtapaBase()) || document.getElementById('f-etapa').value,
+    etapa: etapaEscolhida,
     fase: novaFase,
     saude: novaSaude,
     saude_motivo: novoMotivo,
