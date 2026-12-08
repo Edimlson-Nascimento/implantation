@@ -1189,6 +1189,16 @@
   #view-indicadores .pizza-row > .ind-bloco:first-child { margin-top: 0; }
   /* Tempo de Implantação e Uso da Busca com IA dividem a linha (.ind-par), compactos */
   #indicadores-chart .ind-bucket { flex: 1 0 auto; }
+  #indicadores-chart.sintetico .ind-bar { width: 64px; }
+  #indicadores-chart.sintetico .ind-bucket-bars { gap: 14px; }
+  #indicadores-chart.sintetico .ind-bar .val { font-size: 15px; top: -21px; }
+  #indicadores-chart.sintetico .ind-bucket-label { font-size: 12px; font-weight: 700; }
+  #indicadores-chart.denso { gap: 8px; height: 212px; scrollbar-width: thin; scrollbar-color: rgba(128,128,128,.55) transparent; }
+  #indicadores-chart.denso .ind-bucket { min-width: 30px; }
+  #indicadores-chart.denso .ind-bar { width: 12px; }
+  #indicadores-chart.denso .ind-bucket-bars { gap: 3px; }
+  #indicadores-chart.denso .ind-bucket.hoje .ind-bucket-label { color: var(--text-main); font-weight: 800; }
+  #view-indicadores .ind-legend { flex-wrap: wrap; align-items: center; }
   #view-indicadores .ind-periodo-nota { margin-left: auto; font-weight: 400; color: var(--gray-text); }
   #ind-prazos-wrap #prazo-implantacao-lista { margin-top: 8px !important; }
   #ind-prazos-wrap .prazo-lista-linha { grid-template-columns: minmax(0, 105px) minmax(30px, 1fr) auto; gap: 8px; padding: 4px 0; }
@@ -1487,7 +1497,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.15</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.16</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -1821,6 +1831,10 @@
           <span><span class="sw" style="background:#3B82F6"></span>Criadas</span>
           <span><span class="sw" style="background:#00C853"></span>Concluídas</span>
           <span class="ind-periodo-nota" id="ind-periodo-nota"></span>
+          <span class="view-toggle ind-visao">
+            <button type="button" class="view-toggle-btn" id="ind-visao-btn-sintetico" onclick="setIndicadoresVisao('sintetico')">Sintético</button>
+            <button type="button" class="view-toggle-btn" id="ind-visao-btn-analitico" onclick="setIndicadoresVisao('analitico')">Analítico</button>
+          </span>
         </div>
         <div id="indicadores-chart" class="ind-chart-bars"></div>
       </div>
@@ -4901,39 +4915,30 @@ function setIndicadoresPeriodo(p) {
   renderIndicadores();
 }
 
-function gerarBucketsIndicadores(periodo) {
-  const hoje = todayStr();
-  const buckets = [];
-  if (periodo === 'ano') {
-    // um par de barras por ano, do primeiro ano com atividade (no máximo 5) até o atual
-    const atual = Number(hoje.slice(0, 4));
-    const anos = atividades.map(a => Number(String(a.criadoEm || '').slice(0, 4))).filter(Boolean);
-    const primeiro = Math.max(atual - 4, Math.min(atual, ...anos));
-    for (let y = primeiro; y <= atual; y++) buckets.push({ label: String(y), from: `${y}-01-01`, to: `${y}-12-31` });
-  } else if (periodo === 'dia') {
-    for (let i = 13; i >= 0; i--) {
-      const iso = addDays(hoje, -i);
-      buckets.push({ label: shortDateAt(iso), from: iso, to: iso });
-    }
-  } else if (periodo === 'semana') {
-    for (let i = 7; i >= 0; i--) {
-      const to = addDays(hoje, -i * 7);
-      const from = addDays(to, -6);
-      buckets.push({ label: shortDateAt(from), from, to });
-    }
-  } else {
-    const [y0, m0] = hoje.split('-').map(Number);
-    for (let i = 5; i >= 0; i--) {
-      let y = y0, m = m0 - i;
-      while (m <= 0) { m += 12; y -= 1; }
-      const mm = String(m).padStart(2, '0');
-      const from = `${y}-${mm}-01`;
-      const ultimoDia = new Date(y, m, 0).getDate();
-      const to = `${y}-${mm}-${String(ultimoDia).padStart(2, '0')}`;
-      buckets.push({ label: `${MESES_PT[m - 1].slice(0, 3)}/${String(y).slice(2)}`, from, to });
-    }
+let indicadoresVisao = 'sintetico';   // 'sintetico' = um total do período | 'analitico' = o mesmo período, dia a dia
+function setIndicadoresVisao(v) { indicadoresVisao = v; renderIndicadores(); }
+
+// Período do gráfico: hoje, a semana atual (segunda a domingo), o mês atual ou o ano atual
+function indIntervalo(periodo) {
+  const hoje = todayStr(), [y, m] = hoje.split('-').map(Number), dd = n => String(n).padStart(2, '0');
+  if (periodo === 'dia') return { de: hoje, ate: hoje, rotulo: shortDateAt(hoje), nome: 'hoje (' + shortDateAt(hoje) + ')' };
+  if (periodo === 'semana') {
+    const seg = addDays(hoje, -((dataLocal(hoje).getDay() + 6) % 7)), dom = addDays(seg, 6);
+    const r = shortDateAt(seg) + ' a ' + shortDateAt(dom);
+    return { de: seg, ate: dom, rotulo: r, nome: 'semana atual (' + r + ')' };
   }
-  return buckets;
+  if (periodo === 'mes') return { de: `${y}-${dd(m)}-01`, ate: `${y}-${dd(m)}-${dd(new Date(y, m, 0).getDate())}`, rotulo: MESES_PT[m - 1] + '/' + y, nome: MESES_PT[m - 1].toLowerCase() + ' de ' + y };
+  return { de: `${y}-01-01`, ate: `${y}-12-31`, rotulo: String(y), nome: 'ano de ' + y };
+}
+function gerarBucketsIndicadores(periodo, visao) {
+  const p = indIntervalo(periodo);
+  if (visao === 'sintetico') return [{ label: p.rotulo, from: p.de, to: p.ate }];
+  const dias = [], semana = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+  for (let iso = p.de; iso <= p.ate && dias.length < 367; iso = addDays(iso, 1)) {
+    const label = periodo === 'semana' ? semana[dias.length] + ' ' + shortDateAt(iso) : periodo === 'mes' ? iso.slice(8, 10) : shortDateAt(iso);
+    dias.push({ label, from: iso, to: iso });
+  }
+  return dias;
 }
 
 function mediaIdadeAbertos(lista) {
@@ -5458,14 +5463,17 @@ function renderIndicadores() {
     + indCardHtml('#22C55E', '✅', 'Concluídas', concluidas.length, 'total (todo o período)');
   indResumoTopo(atividadesFiltradas);
 
-  document.getElementById('ind-periodo-nota').textContent = { ano: 'Um par de barras por ano', dia: 'Um par de barras por dia, últimos 14 dias', semana: 'Um par de barras a cada 7 dias, últimas 8 semanas (a data é o início)', mes: 'Um par de barras por mês, últimos 6 meses' }[indicadoresPeriodo];
+  const periodoNome = indIntervalo(indicadoresPeriodo).nome;
+  document.getElementById('ind-periodo-nota').textContent = indicadoresVisao === 'sintetico' ? 'Total: ' + periodoNome
+    : indicadoresPeriodo === 'dia' ? 'Um dia só: ' + periodoNome : 'Dia a dia: ' + periodoNome + (indicadoresPeriodo === 'semana' ? '' : ' (role para o lado)');
+  ['sintetico', 'analitico'].forEach(v => document.getElementById('ind-visao-btn-' + v).classList.toggle('active', indicadoresVisao === v));
   ['ano', 'dia', 'semana', 'mes'].forEach(p => {
     document.getElementById(`ind-periodo-btn-${p}`).classList.toggle('active', indicadoresPeriodo === p);
   });
 
-  const buckets = gerarBucketsIndicadores(indicadoresPeriodo).map(b => {
+  const buckets = gerarBucketsIndicadores(indicadoresPeriodo, indicadoresVisao).map(b => {
     const criadasQtd = atividadesFiltradas.filter(a => {
-      const d = (a.criadoEm || '').slice(0, 10);
+      const d = a.criadoEm ? dataLocalISO(a.criadoEm) : '';
       return d >= b.from && d <= b.to;
     }).length;
     const concluidasQtd = atividadesFiltradas.filter(a =>
@@ -5476,8 +5484,11 @@ function renderIndicadores() {
 
   const maxValor = Math.max(1, ...buckets.map(b => Math.max(b.criadasQtd, b.concluidasQtd)));
 
-  document.getElementById('indicadores-chart').innerHTML = buckets.map(b => `
-    <div class="ind-bucket">
+  const grafico = document.getElementById('indicadores-chart');
+  grafico.classList.toggle('sintetico', buckets.length === 1);
+  grafico.classList.toggle('denso', buckets.length > 7);
+  grafico.innerHTML = buckets.map(b => `
+    <div class="ind-bucket${b.from <= todayStr() && todayStr() <= b.to ? ' hoje' : ''}">
       <div class="ind-bucket-bars">
         <div class="ind-bar criadas" style="height:${Math.max(3, (b.criadasQtd / maxValor) * 160)}px" title="Criadas: ${b.criadasQtd}">${b.criadasQtd ? `<span class="val">${b.criadasQtd}</span>` : ''}</div>
         <div class="ind-bar concluidas" style="height:${Math.max(3, (b.concluidasQtd / maxValor) * 160)}px" title="Concluídas: ${b.concluidasQtd}">${b.concluidasQtd ? `<span class="val">${b.concluidasQtd}</span>` : ''}</div>
@@ -5485,6 +5496,9 @@ function renderIndicadores() {
       <div class="ind-bucket-label">${b.label}</div>
     </div>
   `).join('');
+  // no dia a dia do mês e do ano, a rolagem já começa em hoje
+  const colHoje = grafico.classList.contains('denso') && grafico.querySelector('.ind-bucket.hoje');
+  grafico.scrollLeft = colHoje ? Math.max(0, colHoje.offsetLeft - grafico.offsetLeft - grafico.clientWidth * 0.8) : 0;
 
   montarPizza('pizza-fila', [
     ...raiasInd.map(({ r, lista }) => ({ label: raiaNomeCurto(r.id), valor: lista.length, cor: RAIA_CORES[r.id] || '#94A3B8' }))
