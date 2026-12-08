@@ -1475,7 +1475,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.3</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.4</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -2153,10 +2153,7 @@
       </div>
       <div class="form-field"><label>Início da Implantação</label><input type="date" id="f-inicio"></div>
       <div class="form-field"><label>Previsão Pós-Implantação</label><input type="date" id="f-previsao-pos" title="Prazo pra encaminhar o cliente pro Atendimento normal, fim do acompanhamento pós-implantação"></div>
-      <div class="form-field"><label>Licenças contratadas</label><input type="number" id="f-lic-contratadas" min="0" step="1" placeholder="Ex.: 15" oninput="atualizarLicencasDisponiveis()"></div>
-      <div class="form-field"><label>Licenças ativas</label><input type="number" id="f-lic-ativas" min="0" step="1" placeholder="Ex.: 12" oninput="atualizarLicencasDisponiveis()"></div>
-      <div class="form-field"><label>Licenças disponíveis</label><input type="text" id="f-lic-disponiveis" readonly tabindex="-1" placeholder="Contratadas − ativas" title="Calculado: contratadas menos ativas"></div>
-      <div class="form-field"><label>ID da empresa no ERP</label><input type="number" id="f-erp-empresa-id" min="1" step="1" placeholder="sis01_id (opcional)" title="Número da empresa no ERP. Com ele as licenças vêm sozinhas do ERP. Sem ele, o painel tenta achar pelo nome." oninput="atualizarDicaLicencasErp()"></div>
+      <input type="hidden" id="f-erp-empresa-id">  <!-- preenchido pela lista de empresas do ERP, quando o painel não acha o cliente sozinho -->
       <div id="f-lic-erp-hint" style="grid-column:1/-1;font-size:12px;color:var(--gray-text);margin-top:-4px;"></div>
       <div class="form-field"><label>Próximo Contato</label><input type="date" id="f-proximo"></div>
       <div class="form-field"><label>Saúde</label>
@@ -3196,10 +3193,7 @@ function openModal(id) {
   limparFichaBusca();
   document.getElementById('f-inicio').value = c.inicio;
   document.getElementById('f-previsao-pos').value = c.previsaoPosImplantacao || '';
-  document.getElementById('f-lic-contratadas').value = c.licencasContratadas ?? '';
-  document.getElementById('f-lic-ativas').value = c.licencasAtivas ?? '';
   document.getElementById('f-erp-empresa-id').value = c.erpEmpresaId ?? '';
-  atualizarLicencasDisponiveis();
   garantirLicencasErp();
   atualizarDicaLicencasErp(c);
   document.getElementById('f-proximo').value = c.proximoContato || '';
@@ -3916,7 +3910,7 @@ function renderPendencias() {
       <div class="pn-corpo">
       <div class="pn-topo"><div class="bk-ana-topo" id="pn-anel-${c.id}">${pnAnelHtml(c)}</div>${pnTilesHtml(c)}</div>
         <div class="pendencia-card-analista pn-info">
-          ${(l => l && l.contratadas != null ? `<div class="pca-linha pca-licencas" title="${l.origem === 'erp' ? escapeHtml(l.detalhe) + ' — detalhes no cadastro do cliente' : 'Licenças contratadas, informadas à mão no cadastro do cliente'}"><span class="pca-rot">Licenças</span><button type="button" class="tk-count-btn tk-neutro" onclick="abrirLicencasCliente('${c.id}')" title="${l.origem === 'erp' ? 'Ver contratadas, ativas, disponíveis, tipos e módulos' : 'Ver as licenças (digitadas à mão)'}">${l.contratadas}</button></div>` + (l.origem === 'erp' && l.modulos && l.modulos.length ? `<div class="pca-linha pca-licencas pca-modulos" title="Módulos extras: ${escapeHtml(l.modulos.map(m => m.modulo + ' — ' + rotuloStatusModulo(m) + (m.quantidade != null ? ', ' + m.quantidade + ' licença(s)' : '')).join(' · '))} — detalhes no cadastro do cliente"><span class="pca-rot">Módulos</span><b>${l.modulos.map(m => escapeHtml(m.modulo) + (m.status === 'demo' ? ' <span class="mod-demo">demo</span>' : '')).join(', ')}</b></div>` : '') + ticketsLinhaHtml(c, l) + canaisLinhaHtml(c, l) : ((licencasErp && licencasErp.length) || licencasErpErro || licencasErroAtivas ? `<div class="pca-linha pca-licencas" title="Sem vínculo com o ERP: abra o cadastro do cliente e escolha a empresa do ERP (ou digite as licenças)"><span class="pca-rot">Licenças</span><button type="button" class="tk-count-btn tk-neutro" onclick="abrirLicencasCliente('${c.id}')" title="${licencasErpErro ? 'Erro ao ler o ERP: ' + escapeHtml(licencasErpErro) : 'Sem vínculo com o ERP: clique para ver como ligar'}">—</button></div>` : ''))(licencasInfo(c))}
+          ${(l => l && l.contratadas != null ? `<div class="pca-linha pca-licencas" title="${escapeHtml(l.detalhe)} — detalhes no cadastro do cliente"><span class="pca-rot">Licenças</span><button type="button" class="tk-count-btn tk-neutro" onclick="abrirLicencasCliente('${c.id}')" title="Ver contratadas, ativas, disponíveis, tipos e módulos">${l.contratadas}</button></div>` + (l.origem === 'erp' && l.modulos && l.modulos.length ? `<div class="pca-linha pca-licencas pca-modulos" title="Módulos extras: ${escapeHtml(l.modulos.map(m => m.modulo + ' — ' + rotuloStatusModulo(m) + (m.quantidade != null ? ', ' + m.quantidade + ' licença(s)' : '')).join(' · '))} — detalhes no cadastro do cliente"><span class="pca-rot">Módulos</span><b>${l.modulos.map(m => escapeHtml(m.modulo) + (m.status === 'demo' ? ' <span class="mod-demo">demo</span>' : '')).join(', ')}</b></div>` : '') + ticketsLinhaHtml(c, l) + canaisLinhaHtml(c, l) : ((licencasErp && licencasErp.length) || licencasErpErro || licencasErroAtivas ? `<div class="pca-linha pca-licencas" title="Sem vínculo com o ERP: abra o cadastro do cliente e escolha a empresa do ERP"><span class="pca-rot">Licenças</span><button type="button" class="tk-count-btn tk-neutro" onclick="abrirLicencasCliente('${c.id}')" title="${licencasErpErro ? 'Erro ao ler o ERP: ' + escapeHtml(licencasErpErro) : 'Sem vínculo com o ERP: clique para ver como ligar'}">—</button></div>` : ''))(licencasInfo(c))}
         </div>
       ${(() => {
         const prazoHtml = '';  // os dias de implantação agora ficam sob o nome do cliente (prazoLinhaHtml)
@@ -4284,10 +4278,7 @@ function licencasInfo(c) {
     ];
     return { contratadas, ativas, ativasSuspeitas: suspeito ? ativasBrutas : null, ativasIndisponiveis: indisponiveis, disponiveis: (suspeito || indisponiveis) ? null : contratadas - ativasBrutas, origem: 'erp', detalhe, empresa: erp.empresa, empresaId: erp.empresa_id, via: erp._via, tipos, modulos: modulosDaEmpresaErp(erp.empresa_id) };
   }
-  const contratadas = c.licencasContratadas, ativas = c.licencasAtivas;
-  if (contratadas == null && ativas == null) return null;
-  const disponiveis = contratadas != null ? contratadas - (ativas || 0) : null;
-  return { contratadas, ativas, disponiveis, origem: 'manual' };
+  return null;   // as licenças vêm só do ERP
 }
 function modulosHtml(l) {
   const aviso = (modulosErpErro ? `<div class="lic-quadro-obs">⚠ Não consegui ler os módulos da empresa no ERP (${escapeHtml(modulosErpErro)}).</div>` : '')
@@ -4443,6 +4434,10 @@ function abrirCanaisGeral() {
   document.getElementById('tk-cli-overlay').classList.add('open');
 }
 function fecharTicketsCliente() { document.getElementById('tk-cli-overlay').classList.remove('open'); }
+function desfazerEmpresaErp() {   // volta a procurar pelo código/nome; se não achar, mostra a lista de empresas
+  document.getElementById('f-erp-empresa-id').value = '';
+  atualizarDicaLicencasErp();
+}
 function escolherEmpresaErp(id) {
   if (!id) return;
   document.getElementById('f-erp-empresa-id').value = id;
@@ -4453,7 +4448,7 @@ function licencasQuadroHtml(l, comNota) {
   const disp = n => n == null ? '<b>—</b>' : `<b class="${n < 0 ? 'lic-excedido' : ''}">${n}</b>`;
   const susp = l.ativasSuspeitas != null || l.ativasIndisponiveis;
   return `<div class="lic-quadro">
-      <div class="lic-quadro-tit">✅ Licenças lidas do ERP — ${escapeHtml(l.empresa)} <span class="lic-via">(${l.via === 'id' ? 'pelo ID informado' : l.via === 'codigo' ? 'pelo código do cliente = ID da empresa no ERP' : 'pelo nome — confira se é a empresa certa'})</span></div>
+      <div class="lic-quadro-tit">✅ Licenças lidas do ERP — ${escapeHtml(l.empresa)} <span class="lic-via">(${l.via === 'id' ? 'empresa escolhida na lista' : l.via === 'codigo' ? 'pelo código do cliente = ID da empresa no ERP' : 'pelo nome — confira se é a empresa certa'})</span></div>
       <div class="lic-tiles">
         <div class="lic-tile"><span>Contratadas</span><b>${l.contratadas}</b></div>
         <div class="lic-tile"><span>Ativas</span><b>${l.ativas ?? '—'}</b></div>
@@ -4464,7 +4459,8 @@ function licencasQuadroHtml(l, comNota) {
       </tbody></table>
       ${l.ativasIndisponiveis ? `<div class="lic-quadro-obs" style="color:var(--amber);">⚠ <b>Não consegui contar os usuários ativos no ERP</b> (as licenças contratadas estão certas). ${licencasErroAtivas ? `Motivo: <small>${escapeHtml(licencasErroAtivas)}</small>` : ''}<br>Se o motivo falar de permissão em alguma tabela, é o time do ERP que precisa liberar a leitura dela para o usuário <code>analista_ro</code>.</div>` : (susp ? `<div class="lic-quadro-obs" style="color:var(--amber);">⚠ <b>Usuários ativos não confiável:</b> o ERP devolveu ${l.ativasSuspeitas.toLocaleString('pt-BR')} registros em <code>t01_usuarios</code> para esta empresa (contratadas: ${l.contratadas}), o que indica que a tabela guarda outros registros além dos usuários do sistema. A regra de usuário ativo já foi corrigida na função (<code>t01_tipo = platform_user</code> com <code>t01_uuid</code> preenchido, sem o suporte Intelipulse): se este aviso aparecer, a função ainda deve estar na versão antiga — publique o <code>index.ts</code> atual no Supabase. Enquanto isso, ativas e disponíveis não são mostrados. ${usuariosColunasErp.length ? `<br>Colunas da tabela para levar ao time do ERP: <small>${escapeHtml(usuariosColunasErp.join(', '))}</small>` : ''}</div>` : '')}
       ${modulosHtml(l)}${canaisSecaoHtml(l.empresaId)}
-      ${comNota ? `<div class="lic-quadro-obs">Os campos acima (digitados) só valem se o ERP não achar a empresa. Disponíveis = contratadas − em uso, no total: como no CRM, o saldo não é calculado tipo por tipo (um usuário Conversas pode estar usando uma licença Full).</div>` : ''}
+      ${comNota && l.via === 'id' ? `<div class="lic-quadro-obs"><button type="button" class="btn btn-sm" onclick="desfazerEmpresaErp()">Trocar a empresa do ERP</button></div>` : ''}
+      ${comNota ? `<div class="lic-quadro-obs">Disponíveis = contratadas − em uso, no total: como no CRM, o saldo não é calculado tipo por tipo (um usuário Conversas pode estar usando uma licença Full).</div>` : ''}
     </div>`;
 }
 function abrirLicencasCliente(clienteId) {
@@ -4475,16 +4471,10 @@ function abrirLicencasCliente(clienteId) {
   if (l && l.origem === 'erp') {
     document.getElementById('tk-cli-corpo').innerHTML = licencasQuadroHtml(l, false);
   } else {
-    // Sem empresa do ERP ligada: mostra o que foi digitado (se houver) e explica como ligar para ver os tipos Full / CRM / Conversas.
-    const tiles = l ? `<div class="lic-tiles">
-        <div class="lic-tile"><span>Contratadas</span><b>${l.contratadas ?? '—'}</b></div>
-        <div class="lic-tile"><span>Ativas</span><b>${l.ativas ?? '—'}</b></div>
-        <div class="lic-tile"><span>Disponíveis</span><b class="${l.disponiveis !== null && l.disponiveis < 0 ? 'lic-excedido' : ''}">${l.disponiveis ?? '—'}</b></div>
-      </div>` : '';
-    const motivo = licencasErpErro ? `Não consegui ler o ERP agora (${escapeHtml(licencasErpErro)}).` : 'Este cliente não foi encontrado no ERP pelo ID, pelo código nem pelo nome.';
+    const motivo = licencasErpErro ? `Não consegui ler o ERP agora (${escapeHtml(licencasErpErro)}).` : 'Este cliente não foi encontrado no ERP pelo código nem pelo nome.';
     document.getElementById('tk-cli-corpo').innerHTML = `<div class="lic-quadro">
-      <div class="lic-quadro-tit">Licenças ${l ? 'digitadas à mão' : 'não informadas'}</div>${tiles}
-      <div class="lic-quadro-obs">${motivo} Os tipos de licença (Full, CRM, Conversas) e os módulos só aparecem quando o cliente está ligado à empresa do ERP: abra o cadastro do cliente e escolha a empresa na lista (ou informe o ID).</div>
+      <div class="lic-quadro-tit">Licenças não encontradas no ERP</div>
+      <div class="lic-quadro-obs">${motivo} Os tipos de licença (Full, CRM, Conversas) e os módulos só aparecem quando o cliente está ligado à empresa do ERP: abra o cadastro do cliente, escolha a empresa na lista e salve.</div>
       <div style="margin-top:8px;"><button type="button" class="btn btn-sm" onclick="fecharTicketsCliente(); openModal('${c.id}')">Abrir o cadastro do cliente</button></div>
     </div>`;
   }
@@ -4500,14 +4490,14 @@ function atualizarDicaLicencasErp(cliente) {
   if (l && l.origem === 'erp') {
     el.innerHTML = licencasQuadroHtml(l, true);
   }
-  else if (licencasErpErro) el.textContent = '⚠ Não consegui ler o ERP agora (' + licencasErpErro + '). Vale o que está digitado acima.';
-  else if (!licencasErp.length) el.textContent = 'O ERP não devolveu nenhuma empresa. Vale o que está digitado acima.';
+  else if (licencasErpErro) el.textContent = '⚠ Não consegui ler o ERP agora (' + licencasErpErro + ').';
+  else if (!licencasErp.length) el.textContent = 'O ERP não devolveu nenhuma empresa.';
   else {
     // Não achou pelo nome (ou pelo ID digitado): deixa escolher a empresa numa lista, ordenando as de nome parecido primeiro.
     const palavras = normalizaNomeEmpresa(c.nome).split(' ').filter(w => w.length >= 3);
     const parecida = e => { const n = normalizaNomeEmpresa(e.empresa); return palavras.some(w => n.includes(w)); };
     const lista = [...licencasErp].sort((a, b) => (parecida(b) - parecida(a)) || String(a.empresa).localeCompare(String(b.empresa)));
-    const motivo = c.erpEmpresaId != null ? `Não existe empresa com o ID ${c.erpEmpresaId} no ERP.` : 'Empresa não encontrada no ERP pelo nome.';
+    const motivo = c.erpEmpresaId != null ? `A empresa escolhida antes (ID ${c.erpEmpresaId}) não existe mais no ERP.` : 'Empresa não encontrada no ERP pelo código nem pelo nome.';
     el.innerHTML = `${motivo} Escolha a empresa na lista (as de nome parecido vêm primeiro) e salve:
       <select id="f-erp-empresa-select" onchange="escolherEmpresaErp(this.value)" style="margin-top:4px;max-width:100%;">
         <option value="">— escolher empresa do ERP —</option>
@@ -4515,13 +4505,6 @@ function atualizarDicaLicencasErp(cliente) {
       </select>`;
   }
 }
-function atualizarLicencasDisponiveis() {
-  const c = lerNumeroLicenca('f-lic-contratadas'), a = lerNumeroLicenca('f-lic-ativas');
-  const el = document.getElementById('f-lic-disponiveis');
-  el.value = c === null ? '' : String(c - (a || 0));
-  el.style.color = c !== null && c - (a || 0) < 0 ? 'var(--red)' : '';
-}
-
 async function saveClient(silent) {
   const nome = document.getElementById('f-nome').value.trim();
   if (!nome) { alert('Informe o nome do cliente.'); return; }
@@ -4553,10 +4536,6 @@ async function saveClient(silent) {
     previsao_pos_implantacao: document.getElementById('f-previsao-pos').value || null,
     proximo_contato: document.getElementById('f-proximo').value || null
   };
-  // Licenças: só vão no payload quando há valor (ou já havia), pra salvar cliente não quebrar antes do SQL das colunas novas.
-  const licC = lerNumeroLicenca('f-lic-contratadas'), licA = lerNumeroLicenca('f-lic-ativas');
-  if (licC !== null || (existing && existing.licencasContratadas != null)) payload.licencas_contratadas = licC;
-  if (licA !== null || (existing && existing.licencasAtivas != null)) payload.licencas_ativas = licA;
   const erpId = lerNumeroLicenca('f-erp-empresa-id');
   if (erpId !== null || (existing && existing.erpEmpresaId != null)) payload.erp_empresa_id = erpId;
 
@@ -4584,8 +4563,6 @@ async function saveClient(silent) {
     c.previsaoPosImplantacao = payload.previsao_pos_implantacao;
     c.proximoContato = payload.proximo_contato;
   }
-  c.licencasContratadas = licC;
-  c.licencasAtivas = licA;
   c.erpEmpresaId = erpId;
   c.saude = novaSaude;
   c.saudeMotivo = novoMotivo;
@@ -10524,7 +10501,7 @@ function pvTicketsInfo(c) {
   if (ticketsAbertosErp === null) return { n: null, motivo: 'A função tickets-erp publicada é antiga (não traz os tickets). Publique a versão atual.' };
   if (ticketsAbertosErpErro) return { n: null, motivo: 'Não consegui ler os tickets do ERP: ' + ticketsAbertosErpErro };
   const l = licencasInfo(c);
-  if (!l || l.origem !== 'erp') return { n: null, motivo: licencasErpErro ? 'ERP indisponível: ' + licencasErpErro : 'Não achei este cliente no ERP (confira o código ou o ID da empresa no cadastro).' };
+  if (!l || l.origem !== 'erp') return { n: null, motivo: licencasErpErro ? 'ERP indisponível: ' + licencasErpErro : 'Não achei este cliente no ERP (confira o código ou escolha a empresa no cadastro).' };
   return { n: ticketsAbertosDaEmpresa(l.empresaId).filter(ticketEhDigitacaoPedido).length };   // só os de Digitação de pedidos
 }
 function pvTicketsTd(c) {
@@ -12619,7 +12596,7 @@ function usoRender() {
   if (!usoSel || !lista.some(c => c.id === usoSel)) usoSel = lista[0].id;
   const corpo = linhas.map(({ c, e, emp, r }) => {
     let celulas, sub;
-    if (emp == null) { celulas = '<td colspan="9" style="text-align:left"><span class="uso-sub">sem vínculo com o ERP (informe o ID da empresa no cadastro do cliente)</span></td>'; sub = ''; }
+    if (emp == null) { celulas = '<td colspan="9" style="text-align:left"><span class="uso-sub">sem vínculo com o ERP (escolha a empresa no cadastro do cliente)</span></td>'; sub = ''; }
     else if (e && e.estado === 'erro') { celulas = '<td colspan="9" style="text-align:left"><span class="uso-sub" style="color:var(--red)">' + escapeHtml(e.msg) + '</span></td>'; sub = ''; }
     else if (!r) { celulas = '<td colspan="9" style="text-align:left"><span class="uso-sub">lendo…</span></td>'; sub = ''; }
     else { celulas = USO_COLS.map(x => '<td>' + usoDotHtml(r[x[0]][0], USO_NOMES[x[0]] + ' — ' + USO_ROT[r[x[0]][0]] + ': ' + r[x[0]][1]) + '</td>').join(''); const k = usoContagem(r); sub = k.U + ' usa · ' + k.P + ' parte · ' + k.N + ' não'; }
