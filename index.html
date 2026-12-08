@@ -1475,7 +1475,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.1</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.2</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -12524,7 +12524,7 @@ async function usoLerConversa(emp, e, token) {
   }
   e.usuarios = ids; e.conversaOk = true;
 }
-async function usoLerCliente(c) {
+async function usoLerCliente({ c, emp }) {   // emp vem da fila: o ERP pode estar sendo relido agora
   usoAtivos++;
   const velho = usoCache.get(c.id), t0 = Date.now();
   const guardado = !!(velho && velho.estado === 'ok');   // já há leitura na tela: ela fica até a nova terminar
@@ -12532,7 +12532,6 @@ async function usoLerCliente(c) {
   if (!guardado) usoCache.set(c.id, e);
   usoRepintar();
   try {
-    const emp = usoEmpresaId(c);
     const { data: { session } } = await sb.auth.getSession();
     if (!session) throw new Error('Sessão expirada — entre de novo.');
     const desde = c.inicio ? String(c.inicio).slice(0, 10) : addDays(todayStr(), -90);
@@ -12556,7 +12555,8 @@ async function usoLerCliente(c) {
 // A leitura fica guardada até recarregar a página ou clicar em "Atualizar leitura" (forcar). Só o que deu erro é tentado de novo (após 1 min).
 function usoCarregar(forcar) {
   usoLista().forEach(c => {
-    if (usoEmpresaId(c) == null) return;
+    const emp = usoEmpresaId(c);
+    if (emp == null) return;
     const e = usoCache.get(c.id);
     if (e) {
       if (e.estado === 'lendo' || e.estado === 'fila' || e.atualizando) return;
@@ -12565,7 +12565,7 @@ function usoCarregar(forcar) {
     if (!usoAtivos && !usoFila.length) usoIni = Date.now();
     if (e && e.estado === 'ok') { e.atualizando = true; e.falhou = ''; }
     else usoCache.set(c.id, { estado: 'fila', em: Date.now(), usuarios: new Set(), conversaOk: false, base: null, erros: {} });
-    usoFila.push(c);
+    usoFila.push({ c, emp });
   });
   while (usoAtivos < USO_PARALELO && usoFila.length) usoLerCliente(usoFila.shift());
 }
