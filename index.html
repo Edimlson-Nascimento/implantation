@@ -1475,7 +1475,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.7</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.8</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -3785,8 +3785,9 @@ function pnBannerHtml(c) {
   const ct = (c.contatos || []).find(x => x.principal);
   const contato = ct ? escapeHtml(ct.nome) + (ct.cargo ? ' (' + escapeHtml(ct.cargo) + ')' : '') : '—';
   const dica = ct ? 'Contato principal do cliente: é com quem falamos e cobramos' + (ct.telefone ? ' · ' + ct.telefone : '') : 'Sem contato principal: abra o cadastro do cliente e marque a ★ em um contato';
-  return '<div class="bk-ana-banner pn-banner"><span class="bk-ana-av">' + inicialDe(c.nome) + '</span>'
-    + '<div class="bk-ana-nome"><b>' + escapeHtml(c.nome) + (c.codigo ? ' <small class="pn-cod">#' + escapeHtml(c.codigo) + '</small>' : '') + '</b>'
+  const abrir = ' onclick="openModal(\'' + c.id + '\')" title="Abrir o cadastro do cliente"';
+  return '<div class="bk-ana-banner pn-banner"><span class="bk-ana-av pn-abrir"' + abrir + '>' + inicialDe(c.nome) + '</span>'
+    + '<div class="bk-ana-nome"><b><span class="pn-abrir pn-nome" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click()}"' + abrir + '>' + escapeHtml(c.nome) + (c.codigo ? ' <small class="pn-cod">#' + escapeHtml(c.codigo) + '</small>' : '') + '</span></b>'
     + '<small>Analista ' + (c.analistaResponsavel ? escapeHtml(c.analistaResponsavel) : '—') + ' · <span title="' + escapeHtml(dica) + '">Contato ' + contato + '</span></small></div>'
     + '<span class="pn-saude"><i></i>' + rot + '</span>'
     + '<button type="button" class="pn-copiar" onclick="copiarPendenciasCliente(\'' + c.id + '\')" title="Copiar pendências pra colar no WhatsApp ou e-mail">📋</button></div>';
@@ -9032,6 +9033,10 @@ function scrumBaixarPDF() {
   .pn-banner { background: linear-gradient(135deg, var(--ac), #021F33 135%); background: linear-gradient(135deg, var(--ac), color-mix(in srgb, var(--ac) 45%, #021F33)); }
   .pn-banner .bk-ana-nome { flex: 1; }
   .pn-banner .bk-ana-nome b { font-size: 16px; }
+  .pn-banner .pn-abrir { cursor: pointer; }
+  .pn-banner .pn-nome:hover { text-decoration: underline; }
+  .pn-banner .bk-ana-av.pn-abrir:hover { filter: brightness(1.2); box-shadow: 0 0 0 2px rgba(255,255,255,.7); }
+  .pn-banner .pn-abrir:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   .pn-cod { font-size: 11px; font-weight: 600; opacity: .75; }
   .pn-saude { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; background: rgba(255,255,255,.2); font-size: 12px; font-weight: 700; white-space: nowrap; }
   .pn-saude i { width: 9px; height: 9px; border-radius: 50%; background: #fff; }
