@@ -1475,7 +1475,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.6</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.7</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -12461,6 +12461,9 @@ function usoClassifica(c, d) {
     const o30 = usoN(d, 'oportunidade', 'd30'), od = usoN(d, 'oportunidade', 'desde');
     r.oportunidade = o30 === null ? Q('não consegui ler') : o30 >= 5 ? ['U', usoFmt(o30) + ' em 30 dias'] : od > 0 ? ['P', (o30 ? o30 + ' em 30 dias (poucas)' : usoFmt(od) + ' desde o início, nenhuma em 30 dias')] : ['N', 'nenhuma oportunidade'];
   }
+  // ganhas e perdidas entram só no texto do detalhe; a cor continua pela regra acima (função antiga não manda o bloco)
+  const og = usoN(d, 'oportunidade_res', 'ganhas'), op = usoN(d, 'oportunidade_res', 'perdidas'), os_ = usoN(d, 'oportunidade_res', 'sem_resultado');
+  if (og + op + os_ > 0) r.oportunidade = [r.oportunidade[0], r.oportunidade[1] + ' · fechadas: ' + usoFmt(og) + ' ganha(s), ' + usoFmt(op) + ' perdida(s), ' + usoFmt(os_) + ' sem resultado'];
   // mural
   const m90 = usoN(d, 'mural', 'd90');
   r.mural = m90 === null ? Q('não consegui ler') : m90 > 0 ? ['U', m90 + ' post(s) em 90 dias'] : ['N', 'nenhum post em 90 dias'];
