@@ -1487,7 +1487,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.14</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.15</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -1604,8 +1604,8 @@
     <div class="resumo-box">
       <div class="ativ-nav">
         <button type="button" class="btn btn-sm" onclick="setTab('atividades')">← Atividades</button>
-        <button type="button" class="btn btn-sm atual" onclick="setTab('resumo')">Resumo do Dia</button>
-        <button type="button" class="btn btn-sm" onclick="setTab('indicadores')">Indicadores</button>
+        <button type="button" class="btn btn-atalho atalho-resumo atual" onclick="setTab('resumo')">📄 Resumo do Dia</button>
+        <button type="button" class="btn btn-atalho atalho-ind" onclick="setTab('indicadores')">📊 Indicadores</button>
       </div>
       <h2>Resumo para a Diretoria</h2>
       <div class="resumo-sub" id="resumo-data"></div>
@@ -1795,8 +1795,8 @@
     <div class="resumo-box">
       <div class="ativ-nav">
         <button type="button" class="btn btn-sm" onclick="setTab('atividades')">← Atividades</button>
-        <button type="button" class="btn btn-sm" onclick="setTab('resumo')">Resumo do Dia</button>
-        <button type="button" class="btn btn-sm atual" onclick="setTab('indicadores')">Indicadores</button>
+        <button type="button" class="btn btn-atalho atalho-resumo" onclick="setTab('resumo')">📄 Resumo do Dia</button>
+        <button type="button" class="btn btn-atalho atalho-ind atual" onclick="setTab('indicadores')">📊 Indicadores</button>
       </div>
       <h2>Indicadores</h2>
       <div id="ind-resumo"></div>
@@ -12872,10 +12872,13 @@ async function pcpCopiar() {
   .ativ-nav .btn.atual { background: var(--navy); color: var(--on-navy); border-color: var(--green); }
 </style>
 <style id="atalho-css">
-  .view-head-acoes .btn.btn-atalho { color: #fff !important; border: 1px solid rgba(255,255,255,.25) !important; font-weight: 700; box-shadow: 0 3px 10px rgba(0,0,0,.25); }
-  .view-head-acoes .btn.atalho-resumo { background: linear-gradient(135deg, #3B82F6, #1D4ED8) !important; }
-  .view-head-acoes .btn.atalho-ind { background: linear-gradient(135deg, #8B5CF6, #6D28D9) !important; }
-  .view-head-acoes .btn.btn-atalho:hover { filter: brightness(1.15); transform: translateY(-1px); }
+  .view-head-acoes .btn.btn-atalho, .ativ-nav .btn.btn-atalho { color: #fff !important; border: 1px solid rgba(255,255,255,.25) !important; font-weight: 700; box-shadow: 0 3px 10px rgba(0,0,0,.25); }
+  .view-head-acoes .btn.atalho-resumo, .ativ-nav .btn.atalho-resumo { background: linear-gradient(135deg, #3B82F6, #1D4ED8) !important; }
+  .view-head-acoes .btn.atalho-ind, .ativ-nav .btn.atalho-ind { background: linear-gradient(135deg, #8B5CF6, #6D28D9) !important; }
+  .view-head-acoes .btn.btn-atalho:hover, .ativ-nav .btn.btn-atalho:hover { filter: brightness(1.15); transform: translateY(-1px); }
+  /* a tela em que a pessoa está fica contornada */
+  .ativ-nav .btn.btn-atalho.atual { outline: 2px solid var(--text-main); outline-offset: 2px; }
+  .ativ-nav { align-items: center; }
 </style>
 </body>
 </html>
