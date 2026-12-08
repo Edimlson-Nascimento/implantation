@@ -1475,7 +1475,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.9</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.10</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -1492,10 +1492,8 @@
       <button class="nav-item" id="tab-calendario" onclick="setTab('calendario')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"/></svg>Agenda <span class="badge-count" id="calendario-count">0</span></button>
       <button class="nav-item" id="tab-clientes" onclick="setTab('clientes')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 19v-1a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v1M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM20 19v-1a4 4 0 0 0-3-3.8"/></svg>Clientes</button>
       <button class="nav-item" id="tab-pendencias" onclick="setTab('pendencias')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l2 2 4-4M5 4h14v16H5z"/></svg>Pendências <span class="badge-count" id="pendencias-count" title="Clientes ainda não contatados hoje">0</span></button>
-      <button class="nav-item" id="tab-resumo" onclick="setTab('resumo')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6zM9 11h6M9 15h6"/></svg>Resumo do Dia</button>
       <button class="nav-item active" id="tab-atividades" onclick="setTab('atividades')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v6h-4z"/></svg>Atividades</button>
       <button class="nav-item" id="tab-lamina" onclick="setTab('lamina')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16"/></svg>Lâmina</button>
-      <button class="nav-item" id="tab-indicadores" onclick="setTab('indicadores')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Indicadores</button>
       <button class="nav-item" id="tab-backlog" onclick="setTab('backlog')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h9"/></svg>Backlog</button>
       <button class="nav-item" id="tab-pedidovenda" onclick="setTab('pedidovenda')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/></svg>Digitação de pedido</button>
       <button class="nav-item" id="tab-buscar" onclick="setTab('buscar')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar</button>
@@ -1592,6 +1590,11 @@
 
   <section id="view-resumo" style="display:none">
     <div class="resumo-box">
+      <div class="ativ-nav">
+        <button type="button" class="btn btn-sm" onclick="setTab('atividades')">← Atividades</button>
+        <button type="button" class="btn btn-sm atual" onclick="setTab('resumo')">Resumo do Dia</button>
+        <button type="button" class="btn btn-sm" onclick="setTab('indicadores')">Indicadores</button>
+      </div>
       <h2>Resumo para a Diretoria</h2>
       <div class="resumo-sub" id="resumo-data"></div>
       <div class="resumo-actions">
@@ -1742,6 +1745,8 @@
     <div class="view-head">
       <div><h1>Atividades</h1><p>O que cada pessoa está fazendo hoje.</p></div>
       <div class="view-head-acoes">
+        <button class="btn" onclick="setTab('resumo')">Resumo do Dia</button>
+        <button class="btn" onclick="setTab('indicadores')">Indicadores</button>
         <button class="btn" onclick="abrirRelatorioAtividades()">Gerar Relatório</button>
         <button class="btn btn-green" onclick="novaAtividade()">+ Nova Atividade</button>
       </div>
@@ -1776,6 +1781,11 @@
 
   <section id="view-indicadores" style="display:none">
     <div class="resumo-box">
+      <div class="ativ-nav">
+        <button type="button" class="btn btn-sm" onclick="setTab('atividades')">← Atividades</button>
+        <button type="button" class="btn btn-sm" onclick="setTab('resumo')">Resumo do Dia</button>
+        <button type="button" class="btn btn-sm atual" onclick="setTab('indicadores')">Indicadores</button>
+      </div>
       <h2>Indicadores</h2>
       <div id="ind-resumo"></div>
       <div class="pessoa-filter" id="pessoa-filter-indicadores"></div>
@@ -1826,26 +1836,6 @@
         <div class="stats-row" id="uso-busca-ia-cards" style="margin-top:12px;"></div>
       </div>
 
-      <div class="ind-bloco bloco-grafana" id="ind-grafana-wrap">
-        <div class="ind-banner" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-          <div>
-            <h3 class="ind-bloco-titulo" style="margin:0;">🎫 Tickets do ERP</h3>
-            <p class="pizza-explicacao" style="margin-top:4px;">Todos os tickets, lidos direto do banco do ERP — por cliente de implantação, pela equipe (Gilson, Edimilson, Jefferson e Leandro, em qualquer cliente) e o comparativo entre implantação, base e total.</p>
-          </div>
-          <div style="display:flex;align-items:center;gap:10px;">
-            <span id="quadro-grafana-status" style="font-size:11.5px;color:var(--gray-text);"></span>
-            <button class="btn btn-sm" onclick="carregarQuadroGrafana(true)">🔄 Atualizar</button>
-          </div>
-        </div>
-        <div id="tk-periodo" class="tk-periodo"></div>
-        <div id="tk-linha" class="tk-linha-wrap"></div>
-        <div class="view-toggle" id="tk-abas" style="margin-top:12px;width:fit-content;max-width:100%;flex-wrap:wrap;">
-          <button class="view-toggle-btn active" data-visao="clientes" onclick="setTicketsVisao('clientes')">Clientes de implantação</button>
-          <button class="view-toggle-btn" data-visao="equipe" onclick="setTicketsVisao('equipe')">Equipe</button>
-          <button class="view-toggle-btn" data-visao="comparativo" onclick="setTicketsVisao('comparativo')">Comparativo</button>
-        </div>
-        <div id="quadro-grafana-tabela" style="margin-top:12px;"></div>
-      </div>
     </div>
   </section>
 
@@ -2724,11 +2714,9 @@ function setTab(tab) {
   if ((tab === 'calendario' || tab === 'pendencias') && typeof sincronizarOutlookAuto === 'function') sincronizarOutlookAuto();
   document.getElementById('tab-clientes').classList.toggle('active', tab === 'clientes');
   document.getElementById('tab-pendencias').classList.toggle('active', tab === 'pendencias');
-  document.getElementById('tab-resumo').classList.toggle('active', tab === 'resumo');
   document.getElementById('tab-etapas').classList.toggle('active', tab === 'etapas');
-  document.getElementById('tab-atividades').classList.toggle('active', tab === 'atividades');
+  document.getElementById('tab-atividades').classList.toggle('active', tab === 'atividades' || tab === 'resumo' || tab === 'indicadores');
   document.getElementById('tab-lamina').classList.toggle('active', tab === 'lamina');
-  document.getElementById('tab-indicadores').classList.toggle('active', tab === 'indicadores');
   document.getElementById('tab-buscar').classList.toggle('active', tab === 'buscar');
   document.getElementById('tab-backlog').classList.toggle('active', tab === 'backlog');
   document.getElementById('view-backlog').style.display = tab === 'backlog' ? '' : 'none';
@@ -5292,7 +5280,6 @@ function renderTicketsErp() {
   pizzas.forEach(p => montarPizza(p.id, p.itens));
 }
 
-setInterval(() => { if (activeTab === 'indicadores' && !document.hidden) carregarQuadroGrafana(true); }, 60000);
 
 function renderPrazoImplantacaoLista() {
   const el = document.getElementById('prazo-implantacao-lista');
@@ -5495,7 +5482,6 @@ function renderIndicadores() {
     montarPizza('pizza-pessoa', itensPessoa);
   }
 
-  carregarQuadroGrafana();
 }
 
 function montarPizza(containerId, itens) {
@@ -12852,5 +12838,9 @@ async function pcpCopiar() {
   });
 })();
 </script>
+<style id="ativ-nav-css">
+  .ativ-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; grid-column: 1 / -1; }
+  .ativ-nav .btn.atual { background: var(--navy); color: var(--on-navy); border-color: var(--green); }
+</style>
 </body>
 </html>
