@@ -1475,7 +1475,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.07.5</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.1</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -3190,6 +3190,7 @@ function openModal(id) {
   document.getElementById('f-fase').value = c.fase || 'implantacao';
   document.getElementById('f-saude').value = c.saude || 'verde';
   document.getElementById('f-saude-motivo').value = c.saudeMotivo || '';
+  sincronizarAnalistaBase();  // cliente já na Base: mostra Atendimento e a etapa Cliente na Base
   atualizarBannerCliente();
   document.getElementById('f-observacao').value = c.observacao || '';
   document.getElementById('f-observacao-busca').value = '';
@@ -4120,8 +4121,18 @@ async function registrarContatoModal() {
   renderStats();
 }
 
+// A etapa da Base é achada pelo nome (a lista de etapas é editável em Configurações). Sem essa etapa, nada muda.
+function idEtapaBase() {
+  const s = STAGES.find(s => String(s.nome).normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase() === 'cliente na base');
+  return s ? s.id : null;
+}
+
 function sincronizarAnalistaBase() {
-  if (document.getElementById('f-fase').value === 'base') document.getElementById('f-analista-responsavel').value = ANALISTA_BASE;
+  if (document.getElementById('f-fase').value !== 'base') return;
+  document.getElementById('f-analista-responsavel').value = ANALISTA_BASE;
+  const etapaBase = idEtapaBase();
+  if (etapaBase) document.getElementById('f-etapa').value = etapaBase;
+  atualizarBannerCliente();
 }
 
 function moverParaBase() {
@@ -4518,7 +4529,7 @@ async function saveClient(silent) {
     nome,
     responsavel: document.getElementById('f-responsavel').value.trim(),
     analista_responsavel: novaFase === 'base' ? ANALISTA_BASE : (document.getElementById('f-analista-responsavel').value || null),
-    etapa: document.getElementById('f-etapa').value,
+    etapa: (novaFase === 'base' && idEtapaBase()) || document.getElementById('f-etapa').value,
     fase: novaFase,
     saude: novaSaude,
     saude_motivo: novoMotivo,
