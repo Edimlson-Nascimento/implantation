@@ -1475,7 +1475,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.4</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.5</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -3789,7 +3789,8 @@ function pnBannerHtml(c) {
     + '<div class="bk-ana-nome"><b>' + escapeHtml(c.nome) + (c.codigo ? ' <small class="pn-cod">#' + escapeHtml(c.codigo) + '</small>' : '') + '</b>'
     + '<small>Analista ' + (c.analistaResponsavel ? escapeHtml(c.analistaResponsavel) : '—') + ' · <span title="' + escapeHtml(dica) + '">Contato ' + contato + '</span></small></div>'
     + '<span class="pn-saude"><i></i>' + rot + '</span>'
-    + '<button type="button" class="pn-copiar" onclick="copiarPendenciasCliente(\'' + c.id + '\')" title="Copiar pendências pra colar no WhatsApp ou e-mail">📋</button></div>';
+    + '<button type="button" class="pn-copiar" onclick="copiarPendenciasCliente(\'' + c.id + '\')" title="Copiar pendências pra colar no WhatsApp ou e-mail">📋</button>'
+    + '<button type="button" class="pn-copiar pn-copiar-cli" onclick="pcpAbrir(\'' + c.id + '\')" title="Copiar os tópicos de pendências deste cliente para outro cliente">⇨ Copiar p/ cliente</button></div>';
 }
 function pnAnelHtml(c) {
   const ab = c.pendencias.filter(p => !p.feito);
@@ -12658,6 +12659,102 @@ function usoAplicar() {
 }
 const usoRenderPendOriginal = renderPendencias;
 renderPendencias = function () { usoRenderPendOriginal(); usoAplicar(); };
+</script>
+
+<style id="pcp-css">
+  .pn-copiar-cli { font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+  #pend-copia-overlay .pcp-destino { display: block; width: 100%; margin: 4px 0 12px; }
+  #pend-copia-overlay .pcp-lista { max-height: 46vh; overflow-y: auto; border: 1px solid var(--border, #d5dbe3); border-radius: 12px; padding: 6px 12px; }
+  #pend-copia-overlay h4 { margin: 10px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--gray-text); }
+  #pend-copia-overlay label.pcp-item { display: flex; gap: 8px; align-items: flex-start; padding: 5px 0; font-size: 13.5px; cursor: pointer; white-space: pre-wrap; }
+  #pend-copia-overlay label.pcp-item input { width: auto; flex: none; margin-top: 3px; }
+  #pend-copia-overlay label.pcp-item.ja { opacity: .55; cursor: default; }
+  #pend-copia-overlay .pcp-tag { font-size: 11px; color: var(--gray-text); white-space: nowrap; }
+</style>
+<script>
+// Copiar os tópicos de pendências de um cliente para outro (entram como pendentes; o cliente de origem não muda).
+let pcpOrigem = null, pcpMarcadas = new Set();
+
+function pcpClientePorId(id) { return state.clients.find(x => x.id === id) || null; }
+function pcpChave(p) { return p.responsavel + '|' + String(p.texto).trim().toLowerCase(); }
+function pcpDestino() { const sel = document.getElementById('pcp-destino'); return sel ? pcpClientePorId(sel.value) : null; }
+function pcpSelecionadas() {
+  const o = pcpClientePorId(pcpOrigem), d = pcpDestino();
+  if (!o) return [];
+  const ja = new Set(d ? d.pendencias.map(pcpChave) : []);
+  return o.pendencias.filter(p => pcpMarcadas.has(p.id) && !ja.has(pcpChave(p)));
+}
+
+function pcpAbrir(clienteId) {
+  const o = pcpClientePorId(clienteId);
+  if (!o) return;
+  if (!o.pendencias.length) { alert('Este cliente não tem pendências para copiar.'); return; }
+  pcpOrigem = clienteId;
+  pcpMarcadas = new Set(o.pendencias.map(p => p.id));
+  let ov = document.getElementById('pend-copia-overlay');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.className = 'modal-overlay';
+    ov.id = 'pend-copia-overlay';
+    ov.addEventListener('click', e => { if (e.target === ov) pcpFechar(); });
+    document.body.appendChild(ov);
+  }
+  const outros = state.clients.filter(x => x.id !== clienteId)
+    .sort((a, b) => ((a.fase === 'base') - (b.fase === 'base')) || (Number(a.codigo) || 9999) - (Number(b.codigo) || 9999));
+  ov.innerHTML = '<div class="modal-box" style="max-width:640px;">'
+    + '<h2>Copiar pendências de ' + escapeHtml(o.nome) + '</h2>'
+    + '<div class="form-field"><label for="pcp-destino">Para o cliente</label><select id="pcp-destino" class="pcp-destino" onchange="pcpPintar()"><option value="">— escolher o cliente —</option>'
+    + outros.map(x => '<option value="' + x.id + '">' + (x.codigo ? '#' + escapeHtml(x.codigo) + ' · ' : '') + escapeHtml(x.nome) + (x.fase === 'base' ? ' (Base)' : '') + '</option>').join('') + '</select></div>'
+    + '<div style="display:flex;gap:8px;margin-bottom:8px;"><button type="button" class="btn btn-sm" onclick="pcpTodas(true)">Marcar todas</button><button type="button" class="btn btn-sm" onclick="pcpTodas(false)">Desmarcar todas</button></div>'
+    + '<div class="pcp-lista" id="pcp-lista"></div>'
+    + '<div class="pcp-tag" style="display:block;margin-top:8px;white-space:normal;">No destino todas entram como pendentes. Nada muda em ' + escapeHtml(o.nome) + '.</div>'
+    + '<div class="modal-footer"><div></div><div style="display:flex;gap:8px;margin-left:auto;"><button type="button" class="btn" onclick="pcpFechar()">Cancelar</button>'
+    + '<button type="button" class="btn btn-primary" id="pcp-ok" onclick="withLock(this, pcpCopiar)">Copiar</button></div></div></div>';
+  pcpPintar();
+  ov.classList.add('open');
+}
+
+function pcpPintar() {
+  const o = pcpClientePorId(pcpOrigem), d = pcpDestino(), lista = document.getElementById('pcp-lista');
+  if (!o || !lista) return;
+  const ja = new Set(d ? d.pendencias.map(pcpChave) : []);
+  lista.innerHTML = [['cliente', '⚠ Do Cliente'], ['rscrm', '🔧 Da Intelipulse']].map(([tipo, titulo]) => {
+    const itens = o.pendencias.filter(p => p.responsavel === tipo);
+    if (!itens.length) return '';
+    return '<h4>' + titulo + '</h4>' + itens.map(p => {
+      const existe = ja.has(pcpChave(p));
+      return '<label class="pcp-item' + (existe ? ' ja' : '') + '"><input type="checkbox" onchange="pcpMarcar(\'' + p.id + '\', this.checked)"' + (pcpMarcadas.has(p.id) && !existe ? ' checked' : '') + (existe ? ' disabled' : '') + '>'
+        + '<span>' + escapeHtml(p.texto) + (existe ? ' <span class="pcp-tag">· já existe no destino</span>' : p.feito ? ' <span class="pcp-tag">· concluída na origem</span>' : '') + '</span></label>';
+    }).join('');
+  }).join('');
+  pcpBotao();
+}
+function pcpBotao() {
+  const b = document.getElementById('pcp-ok'), n = pcpSelecionadas().length;
+  if (!b) return;
+  b.disabled = !pcpDestino() || !n;
+  b.textContent = 'Copiar ' + n + (n === 1 ? ' pendência' : ' pendências');
+}
+function pcpMarcar(id, marcada) { if (marcada) pcpMarcadas.add(id); else pcpMarcadas.delete(id); pcpBotao(); }
+function pcpTodas(marcar) { const o = pcpClientePorId(pcpOrigem); pcpMarcadas = new Set(marcar && o ? o.pendencias.map(p => p.id) : []); pcpPintar(); }
+function pcpFechar() { const ov = document.getElementById('pend-copia-overlay'); if (ov) ov.classList.remove('open'); }
+
+async function pcpCopiar() {
+  const d = pcpDestino(), itens = pcpSelecionadas();
+  if (!d || !itens.length) return;
+  const proxima = {};
+  ['cliente', 'rscrm'].forEach(tipo => {
+    const atuais = d.pendencias.filter(p => p.responsavel === tipo);
+    proxima[tipo] = Math.max(atuais.length - 1, ...atuais.map(p => p.ordem ?? -1)) + 1;
+  });
+  const linhas = itens.map(p => ({ cliente_id: d.id, texto: p.texto, responsavel: p.responsavel, feito: false, mostrar_lamina: p.mostrarLamina !== false, ordem: proxima[p.responsavel]++ }));
+  const { data, error } = await sb.from('pendencias').insert(linhas).select();
+  if (error) { alert('Erro ao copiar pendências: ' + error.message); return; }
+  (data || []).forEach(p => d.pendencias.push({ id: p.id, texto: p.texto, responsavel: p.responsavel, feito: p.feito, mostrarLamina: p.mostrar_lamina !== false, ordem: p.ordem ?? null, naoFeito: false, motivoNaoFeito: '' }));
+  pcpFechar();
+  renderPendencias();
+  alert((data || []).length + ' pendência(s) copiada(s) para ' + d.nome + '.');
+}
 </script>
 
 </body>
