@@ -1497,7 +1497,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.17</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.18</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -2597,6 +2597,23 @@ async function withLock(btn, asyncFn) {
   }
 }
 
+// O Supabase entrega no máximo 1000 linhas por consulta: sem isto, o que passa de mil some da tela sem erro.
+// Lê a tabela em lotes até trazer tudo. A ordem sempre termina na chave, para um lote não repetir nem pular linha.
+async function lerTudo(tabela, ordens, colunas = '*', chave = 'id') {
+  const vistos = new Set(), todas = [];
+  let lidas = 0;
+  for (;;) {
+    let q = sb.from(tabela).select(colunas, { count: 'exact' });
+    for (const [col, opts] of ordens) q = q.order(col, opts);
+    const { data, error, count } = await q.order(chave).range(lidas, lidas + 999);
+    if (error) return error.code === '42703' && ordens.length ? lerTudo(tabela, [], colunas, chave) : { data: null, error };
+    const lote = data || [];
+    lidas += lote.length;
+    lote.forEach(r => { const k = r[chave]; if (k == null || !vistos.has(k)) { vistos.add(k); todas.push(r); } });
+    if (!lote.length || (count == null ? lote.length < 1000 : lidas >= count)) return { data: todas, error: null };
+  }
+}
+
 async function loadState() {
   const { data: etapas, error: errE } = await sb.from('etapas').select('*').order('ordem');
   if (errE) { alert('Erro ao carregar etapas do banco: ' + errE.message); return; }
@@ -2633,16 +2650,16 @@ async function loadState() {
     });
   }
   rebuildKanbanColumns();
-  const { data: clientes, error: errC } = await sb.from('clientes').select('*').order('nome');
+  const { data: clientes, error: errC } = await lerTudo('clientes', [['nome']]);
   if (errC) { alert('Erro ao carregar clientes do banco: ' + errC.message); return; }
-  let { data: contatos, error: errCt } = await sb.from('contatos_cliente').select('*').order('created_at');
+  let { data: contatos, error: errCt } = await lerTudo('contatos_cliente', [['created_at']]);
   if (errCt) {
     console.warn('Tabela contatos_cliente ainda não disponível:', errCt.message);
     contatos = [];
   }
-  const { data: pendencias, error: errP } = await sb.from('pendencias').select('*');
+  const { data: pendencias, error: errP } = await lerTudo('pendencias', [['created_at']]);
   if (errP) { alert('Erro ao carregar pendências do banco: ' + errP.message); return; }
-  const { data: historico, error: errH } = await sb.from('historico').select('*').order('data', { ascending: false }).order('created_at', { ascending: false });
+  const { data: historico, error: errH } = await lerTudo('historico', [['data', { ascending: false }], ['created_at', { ascending: false }]]);
   if (errH) { alert('Erro ao carregar histórico do banco: ' + errH.message); return; }
 
   state.clients = clientes.map(c => ({
@@ -2671,7 +2688,7 @@ async function loadState() {
     historico: historico.filter(h => h.cliente_id === c.id).map(h => ({ id: h.id, data: h.data, texto: h.texto }))
   }));
 
-  const { data: ags, error: errA } = await sb.from('agendamentos').select('*').order('data').order('hora');
+  const { data: ags, error: errA } = await lerTudo('agendamentos', [['data'], ['hora'], ['created_at']]);
   if (errA) {
     console.warn('Tabela agendamentos ainda não disponível:', errA.message);
     agendamentos = [];
@@ -2683,7 +2700,7 @@ async function loadState() {
     }));
   }
 
-  const { data: treinos, error: errTr } = await sb.from('treinamentos_etapas').select('*').order('created_at');
+  const { data: treinos, error: errTr } = await lerTudo('treinamentos_etapas', [['created_at']]);
   if (errTr) {
     console.warn('Tabela treinamentos_etapas ainda não disponível:', errTr.message);
     treinamentosEtapas = [];
@@ -2703,7 +2720,7 @@ async function loadState() {
     TREINAMENTOS_PADRAO = padroesRows.map(p => ({ id: p.id, nome: p.nome, ordem: p.ordem }));
   }
 
-  const { data: treinAtivRows, error: errTa } = await sb.from('treinamento_etapa_atividades').select('*').order('ordem');
+  const { data: treinAtivRows, error: errTa } = await lerTudo('treinamento_etapa_atividades', [['ordem'], ['created_at']]);
   if (errTa) {
     console.warn('Tabela treinamento_etapa_atividades ainda não disponível:', errTa.message);
     treinamentoAtividades = [];
@@ -2711,12 +2728,12 @@ async function loadState() {
     treinamentoAtividades = treinAtivRows.map(a => ({ id: a.id, etapaId: a.etapa_id, texto: a.texto, feito: a.feito, ordem: a.ordem }));
   }
 
-  const { data: ativs, error: errT } = await sb.from('atividades').select('*').order('ordem');
+  const { data: ativs, error: errT } = await lerTudo('atividades', [['ordem'], ['created_at']]);
   if (errT) {
     console.warn('Tabela atividades ainda não disponível:', errT.message);
     atividades = [];
   } else {
-    let { data: imgs, error: errImg } = await sb.from('atividade_imagens').select('*').order('created_at');
+    let { data: imgs, error: errImg } = await lerTudo('atividade_imagens', [['created_at']]);
     if (errImg) {
       console.warn('Tabela atividade_imagens ainda não disponível:', errImg.message);
       imgs = [];
@@ -5380,7 +5397,7 @@ async function renderUsoBuscaIA() {
   if (!el) return;
   await carregarCreditoIA();
   const inicioMes = todayStr().slice(0, 7) + '-01';
-  const { data, error } = await sb.from('busca_ia_uso').select('custo_estimado, created_at');
+  const { data, error } = await lerTudo('busca_ia_uso', [['created_at']], 'id, custo_estimado, created_at');
   if (error) {
     el.innerHTML = `<p style="font-size:12.5px;color:var(--gray-text);">Ainda sem dados de uso (a tabela \`busca_ia_uso\` precisa existir em produção).</p>`;
     return;
@@ -10291,7 +10308,7 @@ async function bkSincronizarTickets() {
   const hoje = todayStr();
   const COLS = 'ticket_id, empresa_id, criado_em, visto_primeiro, visto_ultimo, fechado_em';
   try {
-    const { data: rows, error } = await sb.from('backlog_tickets').select(COLS).limit(20000);
+    const { data: rows, error } = await lerTudo('backlog_tickets', [], COLS, 'ticket_id');
     if (error) throw error;
     const porId = new Map((rows || []).map(r => [Number(r.ticket_id), r]));
     const atuais = ticketsAbertosErp.filter(t => t.id != null);
@@ -10305,7 +10322,7 @@ async function bkSincronizarTickets() {
     for (let i = 0; i < novos.length; i += 300) { const { error: e1 } = await sb.from('backlog_tickets').insert(novos.slice(i, i + 300)); if (e1) throw e1; }
     for (let i = 0; i < renovar.length; i += 300) { const { error: e2 } = await sb.from('backlog_tickets').upsert(renovar.slice(i, i + 300), { onConflict: 'ticket_id' }); if (e2) throw e2; }
     for (let i = 0; i < sairam.length; i += 200) { const { error: e3 } = await sb.from('backlog_tickets').update({ fechado_em: hoje }).in('ticket_id', sairam.slice(i, i + 200)); if (e3) throw e3; }
-    const { data: depois, error: e4 } = await sb.from('backlog_tickets').select(COLS).limit(20000);
+    const { data: depois, error: e4 } = await lerTudo('backlog_tickets', [], COLS, 'ticket_id');
     if (e4) throw e4;
     bkHist = depois || []; bkHistErro = ''; bkHistSemTabela = false;
   } catch (e) {
