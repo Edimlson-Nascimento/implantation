@@ -1053,7 +1053,8 @@
   #ind-b-criadas { grid-column: 1 / span 8; }
   #view-indicadores .pizza-row { display: contents; }
   #view-indicadores .pizza-row > .ind-bloco:first-child { grid-column: 9 / span 4; }
-  #view-indicadores .ind-par { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+  #view-indicadores .ind-par { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch; }
+  #view-indicadores .ind-par > .ind-bloco { flex: 1 1 290px; min-width: 0; }
   #pizza-pessoa-wrap { grid-column: 1 / span 6; }
   #ind-assessor-wrap { grid-column: 1 / -1; }
   @media (max-width: 1000px) { #ind-b-criadas, #view-indicadores .pizza-row > .ind-bloco:first-child, #pizza-pessoa-wrap { grid-column: 1 / -1; } }
@@ -1188,9 +1189,19 @@
   .ind-card .sub { font-size: 11.5px; color: var(--gray-text); margin-top: 2px; }
   #view-indicadores .resumo-box > .pessoa-filter { margin-top: 0; }
   #view-indicadores .pizza-row > .ind-bloco:first-child { margin-top: 0; }
-  /* Tempo de Implantação e Uso da Busca com IA dividem a mesma linha, com a mesma altura (.ind-par) */
-  #ind-prazos-wrap .prazo-lista-linha { grid-template-columns: minmax(0, 130px) minmax(40px, 1fr) auto; }
-  @media (max-width: 1000px) { #view-indicadores .ind-par { grid-template-columns: minmax(0, 1fr); } }
+  /* Atividades por pessoa, Tempo de Implantação e Uso da Busca com IA na mesma linha, compactos (.ind-par) */
+  #ind-prazos-wrap #prazo-implantacao-lista { margin-top: 8px !important; }
+  #ind-prazos-wrap .prazo-lista-linha { grid-template-columns: minmax(0, 105px) minmax(30px, 1fr) auto; gap: 8px; padding: 4px 0; }
+  #ind-prazos-wrap .prazo-lista-nome { font-size: 12px; }
+  #ind-prazos-wrap .prazo-lista-barra-fundo { height: 7px; }
+  #ind-prazos-wrap .prazo-lista-texto { display: grid; grid-template-columns: 40px 84px; gap: 6px; line-height: 1.2; }
+  #ind-prazos-wrap .prazo-lista-dias, #ind-prazos-wrap .prazo-lista-termino { font-size: 11.5px; }
+  #view-indicadores #uso-busca-ia-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px !important; }
+  #view-indicadores #uso-busca-ia-cards .stat-card { min-width: 0; padding: 8px 10px; }
+  #view-indicadores #uso-busca-ia-cards .stat-card .num { font-size: 16px !important; }
+  #view-indicadores #uso-busca-ia-cards .stat-card .lbl { font-size: 9.5px; }
+  #view-indicadores #uso-busca-ia-cards .stat-card .btn { margin-top: 6px !important; padding: 4px 8px; font-size: 11px; }
+  #view-indicadores #uso-busca-ia-cards p { grid-column: 1 / -1; margin: 0; font-size: 11px; color: var(--gray-text); line-height: 1.35; }
 
   #busca-global-resultados { max-width: 760px; }
   .clients-table .cc-quem { display: inline-flex; align-items: center; gap: 10px; }
@@ -1476,7 +1487,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.12</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.13</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -1746,8 +1757,8 @@
     <div class="view-head">
       <div><h1>Atividades</h1><p>O que cada pessoa está fazendo hoje.</p></div>
       <div class="view-head-acoes">
-        <button class="btn" onclick="setTab('resumo')">Resumo do Dia</button>
-        <button class="btn" onclick="setTab('indicadores')">Indicadores</button>
+        <button class="btn btn-atalho atalho-resumo" onclick="setTab('resumo')">📄 Resumo do Dia</button>
+        <button class="btn btn-atalho atalho-ind" onclick="setTab('indicadores')">📊 Indicadores</button>
         <button class="btn" onclick="abrirRelatorioAtividades()">Gerar Relatório</button>
         <button class="btn btn-green" onclick="novaAtividade()">+ Nova Atividade</button>
       </div>
@@ -1800,6 +1811,7 @@
         <div class="ind-banner" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
           <h3 class="ind-bloco-titulo" style="margin:0;">Criadas × Concluídas</h3>
           <div class="view-toggle">
+            <button class="view-toggle-btn" id="ind-periodo-btn-ano" onclick="setIndicadoresPeriodo('ano')">Ano</button>
             <button class="view-toggle-btn" id="ind-periodo-btn-dia" onclick="setIndicadoresPeriodo('dia')">Dia</button>
             <button class="view-toggle-btn" id="ind-periodo-btn-semana" onclick="setIndicadoresPeriodo('semana')">Semana</button>
             <button class="view-toggle-btn" id="ind-periodo-btn-mes" onclick="setIndicadoresPeriodo('mes')">Mês</button>
@@ -1818,23 +1830,23 @@
           <p class="pizza-explicacao">Como os cards em aberto (não concluídos) se dividem entre as 3 colunas do Kanban agora — mostra onde o trabalho pendente está concentrado.</p>
           <div id="pizza-fila"></div>
         </div>
-        <div class="ind-bloco bloco-distribuicao" id="pizza-pessoa-wrap">
-          <h3 class="ind-bloco-titulo ind-banner" style="margin:0;">Atividades em Aberto por Pessoa</h3>
-          <p class="pizza-explicacao">De tudo que ainda está em aberto (qualquer coluna, menos Concluído), quanto é de cada pessoa da equipe — só aparece com o filtro em "Todos".</p>
-          <div id="pizza-pessoa"></div>
-        </div>
       </div>
 
       <div class="ind-par">
+        <div class="ind-bloco bloco-distribuicao" id="pizza-pessoa-wrap">
+          <h3 class="ind-bloco-titulo ind-banner" style="margin:0;">Atividades em Aberto por Pessoa</h3>
+          <p class="pizza-explicacao">Cards ainda não concluídos, por pessoa (só com o filtro em "Todos").</p>
+          <div id="pizza-pessoa"></div>
+        </div>
       <div class="ind-bloco bloco-prazo" id="ind-prazos-wrap">
         <h3 class="ind-bloco-titulo ind-banner" style="margin:0;">⏳ Tempo de Implantação</h3>
-        <p class="pizza-explicacao">Há quanto tempo cada cliente em implantação está no processo, comparado com a Previsão Pós-Implantação (quando definida) — vermelho já passou do prazo, âmbar falta pouco, verde ainda tem folga, cinza sem previsão definida.</p>
+        <p class="pizza-explicacao">Dias em implantação e situação do prazo. Clique para abrir o cliente.</p>
         <div id="prazo-implantacao-lista" style="margin-top:14px;"></div>
       </div>
 
       <div class="ind-bloco bloco-ia" id="ind-ia-wrap">
         <h3 class="ind-bloco-titulo ind-banner" style="margin:0;">🤖 Uso da Busca com IA</h3>
-        <p class="pizza-explicacao">Quantas perguntas a aba "Buscar" já mandou pra Claude e o custo estimado — pra acompanhar o gasto sem precisar abrir o Console da Anthropic toda vez.</p>
+        <p class="pizza-explicacao">Perguntas feitas na aba "Buscar" e custo estimado.</p>
         <div class="stats-row" id="uso-busca-ia-cards" style="margin-top:12px;"></div>
       </div>
       </div>
@@ -4891,7 +4903,13 @@ function setIndicadoresPeriodo(p) {
 function gerarBucketsIndicadores(periodo) {
   const hoje = todayStr();
   const buckets = [];
-  if (periodo === 'dia') {
+  if (periodo === 'ano') {
+    // um par de barras por ano, do primeiro ano com atividade (no máximo 5) até o atual
+    const atual = Number(hoje.slice(0, 4));
+    const anos = atividades.map(a => Number(String(a.criadoEm || '').slice(0, 4))).filter(Boolean);
+    const primeiro = Math.max(atual - 4, Math.min(atual, ...anos));
+    for (let y = primeiro; y <= atual; y++) buckets.push({ label: String(y), from: `${y}-01-01`, to: `${y}-12-31` });
+  } else if (periodo === 'dia') {
     for (let i = 13; i >= 0; i--) {
       const iso = addDays(hoje, -i);
       buckets.push({ label: shortDateAt(iso), from: iso, to: iso });
@@ -5304,12 +5322,12 @@ function renderPrazoImplantacaoLista() {
     // referência visual de "sem meta", não de progresso real.
     const pct = prazo.diasTotais ? Math.max(4, Math.min(100, Math.round((prazo.diasEmImplantacao / prazo.diasTotais) * 100))) : 100;
     return `
-      <div class="prazo-lista-linha" onclick="openModal('${c.id}')" style="cursor:pointer;">
-        <div class="prazo-lista-nome" title="${escapeHtml(c.nome)}">${escapeHtml(c.nome)}</div>
+      <div class="prazo-lista-linha" onclick="openModal('${c.id}')" style="cursor:pointer;" title="${escapeHtml(c.nome + ': ' + prazo.texto)}">
+        <div class="prazo-lista-nome">${escapeHtml(c.nome)}</div>
         <div class="prazo-lista-barra-fundo"><div class="prazo-lista-barra ${prazo.classe}" style="width:${pct}%;"></div></div>
         <div class="prazo-lista-texto">
-          <div class="prazo-lista-dias">${prazo.linha1}</div>
-          ${prazo.linha2 ? `<div class="prazo-lista-termino ${prazo.classe}">${prazo.linha2}</div>` : ''}
+          <span class="prazo-lista-dias">${prazo.diasEmImplantacao} d</span>
+          <span class="prazo-lista-termino ${prazo.classe}">${prazo.diasRestantes == null ? 'sem prazo' : prazo.diasRestantes < 0 ? 'venceu há ' + (-prazo.diasRestantes) : prazo.diasRestantes === 0 ? 'vence hoje' : 'faltam ' + prazo.diasRestantes}</span>
         </div>
       </div>
     `;
@@ -5376,7 +5394,7 @@ async function renderUsoBuscaIA() {
     <div class="stat-card"><div class="num">$${custoTotal.toFixed(3)}</div><div class="lbl">Custo total (desde o início)</div></div>
     <div class="stat-card" style="border-color:#EC4899;"><div class="num">${emReais(custoTotal)}</div><div class="lbl">Custo total em R$ (desde o início)</div></div>
     ${cartaoCredito}
-    <p style="flex-basis:100%;margin:2px 0 0;font-size:11.5px;color:var(--gray-text);">Conversão a US$ 1 = R$ ${cotacao.valor.toFixed(2).replace('.', ',')} (${cotacao.origem}). Valor aproximado — a cobrança real da Anthropic em reais depende do câmbio e do IOF do seu cartão. O saldo restante é uma estimativa (crédito carregado menos o custo calculado das buscas); o saldo oficial está em Billing no Console da Anthropic.</p>
+    <p class="ia-nota" title="Valor aproximado: a cobrança real da Anthropic em reais depende do câmbio e do IOF do cartão. O saldo restante é o crédito carregado menos o custo calculado das buscas; o oficial está em Billing, no Console da Anthropic.">Estimativa. US$ 1 = R$ ${cotacao.valor.toFixed(2).replace('.', ',')} (${cotacao.origem}). Saldo oficial no Console da Anthropic.</p>
   `;
 }
 
@@ -5439,7 +5457,7 @@ function renderIndicadores() {
     + indCardHtml('#22C55E', '✅', 'Concluídas', concluidas.length, 'total (todo o período)');
   indResumoTopo(atividadesFiltradas);
 
-  ['dia', 'semana', 'mes'].forEach(p => {
+  ['ano', 'dia', 'semana', 'mes'].forEach(p => {
     document.getElementById(`ind-periodo-btn-${p}`).classList.toggle('active', indicadoresPeriodo === p);
   });
 
@@ -12850,6 +12868,12 @@ async function pcpCopiar() {
 <style id="ativ-nav-css">
   .ativ-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; grid-column: 1 / -1; }
   .ativ-nav .btn.atual { background: var(--navy); color: var(--on-navy); border-color: var(--green); }
+</style>
+<style id="atalho-css">
+  .view-head-acoes .btn.btn-atalho { color: #fff !important; border: 1px solid rgba(255,255,255,.25) !important; font-weight: 700; box-shadow: 0 3px 10px rgba(0,0,0,.25); }
+  .view-head-acoes .btn.atalho-resumo { background: linear-gradient(135deg, #3B82F6, #1D4ED8) !important; }
+  .view-head-acoes .btn.atalho-ind { background: linear-gradient(135deg, #8B5CF6, #6D28D9) !important; }
+  .view-head-acoes .btn.btn-atalho:hover { filter: brightness(1.15); transform: translateY(-1px); }
 </style>
 </body>
 </html>
