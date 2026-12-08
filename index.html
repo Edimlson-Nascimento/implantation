@@ -1497,7 +1497,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.18</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.19</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -2832,13 +2832,13 @@ function updatePendenciasCount() {
 function renderStats() {
   const today = todayStr();
   const emImplantacao = state.clients.filter(c => (c.fase || 'implantacao') === 'implantacao');
-  const emRisco = state.clients.filter(c => c.saude === 'amarelo' || c.saude === 'vermelho');
+  const emRisco = emImplantacao.filter(c => c.saude === 'amarelo' || c.saude === 'vermelho');   // só implantação, igual à faixa de Clientes
   const contatadosHoje = emImplantacao.filter(c => c.ultimoContato === today);
   const raiasStats = raiasAbertasAtivas().map(r => ({ nome: raiaNomeCurto(r.id), cor: KC_CORES[r.id] || '#94A3B8', n: atividades.filter(a => a.coluna === r.id && !a.cancelado).length }));
   const concluidosHoje = atividades.filter(a => a.coluna === 'concluida' && !a.cancelado && a.concluidoEm === today);
   document.getElementById('stats-row').innerHTML = `
     <div class="stat-card" style="--sc:#14B8A6"><div class="num">${emImplantacao.length}</div><div class="lbl">Em implantação</div></div>
-    <div class="stat-card" style="--sc:#F59E0B"><div class="num" style="color:${emRisco.length ? '#F59E0B' : 'var(--text-main)'}">${emRisco.length}</div><div class="lbl">Em risco</div></div>
+    <div class="stat-card" style="--sc:#F59E0B"><div class="num" style="color:${emRisco.length ? '#F59E0B' : 'var(--text-main)'}">${emRisco.length}</div><div class="lbl">Em atenção ou risco</div></div>
     <div class="stat-card" style="--sc:#3B82F6"><div class="num">${contatadosHoje.length}/${emImplantacao.length}</div><div class="lbl">Contatados hoje</div></div>
     ${raiasStats.map(r => `<div class="stat-card" style="--sc:${r.cor}"><div class="num">${r.n}</div><div class="lbl">${escapeHtml(r.nome)}</div></div>`).join('')}
     <div class="stat-card" style="--sc:#22C55E"><div class="num">${concluidosHoje.length}</div><div class="lbl">Concluídos hoje</div></div>
