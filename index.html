@@ -1053,7 +1053,7 @@
   #ind-b-criadas { grid-column: 1 / span 8; }
   #view-indicadores .pizza-row { display: contents; }
   #view-indicadores .pizza-row > .ind-bloco:first-child { grid-column: 9 / span 4; }
-  #ind-prazos-wrap { grid-column: 1 / -1; }
+  #view-indicadores .ind-par { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
   #pizza-pessoa-wrap { grid-column: 1 / span 6; }
   #ind-assessor-wrap { grid-column: 1 / -1; }
   @media (max-width: 1000px) { #ind-b-criadas, #view-indicadores .pizza-row > .ind-bloco:first-child, #pizza-pessoa-wrap { grid-column: 1 / -1; } }
@@ -1187,9 +1187,10 @@
   .ind-card .lbl { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--gray-text); margin-top: 2px; }
   .ind-card .sub { font-size: 11.5px; color: var(--gray-text); margin-top: 2px; }
   #view-indicadores .resumo-box > .pessoa-filter { margin-top: 0; }
-  #ind-ia-wrap { grid-column: 7 / span 6; } #ind-grafana-wrap { grid-column: 1 / -1; }
   #view-indicadores .pizza-row > .ind-bloco:first-child { margin-top: 0; }
-  @media (max-width: 1000px) { #ind-ia-wrap { grid-column: 1 / -1; } }
+  /* Tempo de Implantação e Uso da Busca com IA dividem a mesma linha, com a mesma altura (.ind-par) */
+  #ind-prazos-wrap .prazo-lista-linha { grid-template-columns: minmax(0, 130px) minmax(40px, 1fr) auto; }
+  @media (max-width: 1000px) { #view-indicadores .ind-par { grid-template-columns: minmax(0, 1fr); } }
 
   #busca-global-resultados { max-width: 760px; }
   .clients-table .cc-quem { display: inline-flex; align-items: center; gap: 10px; }
@@ -1475,7 +1476,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.11</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.12</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -1824,6 +1825,7 @@
         </div>
       </div>
 
+      <div class="ind-par">
       <div class="ind-bloco bloco-prazo" id="ind-prazos-wrap">
         <h3 class="ind-bloco-titulo ind-banner" style="margin:0;">⏳ Tempo de Implantação</h3>
         <p class="pizza-explicacao">Há quanto tempo cada cliente em implantação está no processo, comparado com a Previsão Pós-Implantação (quando definida) — vermelho já passou do prazo, âmbar falta pouco, verde ainda tem folga, cinza sem previsão definida.</p>
@@ -1834,6 +1836,7 @@
         <h3 class="ind-bloco-titulo ind-banner" style="margin:0;">🤖 Uso da Busca com IA</h3>
         <p class="pizza-explicacao">Quantas perguntas a aba "Buscar" já mandou pra Claude e o custo estimado — pra acompanhar o gasto sem precisar abrir o Console da Anthropic toda vez.</p>
         <div class="stats-row" id="uso-busca-ia-cards" style="margin-top:12px;"></div>
+      </div>
       </div>
 
     </div>
