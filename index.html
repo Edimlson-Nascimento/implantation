@@ -1497,7 +1497,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.20</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.21</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -12912,7 +12912,7 @@ async function pcpCopiar() {
   .ativ-nav { align-items: center; }
 </style>
 <style id="mapa-css">
-  .pn-faixa .mapa-atalho { margin-left: auto; align-self: center; display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 12px; cursor: pointer; font: inherit; font-weight: 700; font-size: 14px; color: #fff; background: linear-gradient(135deg, #14B8A6, #0F766E); border: 1px solid rgba(255,255,255,.28); box-shadow: 0 4px 14px rgba(0,0,0,.28); }
+  .pn-faixa .mapa-atalho { grid-column: -2 / -1; justify-self: end; white-space: nowrap; align-self: center; display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 12px; cursor: pointer; font: inherit; font-weight: 700; font-size: 14px; color: #fff; background: linear-gradient(135deg, #14B8A6, #0F766E); border: 1px solid rgba(255,255,255,.28); box-shadow: 0 4px 14px rgba(0,0,0,.28); }
   .pn-faixa .mapa-atalho:hover { filter: brightness(1.12); transform: translateY(-1px); }
   #mapa-overlay { position: fixed; inset: 0; z-index: 900; background: rgba(3,10,20,.72); display: none; align-items: center; justify-content: center; padding: 16px; }
   #mapa-overlay.open { display: flex; }
@@ -12927,14 +12927,28 @@ async function pcpCopiar() {
   .mapa-uf { fill: rgba(148,163,184,.14); stroke: rgba(148,163,184,.65); stroke-width: 1; vector-effect: non-scaling-stroke; }
   .mapa-uf.tem { cursor: pointer; }
   .mapa-uf.tem:hover, .mapa-uf.tem:focus { fill-opacity: .95; stroke: #fff; outline: none; }
-  .mapa-bolha { pointer-events: none; }
-  .mapa-pino { cursor: pointer; }
+  .mapa-bolha.tem { cursor: pointer; }
+  .mapa-nome { cursor: pointer; }
+  .mapa-nome:hover { text-decoration: underline; }
+  .mapa-dica { position: fixed; z-index: 950; display: none; pointer-events: none; max-width: 280px; padding: 9px 12px; border-radius: 10px; background: #0B1526; color: #fff; border: 1px solid rgba(255,255,255,.25); box-shadow: 0 8px 22px rgba(0,0,0,.45); font-size: 12.5px; line-height: 1.45; }
+  .mapa-dica b { display: block; margin-bottom: 2px; color: #5EEAD4; font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+  .mapa-dica span { display: block; }
+  .mapa-dica small { color: #9FB3C8; }
+  .mapa-uf.pulsa { stroke: #FDE047; stroke-width: 2.5; animation: mapaPulsa 1s ease-in-out infinite; }
+  .mapa-onda { fill: none; stroke: #FDE047; transform-box: fill-box; transform-origin: center; animation: mapaOnda 1.2s ease-out infinite; pointer-events: none; }
+  @keyframes mapaPulsa { 0%, 100% { fill: rgba(250,204,21,.18); } 50% { fill: rgba(250,204,21,.75); } }
+  @keyframes mapaOnda { from { transform: scale(1); opacity: 1; } to { transform: scale(2.4); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .mapa-uf.pulsa { animation: none; fill: rgba(250,204,21,.65) !important; } .mapa-onda { animation: none; } }
   .mapa-rodape { font-size: 11.5px; color: var(--gray-text); display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 4px 6px 0; }
   .mapa-rodape i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
   .mapa-lista { min-height: 0; overflow-y: auto; border-left: 1px solid var(--border-light); padding: 6px 14px 16px; }
   .mapa-grupo { margin: 12px 0 6px; font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--gray-text); cursor: pointer; }
-  .mapa-item { display: block; width: 100%; text-align: left; font: inherit; color: var(--text-main); background: var(--light-bg); border: 1px solid var(--border-light); border-left: 4px solid #3B82F6; border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; cursor: pointer; }
+  .mapa-item { position: relative; display: block; width: 100%; box-sizing: border-box; text-align: left; font: inherit; color: var(--text-main); background: var(--light-bg); border: 1px solid var(--border-light); border-left: 4px solid #3B82F6; border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; cursor: pointer; }
   .mapa-item.impl { border-left-color: #F59E0B; }
+  .mapa-item:hover { border-color: #5EEAD4; }
+  .mapa-item.sel { border-color: #FDE047; box-shadow: 0 0 0 2px rgba(253,224,71,.45); }
+  .mapa-item .mapa-cad { margin-top: 6px; font: inherit; font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; cursor: pointer; background: transparent; color: var(--text-main); border: 1px solid var(--border-light); }
+  .mapa-item .mapa-cad:hover { background: #0F766E; border-color: #0F766E; color: #fff; }
   .mapa-item b { display: block; font-size: 13.5px; }
   .mapa-item span { display: block; font-size: 12px; color: var(--gray-text); }
   .mapa-aviso { font-size: 12.5px; color: var(--gray-text); padding: 10px 0; }
@@ -12949,7 +12963,8 @@ const MAPA_UFS = { 11: 'RO', 12: 'AC', 13: 'AM', 14: 'RR', 15: 'PA', 16: 'AP', 1
 // estados pequenos e vizinhos no Nordeste: o número sai um pouco do centro para não ficar um sobre o outro (em % do mapa)
 const MAPA_DESVIO = { RN: [1.8, -2.4], PB: [3.2, -0.6], PE: [-2, 0.5], AL: [2.8, 1.4], SE: [1.4, 3.2] };
 const MAPA_K = Math.cos(15 * Math.PI / 180);   // encolhe a longitude para o Brasil não ficar esticado
-let mapaFase = 'todos', mapaUF = null;
+let mapaFase = 'todos', mapaUF = null, mapaSel = null;
+let mapaDicas = {};
 let mapaEmpresas = null, mapaEstados = null, mapaErroDados = '', mapaErroGeo = '', mapaCarregando = false;
 const mapaMunicipios = {}, mapaPontos = {};   // UF -> Map(nome -> código); código -> [x, y] | null
 
@@ -13050,24 +13065,31 @@ const mapaCor = lista => lista.every(x => x.base) ? '#3B82F6' : lista.every(x =>
 function mapaDesenharSvg() {
   const area = document.getElementById('mapa-svg');
   if (!area) return;
+  mapaDicaSai();
   if (!mapaEstados) { area.innerHTML = '<div class="mapa-aviso">' + escapeHtml(mapaErroGeo || 'Carregando o mapa…') + '</div>'; return; }
   const visiveis = mapaClientes().filter(x => x.uf && (mapaFase === 'todos' || (mapaFase === 'base') === x.base));
   const porUF = {};
   visiveis.forEach(x => (porUF[x.uf] = porUF[x.uf] || []).push(x));
+  Object.values(porUF).forEach(l => l.sort((a, b) => a.c.nome.localeCompare(b.c.nome)));
+  const sel = visiveis.find(x => x.c.id === mapaSel) || null;
   const maior = Math.max(1, ...Object.values(porUF).map(l => l.length));
   const alvo = mapaUF && mapaEstados.find(s => s.uf === mapaUF);
   const [x0, y0, x1, y1] = alvo ? alvo.caixa : mapaCaixaDe(mapaEstados.flatMap(s => s.aneis));
   const folga = Math.max(x1 - x0, y1 - y0) * (alvo ? 0.12 : 0.02);
   const vb = [x0 - folga, y0 - folga, (x1 - x0) + 2 * folga, (y1 - y0) + 2 * folga];
   const u = Math.max(vb[2], vb[3]) / 100;   // 1% do que está na tela
+  const onda = (cx, cy) => '<circle class="mapa-onda" cx="' + cx + '" cy="' + cy + '" r="' + 2.4 * u + '" stroke-width="' + 0.55 * u + '"/>';
+  const dica = (titulo, l) => '<b>' + escapeHtml(titulo) + '</b>' + l.map(x => '<span>' + escapeHtml(x.c.nome) + ' <small>' + escapeHtml(x.cidade) + '</small></span>').join('');
+  mapaDicas = {};
 
   let svg = '<svg viewBox="' + vb.map(n => n.toFixed(1)).join(' ') + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mapa dos clientes">';
   for (const s of mapaEstados) {
     const l = porUF[s.uf] || [];
+    if (l.length) mapaDicas['uf' + s.uf] = dica(s.uf + ' · ' + l.length + (l.length === 1 ? ' cliente' : ' clientes'), l);
     const d = s.aneis.map(a => 'M' + a.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z').join('');
-    svg += '<path class="mapa-uf' + (l.length ? ' tem' : '') + '" d="' + d + '"'
-      + (l.length ? ' style="fill:rgba(20,184,166,' + (alvo ? (s.uf === mapaUF ? 0.22 : 0.08) : (0.3 + 0.5 * l.length / maior).toFixed(2)) + ')" tabindex="0" role="button" onclick="mapaAbrirUF(\'' + s.uf + '\')" onkeydown="if(event.key===\'Enter\')mapaAbrirUF(\'' + s.uf + '\')"' : '')
-      + '><title>' + s.uf + (l.length ? ': ' + l.length + (l.length === 1 ? ' cliente' : ' clientes') : '') + '</title></path>';
+    svg += '<path class="mapa-uf' + (l.length ? ' tem' : '') + (sel && sel.uf === s.uf ? ' pulsa' : '') + '" d="' + d + '"'
+      + (l.length ? ' style="fill:rgba(20,184,166,' + (alvo ? (s.uf === mapaUF ? 0.22 : 0.08) : (0.3 + 0.5 * l.length / maior).toFixed(2)) + ')" data-uf="' + s.uf + '" data-dica="uf' + s.uf + '" tabindex="0" role="button" aria-label="' + s.uf + ', ' + l.length + ' clientes" onkeydown="if(event.key===\'Enter\')mapaAbrirUF(\'' + s.uf + '\')"' : '')
+      + '></path>';
   }
   if (!alvo) {
     for (const s of mapaEstados) {
@@ -13075,12 +13097,13 @@ function mapaDesenharSvg() {
       if (!l) continue;
       const [dx, dy] = MAPA_DESVIO[s.uf] || [0, 0];
       const cx = s.centro[0] + dx * u, cy = s.centro[1] + dy * u;
-      svg += '<g class="mapa-bolha"><circle cx="' + cx + '" cy="' + cy + '" r="' + 2.1 * u + '" fill="#0F766E" stroke="#fff" stroke-width="' + 0.28 * u + '"/>'
+      svg += '<g class="mapa-bolha tem" data-uf="' + s.uf + '" data-dica="uf' + s.uf + '">' + (sel && sel.uf === s.uf ? onda(cx, cy) : '')
+        + '<circle cx="' + cx + '" cy="' + cy + '" r="' + 2.1 * u + '" fill="#0F766E" stroke="' + (sel && sel.uf === s.uf ? '#FDE047' : '#fff') + '" stroke-width="' + 0.28 * u + '"/>'
         + '<text x="' + cx + '" y="' + (cy + 0.75 * u) + '" text-anchor="middle" font-size="' + 2.1 * u + '" font-weight="800" fill="#fff">' + l.length + '</text>'
         + '<text x="' + cx + '" y="' + (cy - 2.9 * u) + '" text-anchor="middle" font-size="' + 1.8 * u + '" font-weight="700" fill="var(--text-main)">' + s.uf + '</text></g>';
     }
   } else {
-    // pinos por cidade; cidades muito próximas viram um pino só
+    // pinos por cidade (cidades muito próximas viram um pino só), com o nome de cada cliente ao lado
     const cidades = {};
     (porUF[mapaUF] || []).forEach(x => (cidades[mapaNorm(x.cidade)] = cidades[mapaNorm(x.cidade)] || []).push(x));
     const pinos = [];
@@ -13091,17 +13114,70 @@ function mapaDesenharSvg() {
       const perto = pinos.find(q => Math.hypot(q.p[0] - p[0], q.p[1] - p[1]) < 4.2 * u);
       if (perto) { perto.lista.push(...l); perto.nomes.push(l[0].cidade); } else pinos.push({ p, lista: [...l], nomes: [l[0].cidade] });
     });
-    for (const q of pinos) {
+    // os nomes não podem cobrir os pinos nem outros nomes
+    const ocupado = pinos.map(q => [q.p[0] - 2.4 * u, q.p[0] + 2.4 * u, q.p[1] - 2.4 * u, q.p[1] + 2.4 * u]);
+    let textos = '';
+    pinos.sort((a, b) => a.p[1] - b.p[1]).forEach((q, n) => {
       const [cx, cy] = q.p;
-      const rotulo = q.nomes.length > 2 ? q.nomes[0] + ' e mais ' + (q.nomes.length - 1) : q.nomes.join(' · ');
-      const esquerda = cx > vb[0] + vb[2] * 0.6;   // perto da borda direita, o nome vai para a esquerda
-      svg += '<g class="mapa-pino"><title>' + escapeHtml(q.lista.map(x => x.c.nome + ' (' + x.cidade + ')').join(', ')) + '</title>'
-        + '<circle cx="' + cx + '" cy="' + cy + '" r="' + 2 * u + '" fill="' + mapaCor(q.lista) + '" stroke="#fff" stroke-width="' + 0.3 * u + '"/>'
-        + '<text x="' + cx + '" y="' + (cy + 0.72 * u) + '" text-anchor="middle" font-size="' + 2 * u + '" font-weight="800" fill="#fff">' + q.lista.length + '</text>'
-        + '<text x="' + (cx + (esquerda ? -2.7 : 2.7) * u) + '" y="' + (cy + 0.75 * u) + '" text-anchor="' + (esquerda ? 'end' : 'start') + '" font-size="' + 2.1 * u + '" font-weight="700" fill="var(--text-main)" stroke="var(--white)" stroke-width="' + 0.55 * u + '" paint-order="stroke">' + escapeHtml(rotulo) + '</text></g>';
-    }
+      const lista = q.lista.sort((a, b) => a.c.nome.localeCompare(b.c.nome));
+      const temSel = sel && lista.some(x => x.c.id === sel.c.id);
+      mapaDicas['p' + n] = dica(q.nomes.join(' · '), lista);
+      svg += '<g class="mapa-pino" data-dica="p' + n + '">' + (temSel ? onda(cx, cy) : '')
+        + '<circle cx="' + cx + '" cy="' + cy + '" r="' + 2 * u + '" fill="' + mapaCor(lista) + '" stroke="' + (temSel ? '#FDE047' : '#fff') + '" stroke-width="' + 0.3 * u + '"/>'
+        + '<text x="' + cx + '" y="' + (cy + 0.72 * u) + '" text-anchor="middle" font-size="' + 2 * u + '" font-weight="800" fill="#fff">' + lista.length + '</text></g>';
+
+      const cidade = q.nomes.length > 2 ? q.nomes[0] + ' e mais ' + (q.nomes.length - 1) : q.nomes.join(' · ');
+      const linhas = lista.slice(0, 8);
+      const lh = 2.6 * u, fs = 2.1 * u, alto = (linhas.length + 1 + (lista.length > 8 ? 1 : 0)) * lh;
+      const largo = Math.max(cidade.length * 0.8, ...linhas.map(x => x.c.nome.length)) * 0.58 * fs;
+      const esquerda = cx > vb[0] + vb[2] * 0.55;   // perto da borda direita, os nomes vão para a esquerda
+      const tx = cx + (esquerda ? -2.9 : 2.9) * u;
+      const bx0 = esquerda ? tx - largo : tx, bx1 = esquerda ? tx : tx + largo;
+      // tenta no meio do pino e depois um pouco acima/abaixo, até achar um lugar livre
+      const livre = t => !ocupado.some(o => bx0 < o[1] && bx1 > o[0] && t < o[3] && t + alto > o[2]);
+      let topo = cy - alto / 2;
+      for (let k = 1; k <= 48 && !livre(topo); k++) topo = cy - alto / 2 + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * lh / 4;
+      ocupado.push([bx0, bx1, topo, topo + alto]);
+      const attr = ' x="' + tx + '" text-anchor="' + (esquerda ? 'end' : 'start') + '" stroke="var(--white)" stroke-width="' + 0.6 * u + '" paint-order="stroke"';
+      textos += '<text' + attr + ' y="' + (topo + 0.75 * lh) + '" font-size="' + 1.65 * u + '" font-weight="600" fill="var(--gray-text)">' + escapeHtml(cidade) + '</text>';
+      linhas.forEach((x, i) => {
+        const marcado = sel && sel.c.id === x.c.id;
+        textos += '<text class="mapa-nome" data-cli="' + x.c.id + '"' + attr + ' y="' + (topo + (i + 1.75) * lh) + '" font-size="' + (marcado ? 2.4 * u : fs) + '" font-weight="' + (marcado ? 800 : 700) + '" fill="' + (marcado ? '#FDE047' : 'var(--text-main)') + '">' + escapeHtml(x.c.nome) + '</text>';
+      });
+      if (lista.length > 8) textos += '<text' + attr + ' y="' + (topo + (linhas.length + 1.75) * lh) + '" font-size="' + fs + '" fill="var(--gray-text)">e mais ' + (lista.length - 8) + '</text>';
+    });
+    svg += textos;
   }
   area.innerHTML = svg + '</svg>';
+}
+
+// dica ao passar o mouse e cliques no desenho
+function mapaDicaSai() { const d = document.getElementById('mapa-dica'); if (d) d.style.display = 'none'; }
+function mapaMouse(e) {
+  const alvo = e.target.closest && e.target.closest('[data-dica]');
+  const d = document.getElementById('mapa-dica');
+  if (!d) return;
+  if (!alvo || !mapaDicas[alvo.dataset.dica]) { d.style.display = 'none'; return; }
+  d.innerHTML = mapaDicas[alvo.dataset.dica];
+  d.style.display = 'block';
+  d.style.left = Math.min(e.clientX + 14, window.innerWidth - d.offsetWidth - 8) + 'px';
+  d.style.top = Math.max(8, Math.min(e.clientY + 16, window.innerHeight - d.offsetHeight - 8)) + 'px';
+}
+function mapaClique(e) {
+  const nome = e.target.closest && e.target.closest('[data-cli]');
+  if (nome) { mapaSelecionar(nome.getAttribute('data-cli'), true); return; }
+  const est = e.target.closest && e.target.closest('[data-uf]');
+  if (est && est.getAttribute('data-uf') !== mapaUF) mapaAbrirUF(est.getAttribute('data-uf'));
+}
+// destaca o cliente: o estado dele pulsa (clicar de novo tira o destaque)
+function mapaSelecionar(id, rolar) {
+  mapaSel = mapaSel === id ? null : id;
+  document.querySelectorAll('#mapa-overlay .mapa-item').forEach(el => {
+    const marcado = el.dataset.id === mapaSel;
+    el.classList.toggle('sel', marcado);
+    if (marcado && rolar) el.scrollIntoView({ block: 'nearest' });
+  });
+  mapaDesenharSvg();
 }
 
 function mapaListaHtml() {
@@ -13113,10 +13189,11 @@ function mapaListaHtml() {
   let h = Object.entries(porUF).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([uf, l]) =>
     '<div class="mapa-grupo" onclick="mapaAbrirUF(\'' + uf + '\')">' + uf + ' · ' + l.length + (l.length === 1 ? ' cliente' : ' clientes') + '</div>'
     + l.sort((a, b) => a.cidade.localeCompare(b.cidade) || a.c.nome.localeCompare(b.c.nome)).map(x =>
-      '<button type="button" class="mapa-item' + (x.base ? '' : ' impl') + '" onclick="mapaAbrirCliente(\'' + x.c.id + '\')" title="Abrir o cadastro do cliente">'
+      '<div class="mapa-item' + (x.base ? '' : ' impl') + (mapaSel === x.c.id ? ' sel' : '') + '" data-id="' + x.c.id + '" role="button" tabindex="0" onclick="mapaSelecionar(\'' + x.c.id + '\')" onkeydown="if(event.key===\'Enter\')mapaSelecionar(\'' + x.c.id + '\')" title="Destacar no mapa">'
       + '<b>' + escapeHtml(x.c.nome) + '</b><span>' + escapeHtml(x.cidade || 'município não informado') + ' · ' + (x.base ? 'Base' : 'Implantação') + '</span>'
       + (x.e.endereco || x.e.cep ? '<span>' + escapeHtml([x.e.endereco, x.e.cep ? 'CEP ' + x.e.cep : ''].filter(Boolean).join(' · ')) + '</span>' : '')
-      + '</button>').join('')).join('');
+      + '<button type="button" class="mapa-cad" onclick="event.stopPropagation();mapaAbrirCliente(\'' + x.c.id + '\')">Abrir cadastro ›</button>'
+      + '</div>').join('')).join('');
   const sem = todos.filter(x => !x.uf);
   if (!mapaUF && sem.length) h += '<div class="mapa-aviso">Sem endereço encontrado no Intelipulse: ' + escapeHtml(sem.map(x => x.c.nome).join(', ')) + '. Confira o código ou escolha a empresa no cadastro.</div>';
   return h || '<div class="mapa-aviso">Nenhum cliente neste filtro.</div>';
@@ -13133,14 +13210,14 @@ function mapaDesenhar() {
   o.querySelector('.mapa-lista').innerHTML = mapaListaHtml();
   mapaDesenharSvg();
 }
-function mapaSetFase(f) { mapaFase = f; mapaDesenhar(); }
+function mapaSetFase(f) { mapaFase = f; mapaSel = null; mapaDesenhar(); }
 function mapaAbrirUF(uf) {
   mapaUF = uf;
   mapaDesenhar();
   if (uf && mapaEmpresas) mapaLocalizarCidades(uf, [...new Set(mapaClientes().filter(x => x.uf === uf).map(x => x.cidade).filter(Boolean))]);
 }
 function mapaAbrirCliente(id) { mapaFechar(); openModal(id); }
-function mapaFechar() { const o = document.getElementById('mapa-overlay'); if (o) o.classList.remove('open'); }
+function mapaFechar() { mapaDicaSai(); const o = document.getElementById('mapa-overlay'); if (o) o.classList.remove('open'); }
 function abrirMapaClientes() {
   let o = document.getElementById('mapa-overlay');
   if (!o) {
@@ -13148,13 +13225,17 @@ function abrirMapaClientes() {
     o.id = 'mapa-overlay';
     o.innerHTML = '<div class="mapa-caixa" role="dialog" aria-label="Onde estão nossos clientes"><div class="mapa-topo"><h2>🗺️ Onde estão nossos clientes</h2><span class="mapa-filtros" style="display:flex;gap:6px;flex-wrap:wrap"></span><button type="button" class="mapa-chip" onclick="mapaFechar()">Fechar</button></div>'
       + '<div class="mapa-corpo"><div class="mapa-area"><div id="mapa-svg" style="flex:1;min-height:0;display:flex;flex-direction:column"></div>'
-      + '<div class="mapa-rodape"><span><i style="background:#F59E0B"></i>Implantação</span><span><i style="background:#3B82F6"></i>Base</span><span><i style="background:#8B5CF6"></i>Os dois</span><span>Clique num estado para ver as cidades (posição aproximada: centro do município).</span></div></div>'
-      + '<div class="mapa-lista"></div></div></div>';
+      + '<div class="mapa-rodape"><span><i style="background:#F59E0B"></i>Implantação</span><span><i style="background:#3B82F6"></i>Base</span><span><i style="background:#8B5CF6"></i>Os dois</span><span>Passe o mouse para ver os clientes. Clique no estado para aproximar, ou no cliente ao lado para destacar. Posição aproximada: centro do município.</span></div></div>'
+      + '<div class="mapa-lista"></div></div></div><div class="mapa-dica" id="mapa-dica"></div>';
+    const desenho = o.querySelector('#mapa-svg');
+    desenho.addEventListener('mousemove', mapaMouse);
+    desenho.addEventListener('mouseleave', mapaDicaSai);
+    desenho.addEventListener('click', mapaClique);
     o.addEventListener('click', e => { if (e.target === o) mapaFechar(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && o.classList.contains('open')) { if (mapaUF) mapaAbrirUF(null); else mapaFechar(); } });
     document.body.appendChild(o);
   }
-  mapaUF = null;
+  mapaUF = null; mapaSel = null;
   o.classList.add('open');
   mapaCarregar();
 }
