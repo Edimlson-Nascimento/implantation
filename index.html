@@ -1497,7 +1497,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.19</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.20</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -12911,5 +12911,262 @@ async function pcpCopiar() {
   .ativ-nav .btn.btn-atalho.atual { outline: 2px solid var(--text-main); outline-offset: 2px; }
   .ativ-nav { align-items: center; }
 </style>
+<style id="mapa-css">
+  .pn-faixa .mapa-atalho { margin-left: auto; align-self: center; display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 12px; cursor: pointer; font: inherit; font-weight: 700; font-size: 14px; color: #fff; background: linear-gradient(135deg, #14B8A6, #0F766E); border: 1px solid rgba(255,255,255,.28); box-shadow: 0 4px 14px rgba(0,0,0,.28); }
+  .pn-faixa .mapa-atalho:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  #mapa-overlay { position: fixed; inset: 0; z-index: 900; background: rgba(3,10,20,.72); display: none; align-items: center; justify-content: center; padding: 16px; }
+  #mapa-overlay.open { display: flex; }
+  .mapa-caixa { width: min(1200px, 100%); height: min(820px, 100%); display: flex; flex-direction: column; background: var(--white); color: var(--text-main); border: 1px solid var(--border-light); border-radius: 18px; overflow: hidden; }
+  .mapa-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--border-light); }
+  .mapa-topo h2 { margin: 0 auto 0 0; font-size: 18px; }
+  .mapa-chip { font: inherit; font-size: 12.5px; font-weight: 700; padding: 7px 12px; border-radius: 999px; cursor: pointer; background: transparent; color: var(--text-main); border: 1px solid var(--border-light); }
+  .mapa-chip.ativo { background: #0F766E; border-color: #0F766E; color: #fff; }
+  .mapa-corpo { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+  .mapa-area { position: relative; min-height: 0; padding: 10px; display: flex; flex-direction: column; }
+  .mapa-area svg { flex: 1; min-height: 0; width: 100%; height: 100%; }
+  .mapa-uf { fill: rgba(148,163,184,.14); stroke: rgba(148,163,184,.65); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .mapa-uf.tem { cursor: pointer; }
+  .mapa-uf.tem:hover, .mapa-uf.tem:focus { fill-opacity: .95; stroke: #fff; outline: none; }
+  .mapa-bolha { pointer-events: none; }
+  .mapa-pino { cursor: pointer; }
+  .mapa-rodape { font-size: 11.5px; color: var(--gray-text); display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 4px 6px 0; }
+  .mapa-rodape i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+  .mapa-lista { min-height: 0; overflow-y: auto; border-left: 1px solid var(--border-light); padding: 6px 14px 16px; }
+  .mapa-grupo { margin: 12px 0 6px; font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--gray-text); cursor: pointer; }
+  .mapa-item { display: block; width: 100%; text-align: left; font: inherit; color: var(--text-main); background: var(--light-bg); border: 1px solid var(--border-light); border-left: 4px solid #3B82F6; border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; cursor: pointer; }
+  .mapa-item.impl { border-left-color: #F59E0B; }
+  .mapa-item b { display: block; font-size: 13.5px; }
+  .mapa-item span { display: block; font-size: 12px; color: var(--gray-text); }
+  .mapa-aviso { font-size: 12.5px; color: var(--gray-text); padding: 10px 0; }
+  @media (max-width: 860px) { .mapa-corpo { grid-template-columns: 1fr; grid-template-rows: 55% 45%; } .mapa-lista { border-left: 0; border-top: 1px solid var(--border-light); } }
+</style>
+<script>
+/* ── Mapa dos clientes (2026-12-08) ──
+   Onde estão os clientes do painel. Endereço: banco do Intelipulse (sis01_empresas), pela tickets-erp (?modo=mapa, versão 20).
+   Desenho do mapa e posição das cidades: API pública do IBGE. Para o IBGE vão só a sigla do estado e o código do município. */
+const MAPA_IBGE = 'https://servicodados.ibge.gov.br/api';
+const MAPA_UFS = { 11: 'RO', 12: 'AC', 13: 'AM', 14: 'RR', 15: 'PA', 16: 'AP', 17: 'TO', 21: 'MA', 22: 'PI', 23: 'CE', 24: 'RN', 25: 'PB', 26: 'PE', 27: 'AL', 28: 'SE', 29: 'BA', 31: 'MG', 32: 'ES', 33: 'RJ', 35: 'SP', 41: 'PR', 42: 'SC', 43: 'RS', 50: 'MS', 51: 'MT', 52: 'GO', 53: 'DF' };
+// estados pequenos e vizinhos no Nordeste: o número sai um pouco do centro para não ficar um sobre o outro (em % do mapa)
+const MAPA_DESVIO = { RN: [1.8, -2.4], PB: [3.2, -0.6], PE: [-2, 0.5], AL: [2.8, 1.4], SE: [1.4, 3.2] };
+const MAPA_K = Math.cos(15 * Math.PI / 180);   // encolhe a longitude para o Brasil não ficar esticado
+let mapaFase = 'todos', mapaUF = null;
+let mapaEmpresas = null, mapaEstados = null, mapaErroDados = '', mapaErroGeo = '', mapaCarregando = false;
+const mapaMunicipios = {}, mapaPontos = {};   // UF -> Map(nome -> código); código -> [x, y] | null
+
+function mapaNorm(s) {
+  return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase()
+    .replace(/\s*[\/-]\s*[A-Z]{2}\s*$/, '').replace(/[^A-Z0-9]+/g, ' ').trim();
+}
+const mapaProj = ([lon, lat]) => [lon * MAPA_K * 10, -lat * 10];
+
+function mapaAneis(geom) {
+  const polys = geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates;
+  return polys.map(p => p[0].map(mapaProj));
+}
+// centro do maior pedaço (o polígono principal)
+function mapaCentro(aneis) {
+  let melhor = null;
+  for (const a of aneis) {
+    let area = 0, cx = 0, cy = 0;
+    for (let i = 0, j = a.length - 1; i < a.length; j = i++) {
+      const f = a[j][0] * a[i][1] - a[i][0] * a[j][1];
+      area += f; cx += (a[j][0] + a[i][0]) * f; cy += (a[j][1] + a[i][1]) * f;
+    }
+    if (area && (!melhor || Math.abs(area) > melhor.area)) melhor = { area: Math.abs(area), p: [cx / (3 * area), cy / (3 * area)] };
+  }
+  return melhor ? melhor.p : aneis[0][0];
+}
+function mapaCaixaDe(aneis) {
+  const pts = aneis.flat(), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+
+async function mapaLerEmpresas() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) throw new Error('Sessão expirada. Entre de novo.');
+  const res = await fetch(TICKETS_ERP_FN_URL + '?modo=mapa', { headers: { Authorization: 'Bearer ' + session.access_token } });
+  const json = await res.json();
+  if (!res.ok || json.error) throw new Error(json.error || ('Erro ' + res.status));
+  if (!Array.isArray(json.mapa_empresas)) throw new Error('A função tickets-erp publicada é antiga (não traz os endereços). Publique a versão atual.');
+  return json.mapa_empresas;
+}
+async function mapaLerEstados() {
+  const res = await fetch(MAPA_IBGE + '/v3/malhas/paises/BR?intrarregiao=UF&qualidade=minima&formato=application/vnd.geo+json');
+  if (!res.ok) throw new Error('IBGE respondeu ' + res.status);
+  const geo = await res.json();
+  return geo.features.map(f => { const aneis = mapaAneis(f.geometry); return { uf: MAPA_UFS[f.properties.codarea], aneis, centro: mapaCentro(aneis), caixa: mapaCaixaDe(aneis) }; });
+}
+async function mapaCarregar() {
+  if (mapaCarregando) return;
+  mapaCarregando = true; mapaErroDados = ''; mapaErroGeo = '';
+  mapaDesenhar();
+  await Promise.all([
+    mapaEmpresas ? null : mapaLerEmpresas().then(r => { mapaEmpresas = r; mapaDesenhar(); }).catch(e => { mapaErroDados = e.message; }),
+    mapaEstados ? null : mapaLerEstados().then(r => { mapaEstados = r; mapaDesenhar(); }).catch(e => { mapaErroGeo = 'Não consegui carregar o desenho do mapa no IBGE (' + e.message + '). A lista continua valendo.'; })
+  ]);
+  mapaCarregando = false;
+  mapaDesenhar();
+}
+
+// mesma ordem de Pendências: ID informado no cadastro, código do cliente, nome
+function mapaEmpresaDo(c) {
+  if (c.erpEmpresaId != null) return mapaEmpresas.find(e => Number(e.empresa_id) === Number(c.erpEmpresaId)) || null;
+  const cod = String(c.codigo || '').trim();
+  if (/^\d+$/.test(cod)) { const e = mapaEmpresas.find(x => Number(x.empresa_id) === Number(cod)); if (e) return e; }
+  const nome = normalizaNomeEmpresa(c.nome);
+  const iguais = nome.length < 3 ? [] : mapaEmpresas.filter(e => normalizaNomeEmpresa(e.empresa) === nome);
+  return iguais.length === 1 ? iguais[0] : null;
+}
+// clientes do painel (sem a própria Intelipulse), com o endereço achado
+function mapaClientes() {
+  const lista = state.clients.filter(c => String(c.codigo || '').trim() !== '1')
+    .map(c => ({ c, base: c.fase === 'base', e: mapaEmpresas ? mapaEmpresaDo(c) : null }));
+  lista.forEach(x => { x.uf = x.e ? String(x.e.uf || '').trim().toUpperCase() : ''; x.cidade = x.e ? String(x.e.municipio || '').replace(/\s*\/\s*[A-Za-z]{2}\s*$/, '').trim() : ''; });
+  return lista;
+}
+
+async function mapaLocalizarCidades(uf, nomes) {
+  try {
+    if (!mapaMunicipios[uf]) {
+      const res = await fetch(MAPA_IBGE + '/v1/localidades/estados/' + uf + '/municipios');
+      if (!res.ok) return;
+      mapaMunicipios[uf] = new Map((await res.json()).map(m => [mapaNorm(m.nome), m.id]));
+    }
+    await Promise.all(nomes.map(async n => {
+      const cod = mapaMunicipios[uf].get(mapaNorm(n));
+      if (!cod || cod in mapaPontos) return;
+      mapaPontos[cod] = null;
+      const res = await fetch(MAPA_IBGE + '/v3/malhas/municipios/' + cod + '?qualidade=minima&formato=application/vnd.geo+json');
+      if (!res.ok) { delete mapaPontos[cod]; return; }
+      mapaPontos[cod] = mapaCentro(mapaAneis((await res.json()).features[0].geometry));
+      if (mapaUF === uf) mapaDesenharSvg();
+    }));
+  } catch (e) { /* sem a posição das cidades, a lista ao lado continua mostrando o município */ }
+  if (mapaUF === uf) mapaDesenharSvg();
+}
+
+const mapaCor = lista => lista.every(x => x.base) ? '#3B82F6' : lista.every(x => !x.base) ? '#F59E0B' : '#8B5CF6';
+
+function mapaDesenharSvg() {
+  const area = document.getElementById('mapa-svg');
+  if (!area) return;
+  if (!mapaEstados) { area.innerHTML = '<div class="mapa-aviso">' + escapeHtml(mapaErroGeo || 'Carregando o mapa…') + '</div>'; return; }
+  const visiveis = mapaClientes().filter(x => x.uf && (mapaFase === 'todos' || (mapaFase === 'base') === x.base));
+  const porUF = {};
+  visiveis.forEach(x => (porUF[x.uf] = porUF[x.uf] || []).push(x));
+  const maior = Math.max(1, ...Object.values(porUF).map(l => l.length));
+  const alvo = mapaUF && mapaEstados.find(s => s.uf === mapaUF);
+  const [x0, y0, x1, y1] = alvo ? alvo.caixa : mapaCaixaDe(mapaEstados.flatMap(s => s.aneis));
+  const folga = Math.max(x1 - x0, y1 - y0) * (alvo ? 0.12 : 0.02);
+  const vb = [x0 - folga, y0 - folga, (x1 - x0) + 2 * folga, (y1 - y0) + 2 * folga];
+  const u = Math.max(vb[2], vb[3]) / 100;   // 1% do que está na tela
+
+  let svg = '<svg viewBox="' + vb.map(n => n.toFixed(1)).join(' ') + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mapa dos clientes">';
+  for (const s of mapaEstados) {
+    const l = porUF[s.uf] || [];
+    const d = s.aneis.map(a => 'M' + a.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z').join('');
+    svg += '<path class="mapa-uf' + (l.length ? ' tem' : '') + '" d="' + d + '"'
+      + (l.length ? ' style="fill:rgba(20,184,166,' + (alvo ? (s.uf === mapaUF ? 0.22 : 0.08) : (0.3 + 0.5 * l.length / maior).toFixed(2)) + ')" tabindex="0" role="button" onclick="mapaAbrirUF(\'' + s.uf + '\')" onkeydown="if(event.key===\'Enter\')mapaAbrirUF(\'' + s.uf + '\')"' : '')
+      + '><title>' + s.uf + (l.length ? ': ' + l.length + (l.length === 1 ? ' cliente' : ' clientes') : '') + '</title></path>';
+  }
+  if (!alvo) {
+    for (const s of mapaEstados) {
+      const l = porUF[s.uf];
+      if (!l) continue;
+      const [dx, dy] = MAPA_DESVIO[s.uf] || [0, 0];
+      const cx = s.centro[0] + dx * u, cy = s.centro[1] + dy * u;
+      svg += '<g class="mapa-bolha"><circle cx="' + cx + '" cy="' + cy + '" r="' + 2.1 * u + '" fill="#0F766E" stroke="#fff" stroke-width="' + 0.28 * u + '"/>'
+        + '<text x="' + cx + '" y="' + (cy + 0.75 * u) + '" text-anchor="middle" font-size="' + 2.1 * u + '" font-weight="800" fill="#fff">' + l.length + '</text>'
+        + '<text x="' + cx + '" y="' + (cy - 2.9 * u) + '" text-anchor="middle" font-size="' + 1.8 * u + '" font-weight="700" fill="var(--text-main)">' + s.uf + '</text></g>';
+    }
+  } else {
+    // pinos por cidade; cidades muito próximas viram um pino só
+    const cidades = {};
+    (porUF[mapaUF] || []).forEach(x => (cidades[mapaNorm(x.cidade)] = cidades[mapaNorm(x.cidade)] || []).push(x));
+    const pinos = [];
+    Object.entries(cidades).sort((a, b) => b[1].length - a[1].length).forEach(([nome, l]) => {
+      const cod = mapaMunicipios[mapaUF] && mapaMunicipios[mapaUF].get(nome);
+      const p = cod && mapaPontos[cod];
+      if (!p) return;
+      const perto = pinos.find(q => Math.hypot(q.p[0] - p[0], q.p[1] - p[1]) < 4.2 * u);
+      if (perto) { perto.lista.push(...l); perto.nomes.push(l[0].cidade); } else pinos.push({ p, lista: [...l], nomes: [l[0].cidade] });
+    });
+    for (const q of pinos) {
+      const [cx, cy] = q.p;
+      const rotulo = q.nomes.length > 2 ? q.nomes[0] + ' e mais ' + (q.nomes.length - 1) : q.nomes.join(' · ');
+      const esquerda = cx > vb[0] + vb[2] * 0.6;   // perto da borda direita, o nome vai para a esquerda
+      svg += '<g class="mapa-pino"><title>' + escapeHtml(q.lista.map(x => x.c.nome + ' (' + x.cidade + ')').join(', ')) + '</title>'
+        + '<circle cx="' + cx + '" cy="' + cy + '" r="' + 2 * u + '" fill="' + mapaCor(q.lista) + '" stroke="#fff" stroke-width="' + 0.3 * u + '"/>'
+        + '<text x="' + cx + '" y="' + (cy + 0.72 * u) + '" text-anchor="middle" font-size="' + 2 * u + '" font-weight="800" fill="#fff">' + q.lista.length + '</text>'
+        + '<text x="' + (cx + (esquerda ? -2.7 : 2.7) * u) + '" y="' + (cy + 0.75 * u) + '" text-anchor="' + (esquerda ? 'end' : 'start') + '" font-size="' + 2.1 * u + '" font-weight="700" fill="var(--text-main)" stroke="var(--white)" stroke-width="' + 0.55 * u + '" paint-order="stroke">' + escapeHtml(rotulo) + '</text></g>';
+    }
+  }
+  area.innerHTML = svg + '</svg>';
+}
+
+function mapaListaHtml() {
+  if (mapaErroDados) return '<div class="mapa-aviso">' + escapeHtml(mapaErroDados) + '</div><button type="button" class="mapa-chip" onclick="mapaCarregar()">Tentar de novo</button>';
+  if (!mapaEmpresas) return '<div class="mapa-aviso">Lendo os endereços no Intelipulse…</div>';
+  const todos = mapaClientes().filter(x => mapaFase === 'todos' || (mapaFase === 'base') === x.base);
+  const porUF = {};
+  todos.filter(x => x.uf && (!mapaUF || x.uf === mapaUF)).forEach(x => (porUF[x.uf] = porUF[x.uf] || []).push(x));
+  let h = Object.entries(porUF).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([uf, l]) =>
+    '<div class="mapa-grupo" onclick="mapaAbrirUF(\'' + uf + '\')">' + uf + ' · ' + l.length + (l.length === 1 ? ' cliente' : ' clientes') + '</div>'
+    + l.sort((a, b) => a.cidade.localeCompare(b.cidade) || a.c.nome.localeCompare(b.c.nome)).map(x =>
+      '<button type="button" class="mapa-item' + (x.base ? '' : ' impl') + '" onclick="mapaAbrirCliente(\'' + x.c.id + '\')" title="Abrir o cadastro do cliente">'
+      + '<b>' + escapeHtml(x.c.nome) + '</b><span>' + escapeHtml(x.cidade || 'município não informado') + ' · ' + (x.base ? 'Base' : 'Implantação') + '</span>'
+      + (x.e.endereco || x.e.cep ? '<span>' + escapeHtml([x.e.endereco, x.e.cep ? 'CEP ' + x.e.cep : ''].filter(Boolean).join(' · ')) + '</span>' : '')
+      + '</button>').join('')).join('');
+  const sem = todos.filter(x => !x.uf);
+  if (!mapaUF && sem.length) h += '<div class="mapa-aviso">Sem endereço encontrado no Intelipulse: ' + escapeHtml(sem.map(x => x.c.nome).join(', ')) + '. Confira o código ou escolha a empresa no cadastro.</div>';
+  return h || '<div class="mapa-aviso">Nenhum cliente neste filtro.</div>';
+}
+
+function mapaDesenhar() {
+  const o = document.getElementById('mapa-overlay');
+  if (!o || !o.classList.contains('open')) return;
+  const lista = mapaClientes();
+  const n = { todos: lista.length, implantacao: lista.filter(x => !x.base).length, base: lista.filter(x => x.base).length };
+  o.querySelector('.mapa-filtros').innerHTML = (mapaUF ? '<button type="button" class="mapa-chip" onclick="mapaAbrirUF(null)">← Brasil</button>' : '')
+    + [['todos', 'Todos'], ['implantacao', 'Implantação'], ['base', 'Base']].map(([id, t]) =>
+      '<button type="button" class="mapa-chip' + (mapaFase === id ? ' ativo' : '') + '" onclick="mapaSetFase(\'' + id + '\')">' + t + ' ' + n[id] + '</button>').join('');
+  o.querySelector('.mapa-lista').innerHTML = mapaListaHtml();
+  mapaDesenharSvg();
+}
+function mapaSetFase(f) { mapaFase = f; mapaDesenhar(); }
+function mapaAbrirUF(uf) {
+  mapaUF = uf;
+  mapaDesenhar();
+  if (uf && mapaEmpresas) mapaLocalizarCidades(uf, [...new Set(mapaClientes().filter(x => x.uf === uf).map(x => x.cidade).filter(Boolean))]);
+}
+function mapaAbrirCliente(id) { mapaFechar(); openModal(id); }
+function mapaFechar() { const o = document.getElementById('mapa-overlay'); if (o) o.classList.remove('open'); }
+function abrirMapaClientes() {
+  let o = document.getElementById('mapa-overlay');
+  if (!o) {
+    o = document.createElement('div');
+    o.id = 'mapa-overlay';
+    o.innerHTML = '<div class="mapa-caixa" role="dialog" aria-label="Onde estão nossos clientes"><div class="mapa-topo"><h2>🗺️ Onde estão nossos clientes</h2><span class="mapa-filtros" style="display:flex;gap:6px;flex-wrap:wrap"></span><button type="button" class="mapa-chip" onclick="mapaFechar()">Fechar</button></div>'
+      + '<div class="mapa-corpo"><div class="mapa-area"><div id="mapa-svg" style="flex:1;min-height:0;display:flex;flex-direction:column"></div>'
+      + '<div class="mapa-rodape"><span><i style="background:#F59E0B"></i>Implantação</span><span><i style="background:#3B82F6"></i>Base</span><span><i style="background:#8B5CF6"></i>Os dois</span><span>Clique num estado para ver as cidades (posição aproximada: centro do município).</span></div></div>'
+      + '<div class="mapa-lista"></div></div></div>';
+    o.addEventListener('click', e => { if (e.target === o) mapaFechar(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && o.classList.contains('open')) { if (mapaUF) mapaAbrirUF(null); else mapaFechar(); } });
+    document.body.appendChild(o);
+  }
+  mapaUF = null;
+  o.classList.add('open');
+  mapaCarregar();
+}
+// botão no lado direito da faixa de resumo da aba Clientes
+(function () {
+  const antes = cliResumoTopo;
+  cliResumoTopo = function (list) {
+    antes(list);
+    const barra = document.querySelector('#cli-resumo .bk-eq-bar');
+    if (barra) barra.insertAdjacentHTML('beforebegin', '<button type="button" class="mapa-atalho" onclick="abrirMapaClientes()">🗺️ Mapa dos clientes</button>');
+  };
+})();
+</script>
 </body>
 </html>
