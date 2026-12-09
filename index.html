@@ -1497,7 +1497,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.09.1</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.09.2</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -12444,7 +12444,7 @@ let usoVisao = false, usoSel = null, usoAtivos = 0, usoFila = [], usoLidoEm = nu
 const USO_PARALELO = 3;   // clientes lidos ao mesmo tempo
 const usoCache = new Map();
 const USO_COLS = [
-  ['conversa', 'Conversa', 'Tela de conversa: usuários ativos que enviaram mensagem em 30 dias (mensagem automática não conta)'],
+  ['conversa', 'Conversa', 'Tela de conversa: usuários ativos que enviaram mensagem em 30 dias (mensagem automática não conta; vendedor externo fica fora da conta)'],
   ['agenda', 'Agenda', 'Agenda recorrente: agendas geradas e fechadas em 30 dias; só conta como uso o fechamento feito por pessoas'],
   ['campanhas', 'Campanha', 'Campanhas com mensagem enviada (90 dias); campanha cancelada é ignorada; criada ou com erro não é envio'],
   ['workflow', 'Workflow', 'Workflow (tickets feitos por pessoas): criados e fechados em 30 dias, sem as agendas geradas pelo plano recorrente, as oportunidades e os cancelados; só conta como uso o fechamento feito por pessoas'],
@@ -12473,7 +12473,7 @@ function usoClassifica(c, d) {
   if (ativos === null) r.conversa = Q('não consegui ler os usuários' + (d.erros && d.erros.ativos ? ': ' + d.erros.ativos : ''));
   else if (!ativos.length) r.conversa = ['X', 'sem usuários ativos'];
   else if (!d.conversaOk) r.conversa = Q('lendo as mensagens…');
-  else { const n = ativos.filter(u => d.usuarios.has(u)).length, pct = Math.round(n / ativos.length * 100); r.conversa = [pct >= 70 ? 'U' : pct >= 30 ? 'P' : 'N', n + ' de ' + ativos.length + ' usuários ativos (' + pct + '%)' + (d.parcial ? ' · leitura parcial' : '')]; }
+  else { const n = ativos.filter(u => d.usuarios.has(u)).length, pct = Math.round(n / ativos.length * 100); const ext = usoN(d, 'externos', 'n'); r.conversa = [pct >= 70 ? 'U' : pct >= 30 ? 'P' : 'N', n + ' de ' + ativos.length + ' usuários ativos (' + pct + '%)' + (ext ? ' · sem ' + ext + ' vendedores externos' : '') + (d.parcial ? ' · leitura parcial' : '')]; }
   // agenda recorrente: usa = pessoas fecharam agendas em 5 ou mais dias (o sistema também fecha sozinho, e isso não conta)
   const pl = usoN(d, 'agenda', 'planos'), t30 = usoN(d, 'agenda', 'tickets30');
   const af = usoN(d, 'agenda', 'fechados_pessoa'), aq = usoN(d, 'agenda', 'pessoas'), ad = usoN(d, 'agenda', 'dias');
@@ -12675,7 +12675,7 @@ function usoRender() {
   wrap.innerHTML = faixa + '<div class="uso-scroll"><table class="uso-tab">' + th + corpo + '</table></div>'
     + '<div class="uso-leg"><span><i class="uso-dot" style="background:' + USO_COR.U + '"></i>Usa</span><span><i class="uso-dot" style="background:' + USO_COR.P + '"></i>Usa em parte</span><span><i class="uso-dot" style="background:' + USO_COR.N + '"></i>Não usa</span><span><i class="uso-dot" style="background:' + USO_COR.Q + '"></i>A medir</span><span><i class="uso-dot X"></i>Não se aplica</span>'
     + '<span style="margin-left:auto">' + escapeHtml(status) + ' <a href="#" onclick="usoAtualizar();return false" style="margin-left:8px">🔄 Atualizar leitura</a></span></div>'
-    + '<div class="uso-nota" style="margin-top:6px">Janela: 30 dias (90 em campanha e mural); contatos, grupos e oportunidades desde o início da implantação quando precisa. Conversa = usuários ativos que enviaram mensagem na tela de conversa.</div>' + det;
+    + '<div class="uso-nota" style="margin-top:6px">Janela: 30 dias (90 em campanha e mural); contatos, grupos e oportunidades desde o início da implantação quando precisa. Conversa = usuários ativos que enviaram mensagem na tela de conversa, sem os vendedores externos (palavra "extern" no perfil, cargo ou setor).</div>' + det;
 }
 function usoTexto(c) {
   const e = usoCache.get(c.id), r = e && e.base ? usoClassifica(c, e) : null;
