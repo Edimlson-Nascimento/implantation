@@ -1497,7 +1497,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.08.21</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.09.1</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -12446,8 +12446,8 @@ const usoCache = new Map();
 const USO_COLS = [
   ['conversa', 'Conversa', 'Tela de conversa: usuários ativos que enviaram mensagem em 30 dias (mensagem automática não conta)'],
   ['agenda', 'Agenda', 'Agenda recorrente: agendas geradas e fechadas em 30 dias; só conta como uso o fechamento feito por pessoas'],
-  ['campanhas', 'Campanha', 'Campanhas com mensagem enviada (90 dias); criada, cancelada ou com erro não é envio'],
-  ['workflow', 'Workflow', 'Workflow (tickets): criados e fechados em 30 dias; só conta como uso o fechamento feito por pessoas'],
+  ['campanhas', 'Campanha', 'Campanhas com mensagem enviada (90 dias); campanha cancelada é ignorada; criada ou com erro não é envio'],
+  ['workflow', 'Workflow', 'Workflow (tickets feitos por pessoas): criados e fechados em 30 dias, sem as agendas geradas pelo plano recorrente, as oportunidades e os cancelados; só conta como uso o fechamento feito por pessoas'],
   ['oportunidade', 'Oportun.', 'Oportunidades criadas e fechadas em 30 dias; só conta como uso o fechamento feito por pessoas'],
   ['mural', 'Mural', 'Posts no mural em 90 dias'],
   ['contatos', 'Contatos', 'Clientes com contato associado'],
@@ -12680,10 +12680,12 @@ function usoRender() {
 function usoTexto(c) {
   const e = usoCache.get(c.id), r = e && e.base ? usoClassifica(c, e) : null;
   if (!r) return '';
+  const eErp = typeof empresaErpDoCliente === 'function' ? empresaErpDoCliente(c) : null, nomeErp = eErp && eErp.empresa ? String(eErp.empresa).replace(/\s+(ltda|me|epp|eireli|s\/?a)\.?$/i, '').trim() : '';
+  const nomeEmp = nomeErp && nomeErp !== nomeErp.toUpperCase() && nomeErp.toLowerCase() !== c.nome.toLowerCase() && nomeErp.toLowerCase().includes(c.nome.toLowerCase()) ? nomeErp : c.nome;   // nome completo do ERP (ex.: Lagostão Pescados) quando só acrescenta ao nome do painel
   const gestor = (c.responsavel || '').trim(), ini = c.inicio ? formatDate(String(c.inicio).slice(0, 10)) : '';
   const usa = USO_COLS.filter(x => r[x[0]][0] === 'U' || r[x[0]][0] === 'P').map(x => '• ' + USO_NOMES[x[0]] + ': ' + r[x[0]][1] + (r[x[0]][0] === 'P' ? ' (em parte)' : ''));
   const nao = USO_COLS.filter(x => r[x[0]][0] === 'N').map(x => '• ' + USO_NOMES[x[0]] + ': ' + r[x[0]][1]);
-  return ['Olá' + (gestor ? ', ' + gestor : '') + '! Fizemos uma checagem de como a ' + c.nome + ' está usando a ferramenta da Intelipulse' + (ini ? ' desde o início da implantação (' + ini + ')' : '') + '.', '',
+  return ['Olá' + (gestor ? ', ' + gestor : '') + '! Fizemos uma checagem de como a ' + nomeEmp + ' está usando a ferramenta da Intelipulse' + (ini ? ' desde o início da implantação (' + ini + ')' : '') + '.', '',
     usa.length ? 'O que já está sendo usado:\n' + usa.join('\n') : '', nao.length ? '\nO que ainda não está sendo usado:\n' + nao.join('\n') : '', '',
     'Podemos combinar uma data para ajustar isso e garantir que a equipe aproveite a ferramenta?'].filter((l, i, a) => l !== '' || (a[i - 1] !== '')).join('\n').trim();
 }
