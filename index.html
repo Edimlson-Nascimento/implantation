@@ -1497,7 +1497,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.10.4</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.10.5</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -12530,7 +12530,19 @@ function adSoloPintar() {
   #view-pendencias.uso-on #uso-wrap { display: block; }
   #view-pendencias.uso-on #pend-resumo, #view-pendencias.uso-on #pendencias-cards-wrap, #view-pendencias.uso-on #pend-analistas-cards { display: none !important; }
   .uso-scroll { overflow-x: auto; border-radius: 14px; }
-  .uso-tab { min-width: 980px; width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; background: var(--white); border: 1px solid var(--border-light); border-radius: 14px; overflow: hidden; font-size: 13px; color: var(--text-main); }
+  .uso-num { display: block; font-size: 13.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .uso-tab .uso-num + .uso-sub { font-size: 10.5px; }
+  .uso-msgs { margin-top: 14px; font-size: 13px; }
+  .uso-det .uso-msgs table { margin-top: 6px; }
+  .uso-det .uso-msgs td { padding: 5px 10px 5px 0; color: var(--text-main); vertical-align: middle; }
+  .uso-det .uso-msgs td:first-child { width: 260px; }
+  .uso-det .uso-msgs td:nth-child(2) { width: auto; }
+  .uso-det .uso-msgs td:last-child { width: 90px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .uso-det .uso-msgs tr.media td { color: var(--text-muted); }
+  .uso-sem { margin-top: 6px; } .uso-sem summary { cursor: pointer; font-size: 12px; color: var(--text-muted); }
+  .uso-barra { height: 7px; border-radius: 999px; background: rgba(127,127,127,.18); overflow: hidden; }
+  .uso-barra i { display: block; height: 100%; background: #2F80ED; border-radius: 999px; }
+  .uso-tab { min-width: 1060px; width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; background: var(--white); border: 1px solid var(--border-light); border-radius: 14px; overflow: hidden; font-size: 13px; color: var(--text-main); }
   .uso-tab th { font-size: 10.5px; font-weight: 700; letter-spacing: 0; white-space: nowrap; color: var(--text-muted); text-align: center; padding: 10px 2px; border-bottom: 1px solid var(--border-light); }
   .uso-tab th:first-child { text-align: left; width: 190px; padding-left: 16px; }
   .uso-tab td { text-align: center; padding: 10px 2px; border-bottom: 1px solid var(--border-light); }
@@ -12563,6 +12575,7 @@ const USO_PARALELO = 3;   // clientes lidos ao mesmo tempo
 const usoCache = new Map();
 const USO_COLS = [
   ['conversa', 'Conversa', 'Tela de conversa: usuários ativos que enviaram mensagem em 30 dias (mensagem automática não conta; vendedor externo fica fora da conta)'],
+  ['mensagens', 'Mensagens', 'Mensagens enviadas pela equipe do cliente na tela de conversa em 30 dias (mensagem automática não conta; vendedor externo fica fora). Em cima o total, embaixo a média por usuário ativo'],
   ['agenda', 'Agenda', 'Agenda recorrente: agendas geradas e fechadas em 30 dias; só conta como uso o fechamento feito por pessoas'],
   ['campanhas', 'Campanha', 'Campanhas com mensagem enviada (90 dias); campanha cancelada é ignorada; criada ou com erro não é envio'],
   ['workflow', 'Workflow', 'Workflow (tickets feitos por pessoas): criados e fechados em 30 dias, sem as agendas geradas pelo plano recorrente, as oportunidades e os cancelados; só conta como uso o fechamento feito por pessoas'],
@@ -12574,7 +12587,7 @@ const USO_COLS = [
   ['clusters', 'Clusters', 'Clusters de clientes (Clientes > Clusters de clientes): só conta o cluster com clientes dentro (mesma regra do Intelipulse); os 3 modelos da Intelipulse não valem como uso; o banco não diz se foi criado à mão ou pela integração'],
   ['leads', 'Leads', 'Leads (pessoas sem vínculo com cliente): novos em 30 dias e quantos têm vendedor definido; a maioria entra sozinha pelo WhatsApp, então o número mostra a entrada de contatos']
 ];
-const USO_NOMES = { conversa: 'Tela de conversa', agenda: 'Agenda recorrente', campanhas: 'Campanhas', workflow: 'Workflow', oportunidade: 'Oportunidade', mural: 'Mural', contatos: 'Contatos associados aos clientes', grupos: 'Grupos internos', canais: 'Canais de atendimento', clusters: 'Clusters de clientes', leads: 'Leads' };
+const USO_NOMES = { conversa: 'Tela de conversa', mensagens: 'Mensagens enviadas (30 dias)', agenda: 'Agenda recorrente', campanhas: 'Campanhas', workflow: 'Workflow', oportunidade: 'Oportunidade', mural: 'Mural', contatos: 'Contatos associados aos clientes', grupos: 'Grupos internos', canais: 'Canais de atendimento', clusters: 'Clusters de clientes', leads: 'Leads' };
 const USO_COR = { U: '#2FB45A', P: '#F0A21B', N: '#E5484D', Q: '#8C95A3' };
 const USO_ROT = { U: 'usa', P: 'usa em parte', N: 'não usa', Q: 'a medir', X: 'não se aplica' };
 const usoFmt = n => (Number(n) || 0).toLocaleString('pt-BR');
@@ -12594,6 +12607,14 @@ function usoClassifica(c, d) {
   else if (!ativos.length) r.conversa = ['X', 'sem usuários ativos'];
   else if (!d.conversaOk) r.conversa = Q('lendo as mensagens…');
   else { const n = ativos.filter(u => d.usuarios.has(u)).length, pct = Math.round(n / ativos.length * 100); const ext = usoN(d, 'externos', 'n'); r.conversa = [pct >= 70 ? 'U' : pct >= 30 ? 'P' : 'N', n + ' de ' + ativos.length + ' usuários ativos (' + pct + '%)' + (ext ? ' · sem ' + ext + ' vendedores externos' : '') + (d.parcial ? ' · leitura parcial' : '')]; }
+  // mensagens: quantidade, não nota. '#' fica fora da contagem usa / em parte / não usa
+  const um = usoMensagens(d);
+  if (ativos === null) r.mensagens = Q('não consegui ler os usuários');
+  else if (!ativos.length) r.mensagens = ['X', 'sem usuários ativos'];
+  else if (um) r.mensagens = ['#', usoFmt(um.total) + (um.total === 1 ? ' mensagem · média ' : ' mensagens · média ') + usoFmt(um.media) + ' por usuário ativo' + (um.enviaram && um.enviaram < ativos.length ? ' (' + usoFmt(um.mediaEnvio) + ' entre os ' + um.enviaram + ' que enviaram)' : '') + (d.msgsParcial ? ' · leitura parcial' : '') + (d.msgsLendo ? ' · atualizando…' : '')];
+  else if (d.msgsErro) r.mensagens = Q('não consegui ler: ' + d.msgsErro);
+  else if (d.conversaOk && d.versao < 25) r.mensagens = Q('a medir (publique a função tickets-erp e atualize a leitura)');
+  else r.mensagens = Q('lendo as mensagens…');
   // agenda recorrente: usa = pessoas fecharam agendas em 5 ou mais dias (o sistema também fecha sozinho, e isso não conta)
   const pl = usoN(d, 'agenda', 'planos'), t30 = usoN(d, 'agenda', 'tickets30');
   const af = usoN(d, 'agenda', 'fechados_pessoa'), aq = usoN(d, 'agenda', 'pessoas'), ad = usoN(d, 'agenda', 'dias');
@@ -12666,6 +12687,24 @@ function usoClassifica(c, d) {
   else r.leads = [l30 > 0 && lv30 > 0 ? 'U' : 'P', usoFmt(lt) + ' lead(s) no total · ' + usoFmt(l30) + ' novo(s) em 30 dias, ' + usoFmt(lv30) + ' com vendedor definido'];
   return r;
 }
+// números de mensagens de um cliente (null enquanto não foram lidas): total, média por usuário ativo e a lista por usuário
+function usoMensagens(d) {
+  const ativos = d.base && d.base.ativos && !(d.erros && d.erros.ativos) ? d.base.ativos : null;
+  if (!ativos || !ativos.length || !d.msgs) return null;
+  const lista = ativos.map(x => ({ nome: String(x.nome || 'usuário ' + x.u).trim(), n: d.msgs.get(String(x.u)) || 0 })).sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome, 'pt-BR'));
+  const total = lista.reduce((s, x) => s + x.n, 0), enviaram = lista.filter(x => x.n > 0).length;
+  return { lista, total, enviaram, media: Math.round(total / lista.length), mediaEnvio: enviaram ? Math.round(total / enviaram) : 0 };
+}
+function usoMsgsHtml(e) {
+  const m = usoMensagens(e);
+  if (!m) return '';
+  const max = m.lista[0].n || 1, com = m.lista.filter(x => x.n > 0), sem = m.lista.filter(x => !x.n);
+  return '<div class="uso-msgs"><b>Mensagens por usuário em 30 dias</b>'
+    + (com.length ? '<table>' + com.map(x => '<tr><td>' + escapeHtml(x.nome) + '</td><td><div class="uso-barra"><i style="width:' + Math.max(1, Math.round(x.n / max * 100)) + '%"></i></div></td><td>' + usoFmt(x.n) + '</td></tr>').join('')
+      + '<tr class="media"><td>Média por usuário ativo</td><td></td><td>' + usoFmt(m.media) + '</td></tr></table>' : '<div class="uso-sub">Nenhuma mensagem enviada.</div>')
+    // lista longa de quem não mandou nada fica recolhida
+    + (!sem.length ? '' : sem.length > 15 ? '<details class="uso-sem"><summary>Sem mensagem (' + sem.length + ')</summary><div class="uso-sub">' + sem.map(x => escapeHtml(x.nome)).join(', ') + '</div></details>' : '<div class="uso-sub" style="margin-top:6px">Sem mensagem (' + sem.length + '): ' + sem.map(x => escapeHtml(x.nome)).join(', ') + '</div>') + '</div>';
+}
 function usoContagem(r) { const o = { U: 0, P: 0, N: 0 }; Object.keys(r).forEach(k => { if (o[r[k][0]] !== undefined) o[r[k][0]]++; }); return o; }
 
 // ── leitura ──
@@ -12711,6 +12750,11 @@ async function usoLerCliente({ c, emp }) {   // emp vem da fila: o ERP pode esta
     usoRepintar();
     await usoLerConversa(emp, e, session.access_token);
     e.estado = 'ok'; e.msTotal = Date.now() - t0; e.em = Date.now();
+    if (e.versao >= 25 && (e.base.ativos || []).length) {
+      e.msgsLendo = true;
+      if (velho && velho.msgs) { e.msgs = velho.msgs; e.msgsParcial = velho.msgsParcial; }   // a leitura anterior segue na tela
+      usoMsgsFila = usoMsgsFila.then(() => usoLerMsgs(emp, e, session.access_token));
+    }
     usoCache.set(c.id, e);
   } catch (err) {
     e.estado = 'erro'; e.msg = (err && err.message) || String(err); e.em = Date.now();
@@ -12721,6 +12765,30 @@ async function usoLerCliente({ c, emp }) {   // emp vem da fila: o ERP pode esta
   if (!usoAtivos && !usoFila.length) usoDur = Math.round((Date.now() - usoIni) / 1000);
   usoRepintar();
   while (usoAtivos < USO_PARALELO && usoFila.length) usoLerCliente(usoFila.shift());
+}
+// Mensagens por usuário: fila própria (um cliente por vez, 3 janelas de 3 dias em paralelo), para a tabela não esperar por ela
+let usoMsgsFila = Promise.resolve();
+async function usoLerMsgs(emp, e, token) {
+  const hoje = todayStr(), ini = addDays(hoje, -29), soma = new Map(), jan = [];
+  for (let a = ini; a <= hoje; a = addDays(a, 3)) { const b = addDays(a, 2); jan.push([a, b > hoje ? hoje : b]); }
+  let parcial = false;
+  const janela = async (a, b) => {
+    const j = await usoChamar('modo=uso_msgs&empresa=' + emp + '&desde=' + a + '&ate=' + b, token);
+    if (!Array.isArray(j.uso_msgs)) throw new Error('a função tickets-erp publicada é antiga: publique a versão atual.');
+    j.uso_msgs.forEach(x => soma.set(String(x.u), (soma.get(String(x.u)) || 0) + (Number(x.n) || 0)));
+  };
+  try {
+    await usoPool(jan, 3, async ([a, b]) => {
+      try { await janela(a, b); }
+      catch (e2) {
+        if (!/timeout/i.test(e2.message)) throw e2;
+        for (let d = a; d <= b; d = addDays(d, 1)) { try { await janela(d, d); } catch (e3) { if (!/timeout/i.test(e3.message)) throw e3; parcial = true; } }
+      }
+    });
+    e.msgs = soma; e.msgsParcial = parcial; e.msgsErro = '';
+  } catch (err) { e.msgsErro = (err && err.message) || String(err); }
+  e.msgsLendo = false;
+  usoRepintar();
 }
 // A leitura fica guardada até recarregar a página ou clicar em "Atualizar leitura" (forcar). Só o que deu erro é tentado de novo (após 1 min).
 function usoCarregar(forcar) {
@@ -12764,10 +12832,11 @@ function usoRender() {
   const cv = { U: [], P: [], N: [] }; let fora = 0;
   linhas.forEach(x => { if (x.r && x.r.conversa && cv[x.r.conversa[0]]) cv[x.r.conversa[0]].push(x.c.nome); });
   linhas.forEach(x => { if (x.emp != null && Array.isArray(canaisErp) && !canaisErpErro) fora += canaisContagem(canaisDaEmpresa(x.emp)).fora; });
+  const msgs = linhas.map(x => x.e ? usoMensagens(x.e) : null).filter(Boolean), msgsPend = linhas.filter(x => x.e && x.e.msgsLendo).length;
   const nomes = l => l.length ? l.map(n => escapeHtml(n)).join(', ') : '—';
   const bar = ['U', 'P', 'N'].filter(k => cv[k].length).map(k => '<i style="flex:' + cv[k].length + ';background:' + USO_COR[k] + '" title="' + USO_ROT[k] + ' · ' + cv[k].length + '"></i>').join('');
   const kpi = (v, l, cls) => '<div class="bk-eq-kpi ' + (cls || '') + '"><b>' + v + '</b><span>' + l + '</span></div>';
-  const faixa = '<div class="bk-eq pn-faixa">' + kpi(lista.length, lista.length === 1 ? 'cliente' : 'clientes', 'destaque') + kpi(cv.U.length, 'usam a conversa') + kpi(cv.P.length, 'usam em parte') + kpi(cv.N.length, 'não usam a conversa', cv.N.length ? 'can-alerta' : '') + kpi(fora, 'canais desconectados', fora ? 'can-alerta' : '')
+  const faixa = '<div class="bk-eq pn-faixa">' + kpi(lista.length, lista.length === 1 ? 'cliente' : 'clientes', 'destaque') + kpi(cv.U.length, 'usam a conversa') + kpi(cv.P.length, 'usam em parte') + kpi(cv.N.length, 'não usam a conversa', cv.N.length ? 'can-alerta' : '') + kpi(fora, 'canais desconectados', fora ? 'can-alerta' : '') + kpi(msgs.length ? usoFmt(msgs.reduce((s, m) => s + m.total, 0)) + (msgsPend || lendo ? '…' : '') : '—', 'mensagens em 30 dias')
     + '<div class="bk-eq-bar">' + bar + '</div>'
     + '<div class="bk-eq-leg"><span><i style="background:' + USO_COR.U + '"></i>Usa: ' + nomes(cv.U) + '</span><span><i style="background:' + USO_COR.P + '"></i>Em parte: ' + nomes(cv.P) + '</span><span><i style="background:' + USO_COR.N + '"></i>Não usa: ' + nomes(cv.N) + '</span></div></div>';
   const th = '<tr><th>Cliente</th>' + USO_COLS.map(x => '<th title="' + escapeHtml(x[2]) + '">' + x[1] + '</th>').join('') + '</tr>';
@@ -12777,7 +12846,7 @@ function usoRender() {
     if (emp == null) { celulas = '<td colspan="' + USO_COLS.length + '" style="text-align:left"><span class="uso-sub">sem vínculo com o ERP (escolha a empresa no cadastro do cliente)</span></td>'; sub = ''; }
     else if (e && e.estado === 'erro') { celulas = '<td colspan="' + USO_COLS.length + '" style="text-align:left"><span class="uso-sub" style="color:var(--red)">' + escapeHtml(e.msg) + '</span></td>'; sub = ''; }
     else if (!r) { celulas = '<td colspan="' + USO_COLS.length + '" style="text-align:left"><span class="uso-sub">lendo…</span></td>'; sub = ''; }
-    else { celulas = USO_COLS.map(x => '<td>' + usoDotHtml(r[x[0]][0], USO_NOMES[x[0]] + ' — ' + USO_ROT[r[x[0]][0]] + ': ' + r[x[0]][1]) + '</td>').join(''); const k = usoContagem(r); sub = k.U + ' usa · ' + k.P + ' parte · ' + k.N + ' não'; }
+    else { celulas = USO_COLS.map(x => { if (r[x[0]][0] === '#') { const m = usoMensagens(e); return '<td title="' + escapeHtml(USO_NOMES[x[0]] + ': ' + r[x[0]][1]) + '"><span class="uso-num">' + usoFmt(m.total) + '</span><span class="uso-sub">méd. ' + usoFmt(m.media) + '</span></td>'; } return '<td>' + usoDotHtml(r[x[0]][0], USO_NOMES[x[0]] + ' — ' + USO_ROT[r[x[0]][0]] + ': ' + r[x[0]][1]) + '</td>'; }).join(''); const k = usoContagem(r); sub = k.U + ' usa · ' + k.P + ' parte · ' + k.N + ' não'; }
     return '<tr class="uso-row ' + (c.id === usoSel ? 'uso-sel' : '') + '" onclick="usoEscolher(\'' + c.id + '\')"><td><span class="uso-nome">' + escapeHtml(c.nome) + '</span><span class="uso-sub">#' + escapeHtml(c.codigo || '') + (sub ? ' · ' + sub : '') + '</span></td>' + celulas + '</tr>';
   }).join('');
   const sel = linhas.find(x => x.c.id === usoSel);
@@ -12789,7 +12858,7 @@ function usoRender() {
       + (r ? '<button type="button" class="btn btn-sm" onclick="usoCopiar(\'' + c.id + '\', this)">📋 Copiar texto para o gestor</button>' : '') + '</div>';
     if (!r) det += '<div class="uso-sub">' + (sel.emp == null ? 'Sem vínculo com o ERP.' : sel.e && sel.e.estado === 'erro' ? escapeHtml(sel.e.msg) : 'Lendo os dados deste cliente…') + '</div>';
     else {
-      det += '<table>' + USO_COLS.map(x => '<tr><td>' + USO_NOMES[x[0]] + '</td><td>' + usoDotHtml(r[x[0]][0], USO_ROT[r[x[0]][0]]) + '</td><td>' + escapeHtml(r[x[0]][1]) + '</td></tr>').join('') + '</table>';
+      det += '<table>' + USO_COLS.map(x => '<tr><td>' + USO_NOMES[x[0]] + '</td><td>' + (r[x[0]][0] === '#' ? '' : usoDotHtml(r[x[0]][0], USO_ROT[r[x[0]][0]])) + '</td><td>' + escapeHtml(r[x[0]][1]) + '</td></tr>').join('') + '</table>' + usoMsgsHtml(sel.e);
       const faltam = USO_COLS.filter(x => r[x[0]][0] === 'N').map(x => USO_NOMES[x[0]].toLowerCase());
       const t = sel.e, seg = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
       if (t && t.msTotal) det += '<div class="uso-sub" style="margin-top:8px">Lido às ' + new Date(t.em).toTimeString().slice(0, 5) + ' em ' + seg(t.msTotal) + ' (dados ' + seg(t.msBlocos) + ', conversa ' + seg(t.msTotal - t.msBlocos) + ')' + (t.falhou ? ' · a última atualização falhou: ' + escapeHtml(t.falhou) : '') + '</div>';
@@ -12802,10 +12871,11 @@ function usoRender() {
   const antes = linhas.some(x => x.e && x.e.atualizando);
   const status = lendo ? (antes ? 'Atualizando (a leitura anterior segue na tela): ' : 'Lendo ') + (total - lendo) + ' de ' + total + ' clientes…'
     : (usoLidoEm ? 'Lido às ' + usoLidoEm.toTimeString().slice(0, 5) + (usoDur ? ' · levou ' + usoDur + ' s' : '') + (versao ? ' · função v' + versao : '') : '');
+  const statusMsgs = msgsPend ? ' · lendo as mensagens de ' + msgsPend + ' cliente(s)…' : '';
   wrap.innerHTML = faixa + '<div class="uso-scroll"><table class="uso-tab">' + th + corpo + '</table></div>'
     + '<div class="uso-leg"><span><i class="uso-dot" style="background:' + USO_COR.U + '"></i>Usa</span><span><i class="uso-dot" style="background:' + USO_COR.P + '"></i>Usa em parte</span><span><i class="uso-dot" style="background:' + USO_COR.N + '"></i>Não usa</span><span><i class="uso-dot" style="background:' + USO_COR.Q + '"></i>A medir</span><span><i class="uso-dot X"></i>Não se aplica</span>'
-    + '<span style="margin-left:auto">' + escapeHtml(status) + ' <a href="#" onclick="usoAtualizar();return false" style="margin-left:8px">🔄 Atualizar leitura</a></span></div>'
-    + '<div class="uso-nota" style="margin-top:6px">Janela: 30 dias (90 em campanha e mural); contatos, grupos e oportunidades desde o início da implantação quando precisa. Clusters e leads: o banco não diz se foi criado à mão ou pelo sistema (a maioria dos leads entra sozinha pelo WhatsApp). Conversa = usuários ativos que enviaram mensagem na tela de conversa, sem os vendedores externos (palavra "extern" no perfil, cargo ou setor).</div>' + det;
+    + '<span style="margin-left:auto">' + escapeHtml(status + statusMsgs) + ' <a href="#" onclick="usoAtualizar();return false" style="margin-left:8px">🔄 Atualizar leitura</a></span></div>'
+    + '<div class="uso-nota" style="margin-top:6px">Janela: 30 dias (90 em campanha e mural); contatos, grupos e oportunidades desde o início da implantação quando precisa. Clusters e leads: o banco não diz se foi criado à mão ou pelo sistema (a maioria dos leads entra sozinha pelo WhatsApp). Conversa = usuários ativos que enviaram mensagem na tela de conversa, sem os vendedores externos (palavra "extern" no perfil, cargo ou setor). Mensagens = quantas esses usuários enviaram (total em cima, média por usuário ativo embaixo); não entra na contagem usa / não usa.</div>' + det;
 }
 function usoTexto(c) {
   const e = usoCache.get(c.id), r = e && e.base ? usoClassifica(c, e) : null;
@@ -12816,6 +12886,7 @@ function usoTexto(c) {
   const usa = USO_COLS.filter(x => r[x[0]][0] === 'U' || r[x[0]][0] === 'P').map(x => '• ' + USO_NOMES[x[0]] + ': ' + r[x[0]][1] + (r[x[0]][0] === 'P' ? ' (em parte)' : ''));
   const nao = USO_COLS.filter(x => r[x[0]][0] === 'N').map(x => '• ' + USO_NOMES[x[0]] + ': ' + r[x[0]][1]);
   return ['Olá' + (gestor ? ', ' + gestor : '') + '! Fizemos uma checagem de como a ' + nomeEmp + ' está usando a ferramenta da Intelipulse' + (ini ? ' desde o início da implantação (' + ini + ')' : '') + '.', '',
+    r.mensagens && r.mensagens[0] === '#' ? 'Mensagens enviadas pela equipe nos últimos 30 dias: ' + r.mensagens[1] + '.\n' : '',
     usa.length ? 'O que já está sendo usado:\n' + usa.join('\n') : '', nao.length ? '\nO que ainda não está sendo usado:\n' + nao.join('\n') : '', '',
     'Podemos combinar uma data para ajustar isso e garantir que a equipe aproveite a ferramenta?'].filter((l, i, a) => l !== '' || (a[i - 1] !== '')).join('\n').trim();
 }
