@@ -1497,7 +1497,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.09.2</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.10.1</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -12412,7 +12412,7 @@ function adSoloPintar() {
   #view-pendencias.uso-on #uso-wrap { display: block; }
   #view-pendencias.uso-on #pend-resumo, #view-pendencias.uso-on #pendencias-cards-wrap, #view-pendencias.uso-on #pend-analistas-cards { display: none !important; }
   .uso-scroll { overflow-x: auto; border-radius: 14px; }
-  .uso-tab { min-width: 860px; width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; background: var(--white); border: 1px solid var(--border-light); border-radius: 14px; overflow: hidden; font-size: 13px; color: var(--text-main); }
+  .uso-tab { min-width: 980px; width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; background: var(--white); border: 1px solid var(--border-light); border-radius: 14px; overflow: hidden; font-size: 13px; color: var(--text-main); }
   .uso-tab th { font-size: 10.5px; font-weight: 700; letter-spacing: 0; white-space: nowrap; color: var(--text-muted); text-align: center; padding: 10px 2px; border-bottom: 1px solid var(--border-light); }
   .uso-tab th:first-child { text-align: left; width: 190px; padding-left: 16px; }
   .uso-tab td { text-align: center; padding: 10px 2px; border-bottom: 1px solid var(--border-light); }
@@ -12452,9 +12452,11 @@ const USO_COLS = [
   ['mural', 'Mural', 'Posts no mural em 90 dias'],
   ['contatos', 'Contatos', 'Clientes com contato associado'],
   ['grupos', 'Grupos', 'Chat Interno: grupos e conversa direta'],
-  ['canais', 'Canais', 'Canais de atendimento conectados']
+  ['canais', 'Canais', 'Canais de atendimento conectados'],
+  ['clusters', 'Clusters', 'Clusters de clientes (Clientes > Clusters de clientes): ativos e criados desde o início da implantação; o banco não diz se foi criado à mão ou pela integração'],
+  ['leads', 'Leads', 'Leads (pessoas sem vínculo com cliente): novos em 30 dias e quantos têm vendedor definido; a maioria entra sozinha pelo WhatsApp, então o número mostra a entrada de contatos']
 ];
-const USO_NOMES = { conversa: 'Tela de conversa', agenda: 'Agenda recorrente', campanhas: 'Campanhas', workflow: 'Workflow', oportunidade: 'Oportunidade', mural: 'Mural', contatos: 'Contatos associados aos clientes', grupos: 'Grupos internos', canais: 'Canais de atendimento' };
+const USO_NOMES = { conversa: 'Tela de conversa', agenda: 'Agenda recorrente', campanhas: 'Campanhas', workflow: 'Workflow', oportunidade: 'Oportunidade', mural: 'Mural', contatos: 'Contatos associados aos clientes', grupos: 'Grupos internos', canais: 'Canais de atendimento', clusters: 'Clusters de clientes', leads: 'Leads' };
 const USO_COR = { U: '#2FB45A', P: '#F0A21B', N: '#E5484D', Q: '#8C95A3' };
 const USO_ROT = { U: 'usa', P: 'usa em parte', N: 'não usa', Q: 'a medir', X: 'não se aplica' };
 const usoFmt = n => (Number(n) || 0).toLocaleString('pt-BR');
@@ -12534,6 +12536,16 @@ function usoClassifica(c, d) {
   const e = typeof empresaErpDoCliente === 'function' ? empresaErpDoCliente(c) : null;
   if (!Array.isArray(canaisErp) || canaisErpErro || !e) r.canais = Q('a ler');
   else { const k = canaisContagem(canaisDaEmpresa(e.empresa_id)); if (!k.total) r.canais = ['X', 'sem canais cadastrados']; else { const pct = Math.round(k.conectado / k.total * 100); r.canais = [pct >= 90 ? 'U' : pct >= 50 ? 'P' : 'N', k.conectado + ' de ' + k.total + ' conectados' + (k.fora ? ' · ' + k.fora + ' fora do ar' : '')]; } }
+  // clusters de clientes: usa = há cluster criado desde o início da implantação; em parte = só cluster antigo; não usa = nenhum
+  const ca = usoN(d, 'clusters', 'ativos'), cdsd = usoN(d, 'clusters', 'desde'), cdesab = usoN(d, 'clusters', 'desabilitados'), cult = d.base && d.base.clusters && d.base.clusters[0] && d.base.clusters[0].ultimo;
+  if (ca === null) r.clusters = d.erros && d.erros.clusters ? Q('não consegui ler: ' + d.erros.clusters) : Q('a medir (publique a função tickets-erp e atualize a leitura)');
+  else if (!ca) r.clusters = ['N', 'nenhum cluster criado'];
+  else r.clusters = [cdsd > 0 ? 'U' : 'P', usoFmt(ca) + ' cluster(s) ativo(s), ' + usoFmt(cdsd) + ' criado(s) desde o início da implantação' + (cult ? ' · último em ' + formatDate(String(cult).slice(0, 10)) : '') + (cdesab ? ' · ' + cdesab + ' desabilitado(s)' : '')];
+  // leads: a tela lista quem não tem vínculo com cliente, e quase todos entram sozinhos pelo WhatsApp. Sinal de uso = vendedor definido nos novos
+  const lt = usoN(d, 'leads', 'total'), l30 = usoN(d, 'leads', 'd30'), lv = usoN(d, 'leads', 'com_vendedor'), lv30 = usoN(d, 'leads', 'com_vendedor30');
+  if (lt === null) r.leads = d.erros && d.erros.leads ? Q('não consegui ler: ' + d.erros.leads) : Q('a medir (publique a função tickets-erp e atualize a leitura)');
+  else if (!lt) r.leads = ['N', 'nenhum lead'];
+  else r.leads = [l30 > 0 && lv30 > 0 ? 'U' : 'P', usoFmt(lt) + ' lead(s) no total · ' + usoFmt(l30) + ' novo(s) em 30 dias, ' + usoFmt(lv30) + ' com vendedor definido'];
   return r;
 }
 function usoContagem(r) { const o = { U: 0, P: 0, N: 0 }; Object.keys(r).forEach(k => { if (o[r[k][0]] !== undefined) o[r[k][0]]++; }); return o; }
@@ -12644,9 +12656,9 @@ function usoRender() {
   if (!usoSel || !lista.some(c => c.id === usoSel)) usoSel = lista[0].id;
   const corpo = linhas.map(({ c, e, emp, r }) => {
     let celulas, sub;
-    if (emp == null) { celulas = '<td colspan="9" style="text-align:left"><span class="uso-sub">sem vínculo com o ERP (escolha a empresa no cadastro do cliente)</span></td>'; sub = ''; }
-    else if (e && e.estado === 'erro') { celulas = '<td colspan="9" style="text-align:left"><span class="uso-sub" style="color:var(--red)">' + escapeHtml(e.msg) + '</span></td>'; sub = ''; }
-    else if (!r) { celulas = '<td colspan="9" style="text-align:left"><span class="uso-sub">lendo…</span></td>'; sub = ''; }
+    if (emp == null) { celulas = '<td colspan="' + USO_COLS.length + '" style="text-align:left"><span class="uso-sub">sem vínculo com o ERP (escolha a empresa no cadastro do cliente)</span></td>'; sub = ''; }
+    else if (e && e.estado === 'erro') { celulas = '<td colspan="' + USO_COLS.length + '" style="text-align:left"><span class="uso-sub" style="color:var(--red)">' + escapeHtml(e.msg) + '</span></td>'; sub = ''; }
+    else if (!r) { celulas = '<td colspan="' + USO_COLS.length + '" style="text-align:left"><span class="uso-sub">lendo…</span></td>'; sub = ''; }
     else { celulas = USO_COLS.map(x => '<td>' + usoDotHtml(r[x[0]][0], USO_NOMES[x[0]] + ' — ' + USO_ROT[r[x[0]][0]] + ': ' + r[x[0]][1]) + '</td>').join(''); const k = usoContagem(r); sub = k.U + ' usa · ' + k.P + ' parte · ' + k.N + ' não'; }
     return '<tr class="uso-row ' + (c.id === usoSel ? 'uso-sel' : '') + '" onclick="usoEscolher(\'' + c.id + '\')"><td><span class="uso-nome">' + escapeHtml(c.nome) + '</span><span class="uso-sub">#' + escapeHtml(c.codigo || '') + (sub ? ' · ' + sub : '') + '</span></td>' + celulas + '</tr>';
   }).join('');
@@ -12675,7 +12687,7 @@ function usoRender() {
   wrap.innerHTML = faixa + '<div class="uso-scroll"><table class="uso-tab">' + th + corpo + '</table></div>'
     + '<div class="uso-leg"><span><i class="uso-dot" style="background:' + USO_COR.U + '"></i>Usa</span><span><i class="uso-dot" style="background:' + USO_COR.P + '"></i>Usa em parte</span><span><i class="uso-dot" style="background:' + USO_COR.N + '"></i>Não usa</span><span><i class="uso-dot" style="background:' + USO_COR.Q + '"></i>A medir</span><span><i class="uso-dot X"></i>Não se aplica</span>'
     + '<span style="margin-left:auto">' + escapeHtml(status) + ' <a href="#" onclick="usoAtualizar();return false" style="margin-left:8px">🔄 Atualizar leitura</a></span></div>'
-    + '<div class="uso-nota" style="margin-top:6px">Janela: 30 dias (90 em campanha e mural); contatos, grupos e oportunidades desde o início da implantação quando precisa. Conversa = usuários ativos que enviaram mensagem na tela de conversa, sem os vendedores externos (palavra "extern" no perfil, cargo ou setor).</div>' + det;
+    + '<div class="uso-nota" style="margin-top:6px">Janela: 30 dias (90 em campanha e mural); contatos, grupos e oportunidades desde o início da implantação quando precisa. Clusters e leads: o banco não diz se foi criado à mão ou pelo sistema (a maioria dos leads entra sozinha pelo WhatsApp). Conversa = usuários ativos que enviaram mensagem na tela de conversa, sem os vendedores externos (palavra "extern" no perfil, cargo ou setor).</div>' + det;
 }
 function usoTexto(c) {
   const e = usoCache.get(c.id), r = e && e.base ? usoClassifica(c, e) : null;
