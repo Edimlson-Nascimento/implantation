@@ -1497,7 +1497,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.10.2</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.10.3</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -11079,46 +11079,51 @@ async function pendAplicarStatus(c, p, status, motivo, geral) {
   .oc-barra select, .oc-barra input[type=date] { font-family: inherit; font-size: 13px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--border-light); background: var(--white); color: var(--text-main); }
   .oc-barra label.oc-ck { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-main); cursor: pointer; }
   .oc-barra .oc-esp { flex: 1; }
-  .oc-grupo { margin: 0 0 14px; border: 1px solid var(--border-light); border-radius: 14px; background: var(--white); overflow: hidden; }
-  .oc-grupo-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 11px 16px; background: rgba(127, 127, 127, .09); }
-  .oc-grupo-topo b { font-size: 15px; }
-  .oc-grupo-topo small { color: var(--gray-text); font-size: 12px; }
-  .oc-sel { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
-  .oc-sel.ab { background: rgba(245, 158, 11, .2); color: #B45309; }
-  .oc-sel.sem { background: rgba(124, 58, 237, .15); color: #7C3AED; }
-  .oc-sel.pri { background: rgba(220, 38, 38, .15); color: var(--red); }
-  .oc-tab { width: 100%; border-collapse: collapse; font-size: 13px; }
-  .oc-tab th { text-align: left; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--gray-text); padding: 8px 10px; border-bottom: 1px solid var(--border-light); white-space: nowrap; }
-  .oc-tab th.c, .oc-tab td.c { text-align: center; width: 70px; }
-  .oc-tab td { padding: 9px 10px; border-bottom: 1px solid rgba(127, 127, 127, .15); vertical-align: top; }
-  .oc-tab tr:last-child td { border-bottom: 0; }
-  .oc-tab td.d { width: 74px; white-space: nowrap; color: var(--gray-text); }
-  .oc-tab td.d small { display: block; font-size: 11px; }
-  .oc-tab td.q { width: 190px; } .oc-tab td.k { width: 140px; }
-  .oc-tab td.k input.tk-fechado { color: var(--accent-ink); font-weight: 700; }
-  .oc-tab td.q select, .oc-tab td.k input { width: 100%; box-sizing: border-box; font-family: inherit; font-size: 12.5px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border-light); background: var(--white); color: var(--text-main); }
-  .oc-tab input[type=checkbox] { width: 17px; height: 17px; cursor: pointer; }
-  .oc-tab th.x, .oc-tab td.x { width: 44px; min-width: 44px; text-align: center; padding-left: 4px; padding-right: 8px; }
+  .vd-topo { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; margin: 0 0 12px; }
+  .vd-topo h2 { margin: 0; }
+  .vd-topo span { font-size: 12.5px; color: var(--gray-text); }
+  .vd-oc-cli { --ac: #14B8A6; margin: 0 0 16px; border: 1px solid var(--border-light); border-radius: 16px; overflow: hidden; background: var(--white); box-shadow: 0 2px 10px rgba(0,0,0,.12); container-type: inline-size; }
+  .vd-oc-cli .bk-ana-banner { padding: 11px 18px; flex-wrap: wrap; }
+  .vd-oc-cli .bk-ana-nome { flex: 1; }
+  .vd-oc-cli .bk-ana-nome small { display: block; font-size: 12px; opacity: .85; }
+  .vd-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(255,255,255,.18); color: #fff; white-space: nowrap; }
+  .vd-chip.ok { background: #15803D; }
+  .vd-oc { --st: #14B8A6; display: grid; grid-template-columns: 62px minmax(240px, 1fr) auto 160px 150px 34px; gap: 14px; align-items: center; padding: 12px 16px 12px 14px; border-left: 5px solid var(--st); border-bottom: 1px solid rgba(127,127,127,.16); }
+  .vd-oc:last-child { border-bottom: 0; }
+  .vd-oc:hover { background: rgba(127,127,127,.07); }
+  .vd-oc.res { opacity: .68; }
+  .vd-dia { text-align: center; border-radius: 12px; padding: 6px 2px; background: color-mix(in srgb, var(--st) 16%, transparent); }
+  .vd-dia b { display: block; font-size: 17px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .vd-dia span { display: block; font-size: 11px; font-weight: 700; color: color-mix(in srgb, var(--st) 75%, var(--text-main)); }
+  .vd-meio { min-width: 0; }
+  .vd-tit-l { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .vd-tit { font-size: 14px; font-weight: 700; cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
+  .vd-tit:hover { text-decoration: underline; }
+  .vd-dono { font-size: 11.5px; color: var(--gray-text); }
+  .vd-obs { margin-top: 6px; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--gray-text); }
+  .vd-obs input { flex: 1; min-width: 0; font: inherit; font-size: 12.5px; padding: 5px 10px; border-radius: 8px; border: 1px solid transparent; background: rgba(127,127,127,.1); color: var(--text-main); }
+  .vd-obs input:focus { outline: none; border-color: var(--green-mid); }
+  .vd-flags { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+  .vd-flag { --f: #94A3B8; font: inherit; font-size: 12px; font-weight: 700; padding: 6px 11px; border-radius: 999px; cursor: pointer; border: 1px solid var(--border-light); background: transparent; color: var(--gray-text); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+  .vd-flag i { width: 8px; height: 8px; border-radius: 50%; border: 2px solid currentColor; box-sizing: border-box; }
+  .vd-flag.on { background: color-mix(in srgb, var(--f) 20%, transparent); border-color: var(--f); color: color-mix(in srgb, var(--f) 70%, var(--text-main)); }
+  .vd-flag.on i { background: var(--f); border-color: var(--f); }
+  .vd-flag:disabled { opacity: .45; cursor: default; }
+  .vd-quem { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .vd-av { --p: #64748B; width: 28px; height: 28px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: #fff; background: var(--p); }
+  .vd-quem select, .vd-tk input { width: 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: 12.5px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border-light); background: var(--white); color: var(--text-main); }
+  .vd-tk input.tk-fechado { background: rgba(34,197,94,.18); border-color: #22C55E; color: var(--accent-ink); font-weight: 800; }
   .oc-del { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border-light); background: transparent; color: #DC2626; border-radius: 8px; width: 32px; height: 32px; padding: 0; cursor: pointer; }
   .oc-del:hover, .oc-del:focus-visible { color: #fff; border-color: #DC2626; background: #DC2626; outline: none; }
-  .oc-l1 { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
-  .oc-l2 { display: flex; align-items: center; gap: 6px; margin-top: 5px; max-width: 760px; }
-  .oc-l2 > span { font-size: 11.5px; font-weight: 700; color: var(--gray-text); white-space: nowrap; }
-  .oc-l2 input { flex: 1; min-width: 0; font: inherit; font-size: 12.5px; padding: 3px 8px; border-radius: 6px; border: 1px dashed var(--border-light); background: transparent; color: var(--text-main); }
-  .oc-l2 input:focus { outline: none; border-style: solid; border-color: var(--green-mid); background: var(--white); }
-  .oc-txt { cursor: pointer; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .oc-txt:hover { color: var(--navy); }
-  .oc-quem { flex: none; font-size: 11.5px; color: var(--gray-text); }
-  .oc-res { display: block; margin-top: 3px; font-size: 12px; color: #15803D; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .oc-tab tr.pri td:first-child { box-shadow: inset 3px 0 0 var(--red); }
-  .oc-tab tr.pri .oc-txt { font-weight: 700; }
-  .oc-tab tr.pend td.d small { color: #B45309; }
-  .oc-tab tr.res { opacity: .68; }
-  .oc-de { font-size: 12.5px; color: var(--gray-text); }
-  .oc-tab th.c, .oc-tab td.c { min-width: 90px; }
-  .oc-tab th:nth-child(6), .oc-tab td:nth-child(6) { min-width: 210px; }
-  .oc-tab th:nth-child(7), .oc-tab td:nth-child(7) { min-width: 160px; }
-  .oc-scroll .oc-tab { min-width: 1000px; }
+  @container (max-width: 1100px) {
+    .vd-oc { grid-template-columns: 62px minmax(0, 1fr) minmax(0, 1fr) 34px; row-gap: 8px; }
+    .vd-oc .vd-dia { grid-column: 1; grid-row: 1; }
+    .vd-oc .vd-meio { grid-column: 2 / 4; grid-row: 1; }
+    .vd-oc .oc-del { grid-column: 4; grid-row: 1; }
+    .vd-oc .vd-flags { grid-column: 2 / -1; }
+    .vd-oc .vd-quem { grid-column: 2; }
+    .vd-oc .vd-tk { grid-column: 3; }
+  }
   .oc-rel-box { max-width: 1180px; }
   .oc-rel-dica { margin: -8px 0 12px; font-size: 12.5px; color: var(--gray-text); }
   .oc-rel-prev { max-height: 62vh; overflow: auto; margin: 4px 0 14px; border: 1px solid var(--border-light); border-radius: 12px; background: #fff; }
@@ -11159,9 +11164,6 @@ async function pendAplicarStatus(c, p, status, motivo, geral) {
   .oce-rodape { margin-top: 6px; font-size: 11px; color: #94A3B8; text-align: right; }
   .oc-vazio { padding: 26px; text-align: center; color: var(--gray-text); border: 1px dashed var(--border-light); border-radius: 14px; }
   .oc-aviso { margin: 0 0 12px; padding: 9px 12px; border-radius: 10px; font-size: 12.5px; background: rgba(245, 158, 11, .15); color: var(--text-main); }
-  .oc-scroll { overflow-x: auto; }
-  .oc-scroll .oc-tab { min-width: 820px; }
-  .oc-tab td:nth-child(2) { width: 100%; max-width: 0; min-width: 260px; }
 </style>
 <script>
 /* ── Ocorrências da Digitação de pedido (2026-11-13) ──
@@ -11280,38 +11282,69 @@ function ocResumoDe(a) {
   if (r) return r;
   return String(a.titulo || '').split(/\r?\n/).map(s => s.trim()).find(Boolean) || '';
 }
+// cores fixas por cliente do módulo (pela ordem do código) e por responsável; usadas em Ocorrências e Pedidos
+const VD_CORES = ['#2F80ED', '#14B8A6', '#8B5CF6', '#F59E0B', '#EC4899', '#22C55E'];
+const VD_PESSOA = { Edimilson: '#3B82F6', Gilson: '#14B8A6', Emilio: '#8B5CF6', Cliente: '#F59E0B' };
+function vdCorCliente(nome) {
+  const ids = (pvDados || []).map(d => state.clients.find(c => String(c.id) === String(d.cliente_id))).filter(Boolean).sort((a, b) => Number(a.codigo) - Number(b.codigo)).map(c => c.id);
+  const c = ocClienteObj(nome), i = c ? ids.indexOf(c.id) : -1;
+  return VD_CORES[(i < 0 ? 0 : i) % VD_CORES.length];
+}
+const vdKpi = (n, rot, cls, cor) => '<div class="bk-eq-kpi ' + (cls || '') + '"><b' + (cor ? ' style="color:' + cor + '"' : '') + '>' + n + '</b><span>' + rot + '</span></div>';
+function vdFaixa(kpis, partes) {
+  const com = partes.filter(p => p[1]), tot = com.reduce((s, p) => s + p[1], 0) || 1;
+  return '<div class="bk-eq">' + kpis + '<div class="bk-eq-bar">' + com.map(p => '<i style="width:' + (p[1] / tot * 100) + '%;background:' + p[2] + '" title="' + escapeHtml(p[0]) + '"></i>').join('') + '</div>'
+    + '<div class="bk-eq-leg">' + com.map(p => '<span><i style="background:' + p[2] + '"></i>' + escapeHtml(p[0]) + ' <b>' + p[1].toLocaleString('pt-BR') + '</b></span>').join('') + '</div></div>';
+}
+// todos os números citados no campo Ticket estão fechados no ERP
+function ocTkTodosFechados(a) {
+  const nums = String(a.ocTicket || '').match(/\d{1,9}/g) || [];
+  return nums.length > 0 && nums.every(n => (ocTkStatus.get(n) || {}).grupo === 'fechado');
+}
 function ocLinhaHtml(a) {
   const res = ocResolvida(a), pri = ocPrioridade(a), pend = !!a.ocPendencia && !res;
   const cri = a.criadoEm ? dataLocalISO(a.criadoEm) : '';
   const dias = a.criadoEm ? diasDesde(a.criadoEm) : 0;
   const idade = res ? 'resolvida' : (dias === 0 ? 'hoje' : 'há ' + dias + 'd');
+  const cor = res ? '#64748B' : pri ? '#EF4444' : dias > 15 ? '#F97316' : dias > 7 ? '#EAB308' : '#14B8A6';
+  const dica = res ? 'Resolvida' : pri ? 'Com prioridade' : dias > 15 ? 'Aberta há mais de 15 dias' : dias > 7 ? 'Aberta há mais de 7 dias' : 'Aberta há até 7 dias';
   const id = escapeHtml(a.id);
   const lista = (a.ocOrigem && !OC_ORIGENS.includes(a.ocOrigem)) ? OC_ORIGENS.concat([a.ocOrigem]) : OC_ORIGENS;
   const opcoes = '<option value="">—</option>' + lista.map(o => '<option value="' + escapeHtml(o) + '"' + (a.ocOrigem === o ? ' selected' : '') + '>' + escapeHtml(o) + '</option>').join('');
-  return '<tr class="' + (pri ? 'pri ' : '') + (pend ? 'pend ' : '') + (res ? 'res' : '') + '">'
-    + '<td class="d">' + (cri ? formatDate(cri).slice(0, 5) : '—') + '<small>' + idade + '</small></td>'
-    + '<td><div class="oc-l1"><span class="oc-txt" onclick="openAtividadeModal(\'' + id + '\')" title="' + escapeHtml(String(a.titulo || '').slice(0, 700)) + '">' + escapeHtml(ocResumoDe(a)) + '</span><span class="oc-quem">' + escapeHtml(a.responsavel || '') + '</span></div>'
-      + '<div class="oc-l2"><span>Observação:</span><input type="text" value="' + escapeHtml(a.ocObs || '') + '" placeholder="Ex.: aguardando o retorno da validação do cliente" onchange="ocSetObs(\'' + id + '\', this.value)" onkeydown="if(event.key===\'Enter\') this.blur()"></div>'
-      + '</td>'
-    + '<td class="c"><input type="checkbox" ' + (pri ? 'checked' : '') + ' onclick="event.preventDefault(); ocPrior(\'' + id + '\', ' + (!pri) + ')" title="Prioridade (marca a etiqueta Alta Urgência)"></td>'
-    + '<td class="c"><input type="checkbox" ' + (pend ? 'checked' : '') + (res ? ' disabled' : '') + ' onclick="event.preventDefault(); ocPend(\'' + id + '\', ' + (!pend) + ')" title="Pendência"></td>'
-    + '<td class="c"><input type="checkbox" ' + (res ? 'checked' : '') + ' onclick="event.preventDefault(); ocResolverClick(\'' + id + '\')" title="' + (res ? 'Resolvida — clique para reabrir' : 'Marcar como resolvida') + '"></td>'
-    + '<td class="q"><select onchange="ocSetOrigem(\'' + id + '\', this.value)">' + opcoes + '</select></td>'
-    + '<td class="k"><input type="text" class="' + (ocTkRotulo(a.ocTicket) !== String(a.ocTicket || '') ? 'tk-fechado' : '') + '" value="' + escapeHtml(ocTkRotulo(a.ocTicket)) + '" data-raw="' + escapeHtml(a.ocTicket || '') + '" data-disp="' + escapeHtml(ocTkRotulo(a.ocTicket)) + '" placeholder="sem ticket" onfocus="ocTkFoco(this)" onblur="ocTkBlur(this)" onchange="ocSetTicket(\'' + id + '\', this.value)" onkeydown="if(event.key===\'Enter\') this.blur()"></td>'
-    + '<td class="x"><button type="button" class="oc-del" onclick="ocExcluir(\'' + id + '\')" title="Excluir esta ocorrência" aria-label="Excluir esta ocorrência"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v6M14 10v6"/></svg></button></td></tr>';
+  const flag = (on, txt, cf, acao, titulo, off) => '<button type="button" class="vd-flag' + (on ? ' on' : '') + '" style="--f:' + cf + '" aria-pressed="' + on + '" title="' + titulo + '"' + (off ? ' disabled' : '') + ' onclick="' + acao + '"><i></i>' + txt + '</button>';
+  return '<div class="vd-oc' + (res ? ' res' : '') + '" style="--st:' + cor + '">'
+    + '<div class="vd-dia" title="' + dica + '"><b>' + (cri ? formatDate(cri).slice(0, 5) : '—') + '</b><span>' + idade + '</span></div>'
+    + '<div class="vd-meio"><div class="vd-tit-l"><span class="vd-tit" onclick="openAtividadeModal(\'' + id + '\')" title="' + escapeHtml(String(a.titulo || '').slice(0, 700)) + '">' + escapeHtml(ocResumoDe(a)) + '</span><span class="vd-dono">' + escapeHtml(a.responsavel || '') + '</span></div>'
+      + '<div class="vd-obs"><span>Observação</span><input type="text" value="' + escapeHtml(a.ocObs || '') + '" placeholder="Ex.: aguardando o retorno da validação do cliente" onchange="ocSetObs(\'' + id + '\', this.value)" onkeydown="if(event.key===\'Enter\') this.blur()"></div></div>'
+    + '<div class="vd-flags">'
+      + flag(pri, 'Prioridade', '#EF4444', 'ocPrior(\'' + id + '\', ' + (!pri) + ')', 'Prioridade (marca a etiqueta Alta Urgência)')
+      + flag(pend, 'Pendência', '#F59E0B', 'ocPend(\'' + id + '\', ' + (!pend) + ')', 'Pendência', res)
+      + flag(res, 'Resolvido', '#22C55E', 'ocResolverClick(\'' + id + '\')', res ? 'Resolvida — clique para reabrir' : 'Marcar como resolvida')
+    + '</div>'
+    + '<div class="vd-quem"><span class="vd-av" style="--p:' + (VD_PESSOA[a.ocOrigem] || '#64748B') + '">' + escapeHtml((a.ocOrigem || '—').charAt(0)) + '</span><select aria-label="Responsável" title="Responsável" onchange="ocSetOrigem(\'' + id + '\', this.value)">' + opcoes + '</select></div>'
+    + '<div class="vd-tk"><input type="text" aria-label="Ticket" class="' + (ocTkRotulo(a.ocTicket) !== String(a.ocTicket || '') ? 'tk-fechado' : '') + '" value="' + escapeHtml(ocTkRotulo(a.ocTicket)) + '" data-raw="' + escapeHtml(a.ocTicket || '') + '" data-disp="' + escapeHtml(ocTkRotulo(a.ocTicket)) + '" placeholder="sem ticket" onfocus="ocTkFoco(this)" onblur="ocTkBlur(this)" onchange="ocSetTicket(\'' + id + '\', this.value)" onkeydown="if(event.key===\'Enter\') this.blur()"></div>'
+    + '<button type="button" class="oc-del" onclick="ocExcluir(\'' + id + '\')" title="Excluir esta ocorrência" aria-label="Excluir esta ocorrência"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v6M14 10v6"/></svg></button></div>';
 }
 
 function ocTelaHtml() {
   ocTkGarantir();   // busca no ERP a situação dos tickets citados (em segundo plano; redesenha sozinha quando chega)
   const todas = ocTodas();
   const lista = ocListaFiltrada();
-  const clientes = [...new Set(todas.map(a => a.clienteNome).filter(Boolean))].sort((x, y) => x.localeCompare(y));
   const grupos = new Map();
   lista.forEach(a => { const k = a.clienteNome || '(sem cliente)'; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(a); });
   const chaves = [...grupos.keys()].sort((x, y) => {
     const cx = ocClienteObj(x), cy = ocClienteObj(y);
     return ((cx && parseInt(cx.codigo, 10)) || 9999) - ((cy && parseInt(cy.codigo, 10)) || 9999) || x.localeCompare(y);
   });
+  const abertas = lista.filter(a => !ocResolvida(a));
+  const velha = abertas.reduce((m, a) => Math.max(m, a.criadoEm ? diasDesde(a.criadoEm) : 0), 0);
+  const quem = OC_ORIGENS.map(o => [o, abertas.filter(a => a.ocOrigem === o).length, VD_PESSOA[o] || '#64748B']);
+  quem.push(['Outro', abertas.filter(a => a.ocOrigem && !OC_ORIGENS.includes(a.ocOrigem)).length, '#94A3B8']);
+  quem.push(['Sem responsável', abertas.filter(a => !a.ocOrigem).length, '#64748B']);
+  const resumo = !todas.length ? '' : vdFaixa(vdKpi(abertas.length, 'em aberto', 'destaque') + vdKpi(new Set(abertas.map(a => a.clienteNome)).size, 'clientes')
+    + vdKpi(abertas.filter(ocPrioridade).length, 'com prioridade') + vdKpi(abertas.filter(a => !String(a.ocTicket || '').trim()).length, 'sem ticket')
+    + (ocTkStatus.size ? vdKpi(abertas.filter(ocTkTodosFechados).length, 'ticket já fechado no ERP', '', '#4ADE80') : '')
+    + vdKpi(velha + 'd', 'a mais antiga', '', '#FDBA74'), quem);
   const barra = '<div class="oc-barra">' + ocFiltrosCamposHtml()
     + '<span class="oc-esp"></span>'
     + '<button class="btn btn-sm" onclick="ocNova()">+ Nova ocorrência</button>'
@@ -11324,14 +11357,15 @@ function ocTelaHtml() {
     corpo = chaves.map(k => {
       const arr = grupos.get(k).slice().sort((a, b) => ((ocResolvida(a)) - (ocResolvida(b))) || (ocPrioridade(b) - ocPrioridade(a)) || String(a.criadoEm).localeCompare(String(b.criadoEm)));
       const ab = arr.filter(a => !ocResolvida(a)), sem = arr.filter(a => !String(a.ocTicket || '').trim()).length, pri = ab.filter(ocPrioridade).length;
-      const c = ocClienteObj(k);
-      return '<div class="oc-grupo"><div class="oc-grupo-topo"><b>' + escapeHtml(k) + '</b>' + (c && c.codigo ? '<small>#' + escapeHtml(c.codigo) + '</small>' : '')
-        + '<span class="oc-sel ab">' + ab.length + ' em aberto</span>' + (sem ? '<span class="oc-sel sem">' + sem + ' sem ticket</span>' : '') + (pri ? '<span class="oc-sel pri">' + pri + ' prioridade</span>' : '') + '</div>'
-        + '<div class="oc-scroll"><table class="oc-tab"><thead><tr><th>Data</th><th>Ocorrência</th><th class="c">Prioridade</th><th class="c">Pendência</th><th class="c">Resolvido</th><th>Responsável</th><th>Ticket</th><th class="x"></th></tr></thead><tbody>'
-+ arr.map(ocLinhaHtml).join('') + '</tbody></table></div></div>';
+      const fech = ab.filter(ocTkTodosFechados).length, c = ocClienteObj(k);
+      return '<div class="vd-oc-cli" style="--ac:' + vdCorCliente(k) + '"><div class="bk-ana-banner"><div class="bk-ana-av">' + escapeHtml(k.charAt(0)) + '</div>'
+        + '<div class="bk-ana-nome"><b>' + escapeHtml(k) + '</b>' + (c && c.codigo ? '<small>#' + escapeHtml(c.codigo) + '</small>' : '') + '</div>'
+        + (fech ? '<span class="vd-chip ok">✓ ' + fech + ' com ticket fechado: falta resolver</span>' : '')
+        + '<span class="vd-chip">' + ab.length + ' em aberto</span>' + (sem ? '<span class="vd-chip">' + sem + ' sem ticket</span>' : '') + (pri ? '<span class="vd-chip">' + pri + ' prioridade</span>' : '') + '</div>'
+        + arr.map(ocLinhaHtml).join('') + '</div>';
     }).join('');
   }
-  return '<div class="pv-topo"><div><h2 style="margin:0 0 4px;">Ocorrências da Digitação de pedido</h2><p class="bk-sub" style="margin:0;">As ocorrências são atividades marcadas como "Ocorrência da Digitação de pedido". O que não foi resolvido continua aparecendo nos dias seguintes.</p></div></div>' + barra + corpo;
+  return '<div class="vd-topo"><h2>Ocorrências da Digitação de pedido</h2><span title="As ocorrências são atividades marcadas como Ocorrência da Digitação de pedido">O que não foi resolvido continua aparecendo nos dias seguintes.</span></div>' + resumo + barra + corpo;
 }
 
 // ── gravação ──
@@ -11633,26 +11667,48 @@ function ocCopiarTickets() {
   .gd-busca { position: relative; margin: 4px 0 8px; }
   .gd-busca input { width: 100%; font: inherit; font-size: 16px; padding: 13px 14px 13px 14px; border-radius: 10px; border: 2px solid var(--border-light); background: var(--white); color: var(--text-main); outline: none; }
   .gd-busca input:focus { border-color: var(--green-mid); }
-  .gd-status { font-size: 12.5px; color: var(--gray-text); margin: 0 0 12px; min-height: 18px; }
-  .gd-cat { margin: 18px 0 8px; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gray-text); }
-  .gd-card { background: var(--white); color: var(--text-main); border: 1px solid var(--border-light); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; }
-  .gd-card h3 { margin: 0 0 8px; font-size: 15.5px; font-weight: 700; }
-  .gd-onde { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 0 0 10px; }
-  .gd-onde .lbl { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--gray-text); }
-  .gd-onde code { font-size: 12.5px; padding: 3px 8px; border-radius: 6px; background: rgba(127,127,127,.15); overflow-wrap: anywhere; }
   .gd-resp { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
   .gd-pend { margin: 10px 0 0; padding: 7px 11px; border-radius: 8px; background: rgba(245,158,11,.15); font-size: 12.5px; }
   .gd-imgs { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 0; }
   .gd-imgs img { max-width: 240px; max-height: 160px; object-fit: contain; border: 1px solid var(--border-light); border-radius: 8px; background: rgba(127,127,127,.1); cursor: zoom-in; }
   .gd-imgs img.grande { max-width: 100%; max-height: none; cursor: zoom-out; }
   .gd-fonte { display: inline-block; margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--green-mid); overflow-wrap: anywhere; }
-  .gd-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 12px; font-size: 12px; color: var(--gray-text); }
-  .gd-meta button { font: inherit; font-size: 12.5px; background: transparent; border: 0; color: var(--gray-text); cursor: pointer; padding: 3px 8px; border-radius: 6px; }
-  .gd-meta button:hover { color: var(--text-main); text-decoration: underline; }
-  .gd-meta button.del:hover { color: var(--red); }
+  .vd-hero { border-radius: 18px; padding: 22px 24px 18px; background: linear-gradient(135deg, #021F33 0%, #0B4A73 100%); color: #fff; box-shadow: 0 8px 22px rgba(2,31,51,.35); margin-bottom: 14px; }
+  .vd-hero-l { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .vd-hero h2 { margin: 0; color: #fff; font-size: 22px; }
+  .vd-hero p { margin: 3px 0 14px; color: #9FC4DD; font-size: 13px; }
+  .vd-busca-l { display: flex; gap: 10px; flex-wrap: wrap; }
+  .vd-hero .gd-busca { margin: 0; flex: 1; min-width: 240px; }
+  .vd-hero .gd-busca input, .vd-filtro { box-sizing: border-box; height: 50px; background: #fff; color: #0F172A; border: 0; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+  .vd-hero .gd-busca input { font-size: 16px; padding: 0 18px; }
+  .vd-filtro { font: inherit; font-size: 14px; font-weight: 700; padding: 0 14px; min-width: 240px; cursor: pointer; }
+  .vd-sug { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; font-size: 12px; color: #9FC4DD; }
+  .vd-sug button { font: inherit; font-size: 12.5px; font-weight: 600; padding: 5px 13px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.1); color: #fff; cursor: pointer; }
+  .vd-cont { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12.5px; color: var(--gray-text); margin: 0 2px 8px; }
+  .vd-cont:empty { display: none; }
+  .vd-cont button { font: inherit; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--border-light); background: transparent; color: var(--gray-text); cursor: pointer; }
+  #gd-lista { display: flex; flex-direction: column; gap: 8px; }
+  .vd-grupo { border: 1px solid var(--border-light); border-radius: 12px; background: var(--white); overflow: hidden; }
+  .vd-grupo-t { width: 100%; display: flex; align-items: center; gap: 11px; padding: 13px 16px; border: 0; background: transparent; font: inherit; cursor: pointer; text-align: left; color: var(--gray-text); }
+  .vd-grupo-t:hover { background: rgba(127,127,127,.1); }
+  .vd-grupo-t .seta { width: 12px; font-size: 12px; }
+  .vd-grupo-t .nome { font-size: 15px; font-weight: 800; color: color-mix(in srgb, var(--ac) 82%, var(--text-main)); }
+  .vd-grupo-t .qt { margin-left: auto; font-size: 12px; }
+  .vd-card { border-top: 1px solid var(--border-light); padding: 12px 16px 13px 39px; color: var(--text-main); }
+  .vd-card-l { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .vd-card h3 { margin: 0; font-size: 14.5px; overflow-wrap: anywhere; }
+  .vd-acoes { margin-left: auto; display: flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--gray-text); flex-wrap: wrap; }
+  .vd-acoes button { font: inherit; font-size: 12px; border: 0; background: transparent; color: var(--gray-text); cursor: pointer; padding: 2px 7px; border-radius: 6px; }
+  .vd-acoes button:hover { background: rgba(127,127,127,.15); color: var(--text-main); }
+  .vd-acoes button.del:hover { color: var(--red); }
+  .vd-onde { margin: 6px 0 0; font-size: 12.5px; color: var(--gray-text); overflow-wrap: anywhere; }
+  .vd-onde b { color: var(--text-main); }
+  .vd-card p.gd-resp { margin: 5px 0 0; font-size: 13.5px; line-height: 1.5; }
+  .vd-conf { margin: 6px 0 0; font-size: 12.5px; color: var(--gray-text); }
+  .vd-card mark { background: #FFE98A; color: #1a1a1a; border-radius: 3px; }
   .gd-vazio { padding: 26px 18px; text-align: center; border: 1px dashed var(--border-light); border-radius: 12px; color: var(--gray-text); }
   .gd-vazio strong { display: block; font-size: 16px; color: var(--text-main); margin-bottom: 6px; }
-  .gd-card mark, .gd-vazio mark { background: #FFE98A; color: #1a1a1a; border-radius: 3px; padding: 0 1px; }
+  .gd-vazio mark { background: #FFE98A; color: #1a1a1a; border-radius: 3px; padding: 0 1px; }
   .gd-form { background: var(--white); color: var(--text-main); border: 2px solid var(--green-mid); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
   .gd-form h3 { margin: 0 0 12px; font-size: 15.5px; }
   .gd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
@@ -11724,40 +11780,60 @@ async function guiaCarregar() {
   if (pvAba === 'guia') { if (guiaEditId === null) renderPedidoVenda(); else guiaPintarLista(); }
 }
 
+let vdCat = '', vdTermo = '';
+const vdAbertas = new Set(), vdFechadas = new Set();   // vdAbertas: sem busca · vdFechadas: durante a busca (que abre tudo)
+const VD_COR_CAT = { 'Parâmetro': '#2F80ED', 'Conta corrente / Flex': '#8B5CF6', 'Desconto': '#D97706', 'Preço': '#16A34A', 'Cadastro': '#0D9488', 'Rotina': '#DB2777', 'Outro': '#64748B' };
+const VD_COR_EXTRA = ['#0EA5E9', '#EF4444', '#A855F7', '#CA8A04', '#059669'];
+const vdCorCat = n => VD_COR_CAT[n] || VD_COR_EXTRA[[...n].reduce((h, ch) => h + ch.charCodeAt(0), 0) % VD_COR_EXTRA.length];
+const vdCatDe = e => e.categoria || 'Outro';
+const vdAberta = c => vdTermo ? !vdFechadas.has(c) : vdAbertas.has(c);
+function vdSetCat(c) { vdCat = c; if (c) { vdAbertas.add(c); vdFechadas.delete(c); } guiaPintarLista(); }
+function vdToggle(c) { const set = vdTermo ? vdFechadas : vdAbertas; if (set.has(c)) set.delete(c); else set.add(c); guiaPintarLista(); }
+function vdTodas(abrir) { (guiaDados || []).map(vdCatDe).forEach(c => { if (abrir) { vdAbertas.add(c); vdFechadas.delete(c); } else { vdAbertas.delete(c); vdFechadas.add(c); } }); guiaPintarLista(); }
+
 function guiaCardHtml(e, toks) {
-  let h = '<article class="gd-card"><h3>' + guiaDestaque(e.titulo, toks) + '</h3>';
-  if (e.onde) h += '<p class="gd-onde"><span class="lbl">Onde está</span><code>' + guiaDestaque(e.onde, toks) + '</code></p>';
+  let h = '<article class="vd-card"><div class="vd-card-l"><h3>' + guiaDestaque(e.titulo, toks) + '</h3><span class="vd-acoes">'
+    + (e.atualizado_em ? 'atualizado em ' + formatDate(String(e.atualizado_em).slice(0, 10)) : '') + (e.atualizado_por ? ' por ' + escapeHtml(e.atualizado_por) : '')
+    + (guiaPodeEditar() ? '<button type="button" onclick="guiaEditar(\'' + e.id + '\')">Editar</button><button type="button" class="del" onclick="guiaExcluir(\'' + e.id + '\')">Excluir</button>' : '') + '</span></div>';
+  if (e.onde) h += '<div class="vd-onde">Onde está: <b>' + guiaDestaque(e.onde, toks) + '</b></div>';
   if (e.resposta) h += '<p class="gd-resp">' + guiaDestaque(e.resposta, toks) + '</p>';
   const imgs = Array.isArray(e.imagens) ? e.imagens : [];
   if (imgs.length) h += '<div class="gd-imgs">' + imgs.map(i => '<img src="' + escapeHtml(i.url) + '" alt="Imagem da rotina" loading="lazy" onclick="this.classList.toggle(\'grande\')">').join('') + '</div>';
   if (e.link && /^https?:\/\//i.test(e.link)) h += '<a class="gd-fonte" href="' + escapeHtml(e.link) + '" target="_blank" rel="noopener">Ver na documentação (TOTVS) ↗</a>';
-  if (e.pendente) h += '<p class="gd-pend"><b>A confirmar:</b> ' + guiaDestaque(e.pendente, toks) + '</p>';
-  h += '<div class="gd-meta"><span>' + escapeHtml(e.categoria || '') + (e.atualizado_em ? ' · atualizado em ' + formatDate(String(e.atualizado_em).slice(0, 10)) : '') + (e.atualizado_por ? ' por ' + escapeHtml(e.atualizado_por) : '') + '</span>';
-  if (guiaPodeEditar()) h += '<span><button type="button" onclick="guiaEditar(\'' + e.id + '\')">Editar</button><button type="button" class="del" onclick="guiaExcluir(\'' + e.id + '\')">Excluir</button></span>';
-  return h + '</div></article>';
+  if (e.pendente) h += '<div class="vd-conf"><b>A confirmar:</b> ' + guiaDestaque(e.pendente, toks) + '</div>';
+  return h + '</article>';
 }
 function guiaPintarLista() {
-  const box = document.getElementById('gd-lista'), st = document.getElementById('gd-status');
+  const box = document.getElementById('gd-lista'), sel = document.getElementById('vd-filtro'), cont = document.getElementById('vd-cont');
   if (!box) return;
-  const termo = guiaQ.trim(), dados = guiaDados || [];
-  if (!termo) {
-    if (st) st.textContent = dados.length + (dados.length === 1 ? ' item no guia' : ' itens no guia');
-    if (!dados.length) { box.innerHTML = '<div class="gd-vazio"><strong>O guia ainda está vazio</strong>' + (guiaPodeEditar() ? 'Use "+ Novo item" para cadastrar o primeiro.' : 'Edimilson e Gilson cadastram os itens.') + '</div>'; return; }
-    const g = {};
-    dados.slice().sort((a, b) => String(a.titulo).localeCompare(String(b.titulo), 'pt-BR')).forEach(e => { (g[e.categoria || 'Outro'] = g[e.categoria || 'Outro'] || []).push(e); });
-    const ordem = GUIA_CATS.filter(c => g[c]).concat(Object.keys(g).filter(c => !GUIA_CATS.includes(c)));
-    box.innerHTML = ordem.map(c => '<div class="gd-cat">' + escapeHtml(c) + '</div>' + g[c].map(e => guiaCardHtml(e, [])).join('')).join('');
-    return;
-  }
-  const toks = guiaTokens(termo), achados = guiaBuscaItens(toks);
-  if (!achados.length) {
-    if (st) st.textContent = 'Nenhum resultado';
-    box.innerHTML = '<div class="gd-vazio"><strong>Não foi encontrado no repositório</strong>Nada cadastrado para “' + escapeHtml(termo) + '”. Tente outra palavra, o número da rotina ou o nome da tabela.'
+  const dados = guiaDados || [], termo = guiaQ.trim(), toks = termo ? guiaTokens(termo) : [];
+  if (termo !== vdTermo) { vdTermo = termo; vdFechadas.clear(); }
+  // categorias vêm dos itens cadastrados: categoria nova entra sozinha no filtro e nos grupos
+  const nomes = [...new Set(dados.map(vdCatDe))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  if (vdCat && !nomes.includes(vdCat)) vdCat = '';
+  const base = termo ? guiaBuscaItens(toks) : dados.slice().sort((a, b) => String(a.titulo).localeCompare(String(b.titulo), 'pt-BR'));
+  if (sel) sel.innerHTML = '<option value="">Categoria: todas (' + base.length + ')</option>'
+    + nomes.map(c => '<option value="' + escapeHtml(c) + '"' + (vdCat === c ? ' selected' : '') + '>' + escapeHtml(c) + ' (' + base.filter(e => vdCatDe(e) === c).length + ')</option>').join('');
+  const vis = base.filter(e => !vdCat || vdCatDe(e) === vdCat);
+  if (!vis.length) {
+    if (cont) cont.innerHTML = '';
+    if (!dados.length) box.innerHTML = '<div class="gd-vazio"><strong>O guia ainda está vazio</strong>' + (guiaPodeEditar() ? 'Use "+ Novo item" para cadastrar o primeiro.' : 'Edimilson e Gilson cadastram os itens.') + '</div>';
+    else if (base.length) box.innerHTML = '<div class="gd-vazio"><strong>Nada nesta categoria</strong>Há ' + base.length + ' em outras categorias.<div style="margin-top:14px"><button class="btn btn-sm" onclick="vdSetCat(\'\')">Ver todas</button></div></div>';
+    else box.innerHTML = '<div class="gd-vazio"><strong>Não foi encontrado no repositório</strong>Nada cadastrado para “' + escapeHtml(termo) + '”. Tente outra palavra, o número da rotina ou o nome da tabela.'
       + (guiaPodeEditar() ? '<div style="margin-top:14px"><button class="btn btn-sm" onclick="guiaNovo(true)">+ Cadastrar este assunto</button></div>' : '<br>Se o assunto for novo, peça a Edimilson ou Gilson para cadastrar.') + '</div>';
     return;
   }
-  if (st) st.textContent = achados.length + (achados.length === 1 ? ' resultado' : ' resultados');
-  box.innerHTML = achados.map(e => guiaCardHtml(e, toks)).join('');
+  // na busca, a categoria com o melhor resultado vem primeiro
+  const ordem = termo ? [...new Set(vis.map(vdCatDe))] : nomes.filter(c => vis.some(e => vdCatDe(e) === c));
+  const todasAbertas = ordem.every(vdAberta);
+  if (cont) cont.innerHTML = '<span>' + vis.length + (vis.length === 1 ? ' item' : ' itens') + ' em ' + ordem.length + (ordem.length === 1 ? ' categoria' : ' categorias') + '</span>'
+    + '<button type="button" onclick="vdTodas(' + !todasAbertas + ')">' + (todasAbertas ? '▴ Recolher todas' : '▾ Expandir todas') + '</button>';
+  box.innerHTML = ordem.map(c => {
+    const itens = vis.filter(e => vdCatDe(e) === c), ab = vdAberta(c);
+    return '<div class="vd-grupo" style="--ac:' + vdCorCat(c) + '"><button type="button" class="vd-grupo-t" aria-expanded="' + ab + '" data-c="' + escapeHtml(c) + '" onclick="vdToggle(this.dataset.c)">'
+      + '<span class="seta">' + (ab ? '▼' : '▶') + '</span><span class="nome">' + escapeHtml(c) + '</span><span class="qt">' + itens.length + (itens.length === 1 ? ' item' : ' itens') + '</span></button>'
+      + (ab ? itens.map(e => guiaCardHtml(e, toks)).join('') : '') + '</div>';
+  }).join('');
 }
 function guiaBuscar(v) { guiaQ = v || ''; guiaPintarLista(); }
 
@@ -11765,12 +11841,14 @@ function guiaTelaHtml() {
   const aviso = guiaErro === 'tabela'
     ? '<div class="pv-aviso">⚠ A tabela do guia ainda não existe no Supabase. Rode o arquivo <code>migracao-guia-pedidos.sql</code> no SQL Editor do projeto <b>implantation</b> e clique na aba de novo.</div>'
     : (guiaErro ? '<div class="pv-aviso">⚠ Não consegui ler o guia (' + escapeHtml(guiaErro) + ').</div>' : '');
-  return '<div class="pv-topo"><div><h2 style="margin:0 0 4px;">Guia da Digitação de pedido</h2><p class="bk-sub" style="margin:0;">Digite o assunto, a rotina, a tabela ou o campo para ver a resposta. '
-    + (guiaPodeEditar() ? '' : 'Só Edimilson e Gilson incluem e excluem itens.') + '</p></div>'
-    + '<div class="pv-acoes">' + (guiaPodeEditar() && !guiaErro ? '<button class="btn btn-sm" onclick="guiaNovo()">+ Novo item</button>' : '') + '</div></div>'
-    + aviso
-    + '<div class="gd-busca"><input id="gd-q" type="search" autocomplete="off" spellcheck="false" placeholder="Ex.: validade do orçamento, 2314, desconto flex" value="' + escapeHtml(guiaQ) + '" oninput="guiaBuscar(this.value)"></div>'
-    + '<div class="gd-status" id="gd-status"></div><div id="gd-form"></div><div id="gd-lista"></div>';
+  const n = (guiaDados || []).length;
+  const sug = ['validade do orçamento', '2314', 'desconto flexível', 'rotina 561'];
+  return aviso + '<div class="vd-hero"><div class="vd-hero-l"><h2>O que você quer saber?</h2>' + (guiaPodeEditar() && !guiaErro ? '<button class="btn btn-sm" onclick="guiaNovo()">+ Novo item</button>' : '') + '</div>'
+    + '<p>Guia da Digitação de pedido · ' + n + (n === 1 ? ' item' : ' itens') + '. Digite o assunto, a rotina, a tabela ou o campo.' + (guiaPodeEditar() ? '' : ' Só Edimilson e Gilson incluem e excluem itens.') + '</p>'
+    + '<div class="vd-busca-l"><div class="gd-busca"><input id="gd-q" type="search" autocomplete="off" spellcheck="false" aria-label="Buscar no guia" placeholder="Ex.: validade do orçamento, 2314, desconto flex" value="' + escapeHtml(guiaQ) + '" oninput="guiaBuscar(this.value)"></div>'
+    + '<select id="vd-filtro" class="vd-filtro" aria-label="Categoria" onchange="vdSetCat(this.value)"></select></div>'
+    + (n ? '<div class="vd-sug">Sugestões:' + sug.map(t => '<button type="button" onclick="document.getElementById(\'gd-q\').value=\'' + t + '\';guiaBuscar(\'' + t + '\')">' + t + '</button>').join('') + '</div>' : '')
+    + '</div><div class="vd-cont" id="vd-cont"></div><div id="gd-form"></div><div id="gd-lista"></div>';
 }
 function guiaRender(el) {
   if (guiaDados === null) {
@@ -11854,6 +11932,7 @@ async function guiaSalvar() {
   if (error) { alert('Não consegui salvar: ' + error.message + (/row-level|permission|policy/i.test(error.message) ? '\n\nSó Edimilson e Gilson podem incluir e editar itens do guia.' : '')); return; }
   guiaLimparStorage(guiaImgsOrig.filter(o => !guiaImgs.some(i => i.path === o.path)).map(o => o.path));   // imagens removidas na edição
   if (novo) guiaDados.push(data); else guiaDados = guiaDados.map(x => x.id === data.id ? data : x);
+  const cat = vdCatDe(data); vdAbertas.add(cat); vdFechadas.delete(cat); if (vdCat && vdCat !== cat) vdCat = '';
   guiaEditId = null; guiaImgs = []; guiaImgsOrig = [];
   const b = document.getElementById('gd-form'); if (b) b.innerHTML = '';
   guiaPintarLista();
@@ -11879,18 +11958,36 @@ async function guiaExcluir(id) {
   .pd-datas input[type=date] { font-family: inherit; font-size: 13px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--border-light); background: var(--white); color: var(--text-main); }
   .pd-info { margin: 0 0 12px; font-size: 12.5px; color: var(--gray-text); }
   .pd-info b { color: var(--text-main); }
-  .pd-quadro { border: 1px solid var(--border-light); border-radius: 14px; background: var(--white); overflow-x: auto; }
   .pd-tab { width: 100%; border-collapse: collapse; font-size: 14px; }
   .pd-tab th { text-align: left; font-size: 12px; font-weight: 700; color: var(--gray-text); padding: 12px 16px; border-bottom: 1px solid var(--border-light); vertical-align: bottom; }
   .pd-tab td { padding: 12px 16px; border-bottom: 1px solid rgba(127, 127, 127, .15); }
   .pd-tab th.n, .pd-tab td.n { text-align: right; font-variant-numeric: tabular-nums; }
   .pd-tab tbody tr:hover td { background: rgba(127, 127, 127, .06); }
   .pd-tab tfoot td { font-weight: 800; border-bottom: 0; border-top: 2px solid var(--border-light); }
-  .pd-tab td.pd-nome { font-weight: 600; }
-  .pd-zero { color: var(--gray-text); opacity: .6; }
-  .pd-nota { margin: 10px 2px 0; font-size: 12px; color: var(--gray-text); }
-  .pd-nao { font-family: inherit; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; border: 0; border-radius: 8px; padding: 3px 11px; cursor: pointer; background: rgba(245, 158, 11, .16); color: var(--text-main); text-decoration: underline; text-decoration-color: #F59E0B; text-underline-offset: 3px; }
-  .pd-nao:hover { background: rgba(245, 158, 11, .32); }
+  .vd-tab { width: 100%; border-collapse: separate; border-spacing: 0 8px; font-size: 14px; }
+  .vd-tab th { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--gray-text); text-align: right; padding: 0 16px 2px; vertical-align: bottom; }
+  .vd-tab th:first-child { text-align: left; }
+  .vd-tab td { padding: 12px 16px; background: rgba(127,127,127,.08); text-align: right; font-variant-numeric: tabular-nums; font-size: 17px; font-weight: 700; }
+  .vd-tab td:first-child { text-align: left; border-radius: 14px 0 0 14px; border-left: 5px solid var(--ac, #5EEAD4); font-size: 14px; }
+  .vd-tab td:last-child { border-radius: 0 14px 14px 0; background: color-mix(in srgb, var(--ac, #5EEAD4) 14%, transparent); min-width: 150px; }
+  .vd-tab tbody tr:hover td:not(:last-child) { background: rgba(127,127,127,.15); }
+  .vd-tab tfoot td { background: #04263F; color: #fff; }
+  .vd-tab small { display: block; white-space: nowrap; font-size: 11px; font-weight: 600; color: var(--gray-text); }
+  .vd-tab tfoot small { color: #9FC4DD; }
+  .vd-tab .z { color: var(--gray-text); font-weight: 500; }
+  .vd-tab tfoot .z { color: #9FC4DD; }
+  .vd-emp { display: flex; align-items: center; gap: 11px; }
+  .vd-emp .vd-av { width: 36px; height: 36px; font-size: 15px; --p: var(--ac); }
+  .pd-nao { font-family: inherit; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; border: 0; border-radius: 999px; padding: 4px 14px; cursor: pointer; background: rgba(245,158,11,.2); color: color-mix(in srgb, #F59E0B 70%, var(--text-main)); }
+  .pd-nao:hover { background: rgba(245,158,11,.36); }
+  .vd-tab tfoot .pd-nao { color: #FCD34D; }
+  .vd-barra-mini { height: 6px; border-radius: 999px; background: rgba(127,127,127,.2); margin-top: 6px; overflow: hidden; }
+  .vd-barra-mini i { display: block; height: 100%; background: var(--ac); border-radius: 999px; }
+  .vd-sem { font-size: 12.5px; color: var(--gray-text); margin: 2px 2px 10px; }
+  .vd-como { font-size: 12px; color: var(--gray-text); margin: 8px 2px 0; }
+  .vd-como summary { cursor: pointer; font-weight: 700; }
+  .vd-como p { margin: 6px 0 0; }
+  .pd-erro { display: block; margin-top: 3px; font-size: 12px; color: var(--red); }
   .pd-over { position: fixed; inset: 0; z-index: 1200; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; padding: 20px; }
   .pd-modal { width: min(940px, 100%); max-height: 86vh; display: flex; flex-direction: column; border-radius: 16px; background: var(--white); color: var(--text-main); border: 1px solid var(--border-light); overflow: hidden; }
   .pd-modal-topo { display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px 6px; }
@@ -11965,10 +12062,6 @@ function pdRepintar() {
   if (corpo) corpo.innerHTML = pdCorpoHtml();
 }
 const pdNum = n => (Number(n) || 0).toLocaleString('pt-BR');
-const pdCel = n => '<td class="n' + (n ? '' : ' pd-zero') + '">' + pdNum(n) + '</td>';
-const pdCelErp = (n, canc) => !canc ? pdCel(n)
-  : '<td class="n">' + pdNum(n) + '<span style="display:block;white-space:nowrap;font-size:11px;font-weight:500;color:var(--gray-text)">' + pdNum(canc) + (canc === 1 ? ' cancelado' : ' cancelados') + '</span></td>';
-
 function pdCorpoHtml() {
   const { desde, ate } = pdIntervalo(), chave = desde + '|' + ate, c = pdCache.get(chave);
   const per = desde === ate ? formatDate(desde) : formatDate(desde) + ' a ' + formatDate(ate);
@@ -11991,16 +12084,29 @@ function pdCorpoHtml() {
   linhas.sort((a, b) => b.dig - a.dig || a.nome.localeCompare(b.nome));
   const t = linhas.reduce((s, l) => ({ dig: s.dig + l.dig, ped: s.ped + l.ped, orc: s.orc + l.orc, pedNao: s.pedNao + l.pedNao, orcNao: s.orcNao + l.orcNao,
     pedCanc: s.pedCanc + l.pedCanc, orcCanc: s.orcCanc + l.orcCanc }), { dig: 0, ped: 0, orc: 0, pedNao: 0, orcNao: 0, pedCanc: 0, orcCanc: 0 });
-  const semDado = '<td class="n pd-zero">—</td>';
-  const celNao = (l, n, tipo) => !temNao ? semDado : !n ? pdCel(0)
-    : '<td class="n"><button type="button" class="pd-nao" title="Ver a lista" onclick="pdAbrirNao(' + l.id + ',\'' + tipo + '\')">' + pdNum(n) + '</button></td>';
   const aviso = temNao ? '' : '<div class="pd-info" style="color:var(--red)">Os “não enviados” aparecem depois de publicar a versão atual da função tickets-erp.</div>';
   const avisoCanc = (c.versao || 0) >= 12 ? '' : '<div class="pd-info" style="color:var(--red)">Os cancelados no ERP ainda estão fora destes números: publique a versão atual da função tickets-erp.</div>';
-  return info + aviso + avisoCanc + '<div class="pd-quadro"><table class="pd-tab"><thead><tr><th>Empresa</th><th class="n">Pedidos digitados</th><th class="n">Pedidos no ERP</th><th class="n">Pedidos não enviados</th><th class="n">Orçamentos no ERP</th><th class="n">Orçamentos não enviados</th><th class="n">Total enviado</th></tr></thead><tbody>'
-    + linhas.map(l => '<tr><td class="pd-nome">' + escapeHtml(l.nome) + '</td>' + pdCel(l.dig) + pdCelErp(l.ped, l.pedCanc) + celNao(l, l.pedNao, 'Pedido') + pdCelErp(l.orc, l.orcCanc) + celNao(l, l.orcNao, 'Orcamento') + pdCelErp(l.ped + l.orc, l.pedCanc + l.orcCanc) + '</tr>').join('')
-    + '</tbody><tfoot><tr><td>Total</td>' + pdCel(t.dig) + pdCelErp(t.ped, t.pedCanc) + (temNao ? pdCel(t.pedNao) : semDado) + pdCelErp(t.orc, t.orcCanc) + (temNao ? pdCel(t.orcNao) : semDado) + pdCelErp(t.ped + t.orc, t.pedCanc + t.orcCanc) + '</tr></tfoot></table></div>'
-    + '<div class="pd-nota">“Pedidos digitados” conta o dia em que foram criados no Intelipulse e inclui cancelados e em aberto. “Pedidos no ERP” e “Orçamentos no ERP” contam o dia em que entraram no ERP (Winthor), só do que foi digitado no Intelipulse, incluindo o que foi cancelado depois (a linha menor diz quantos) — um pedido de ontem que o ERP gravou hoje entra hoje.</div>'
-    + '<div class="pd-nota">“Não enviados” conta o que foi criado no período, não tem número no ERP e não está cancelado nem perdido (o de hoje pode ainda estar sendo digitado). Fica de fora o orçamento que já existe no ERP e só foi reaberto. Como as datas usadas são diferentes, as colunas não somam entre si.</div>';
+  const canc = n => n ? '<small>' + pdNum(n) + (n === 1 ? ' cancelado' : ' cancelados') + '</small>' : '';
+  const num = (v, nc) => '<td' + (v ? '' : ' class="z"') + '>' + pdNum(v) + canc(nc) + '</td>';
+  const semDado = '<td class="z">—</td>';
+  const nao = (v, id, tipo) => !temNao ? semDado : !v ? num(0) : '<td><button type="button" class="pd-nao" title="Ver a lista" onclick="pdAbrirNao(' + id + ',\'' + tipo + '\')">' + pdNum(v) + '</button></td>';
+  // empresas sem nenhum movimento saem da tabela e vão para uma frase no rodapé
+  const comMov = linhas.filter(l => l.dig || l.ped || l.orc || l.pedNao || l.orcNao), sem = linhas.filter(l => !comMov.includes(l));
+  const resumo = vdFaixa(vdKpi(pdNum(t.dig), 'pedidos digitados') + vdKpi(pdNum(t.ped), 'pedidos no ERP') + vdKpi(pdNum(t.orc), 'orçamentos no ERP') + vdKpi(pdNum(t.ped + t.orc), 'total enviado', 'destaque')
+    + vdKpi(temNao ? pdNum(t.pedNao) : '—', 'pedidos não enviados', '', '#FBBF24') + vdKpi(temNao ? pdNum(t.orcNao) : '—', 'orçamentos não enviados', '', '#FBBF24'),
+    comMov.map(l => [l.nome, l.ped + l.orc, vdCorCliente(l.nome)]));
+  const total = t.ped + t.orc || 1;
+  const tabela = !comMov.length ? '<div class="pv-vazio">Nenhum movimento no período.</div>'
+    : '<div style="overflow-x:auto"><table class="vd-tab"><thead><tr><th>Empresa</th><th>Pedidos digitados</th><th>Pedidos no ERP</th><th>Pedidos não enviados</th><th>Orçamentos no ERP</th><th>Orçamentos não enviados</th><th>Total enviado</th></tr></thead><tbody>'
+    + comMov.map(l => '<tr style="--ac:' + vdCorCliente(l.nome) + '"><td><div class="vd-emp"><span class="vd-av">' + escapeHtml(l.nome.charAt(0)) + '</span>' + escapeHtml(l.nome) + '</div></td>'
+      + num(l.dig) + num(l.ped, l.pedCanc) + nao(l.pedNao, l.id, 'Pedido') + num(l.orc, l.orcCanc) + nao(l.orcNao, l.id, 'Orcamento')
+      + '<td>' + pdNum(l.ped + l.orc) + canc(l.pedCanc + l.orcCanc) + '<div class="vd-barra-mini"><i style="width:' + Math.round((l.ped + l.orc) / total * 100) + '%"></i></div></td></tr>').join('')
+    + '</tbody><tfoot><tr><td>Total</td>' + num(t.dig) + num(t.ped, t.pedCanc) + (temNao ? num(t.pedNao) : semDado) + num(t.orc, t.orcCanc) + (temNao ? num(t.orcNao) : semDado) + num(t.ped + t.orc, t.pedCanc + t.orcCanc) + '</tr></tfoot></table></div>';
+  return info + aviso + avisoCanc + resumo + tabela
+    + (comMov.length && sem.length ? '<div class="vd-sem">Sem movimento no período: ' + sem.map(l => escapeHtml(l.nome)).join(', ') + '</div>' : '')
+    + '<details class="vd-como"><summary>Como os números são contados</summary>'
+    + '<p>“Pedidos digitados” conta o dia em que foram criados no Intelipulse e inclui cancelados e em aberto. “Pedidos no ERP” e “Orçamentos no ERP” contam o dia em que entraram no ERP (Winthor), só do que foi digitado no Intelipulse, incluindo o que foi cancelado depois (a linha menor diz quantos) — um pedido de ontem que o ERP gravou hoje entra hoje.</p>'
+    + '<p>“Não enviados” conta o que foi criado no período, não tem número no ERP e não está cancelado nem perdido (o de hoje pode ainda estar sendo digitado). Fica de fora o orçamento que já existe no ERP e só foi reaberto. Como as datas usadas são diferentes, as colunas não somam entre si.</p></details>';
 }
 function pdNomeEmpresa(id, reserva) {
   const cli = (typeof tkClienteDoPainel === 'function') ? tkClienteDoPainel(id) : null;
