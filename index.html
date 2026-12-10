@@ -1497,7 +1497,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.10.3</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.10.4</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -11682,6 +11682,9 @@ function ocCopiarTickets() {
   .vd-hero .gd-busca input, .vd-filtro { box-sizing: border-box; height: 50px; background: #fff; color: #0F172A; border: 0; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
   .vd-hero .gd-busca input { font-size: 16px; padding: 0 18px; }
   .vd-filtro { font: inherit; font-size: 14px; font-weight: 700; padding: 0 14px; min-width: 240px; cursor: pointer; }
+  .vd-limpar { font: inherit; font-size: 14px; font-weight: 700; height: 50px; padding: 0 18px; border-radius: 12px; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.14); color: #fff; cursor: pointer; white-space: nowrap; }
+  .vd-limpar:hover { background: rgba(255,255,255,.26); }
+  .vd-limpar[hidden] { display: none; }
   .vd-sug { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; font-size: 12px; color: #9FC4DD; }
   .vd-sug button { font: inherit; font-size: 12.5px; font-weight: 600; padding: 5px 13px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.1); color: #fff; cursor: pointer; }
   .vd-cont { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12.5px; color: var(--gray-text); margin: 0 2px 8px; }
@@ -11791,6 +11794,13 @@ function vdSetCat(c) { vdCat = c; if (c) { vdAbertas.add(c); vdFechadas.delete(c
 function vdToggle(c) { const set = vdTermo ? vdFechadas : vdAbertas; if (set.has(c)) set.delete(c); else set.add(c); guiaPintarLista(); }
 function vdTodas(abrir) { (guiaDados || []).map(vdCatDe).forEach(c => { if (abrir) { vdAbertas.add(c); vdFechadas.delete(c); } else { vdAbertas.delete(c); vdFechadas.add(c); } }); guiaPintarLista(); }
 
+// volta a tela ao começo: sem busca, todas as categorias e tudo retraído
+function vdLimpar() {
+  guiaQ = ''; vdTermo = ''; vdCat = ''; vdAbertas.clear(); vdFechadas.clear();
+  const i = document.getElementById('gd-q'); if (i) { i.value = ''; i.focus(); }
+  guiaPintarLista();
+}
+
 function guiaCardHtml(e, toks) {
   let h = '<article class="vd-card"><div class="vd-card-l"><h3>' + guiaDestaque(e.titulo, toks) + '</h3><span class="vd-acoes">'
     + (e.atualizado_em ? 'atualizado em ' + formatDate(String(e.atualizado_em).slice(0, 10)) : '') + (e.atualizado_por ? ' por ' + escapeHtml(e.atualizado_por) : '')
@@ -11811,8 +11821,9 @@ function guiaPintarLista() {
   // categorias vêm dos itens cadastrados: categoria nova entra sozinha no filtro e nos grupos
   const nomes = [...new Set(dados.map(vdCatDe))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   if (vdCat && !nomes.includes(vdCat)) vdCat = '';
+  const limpar = document.getElementById('vd-limpar'); if (limpar) limpar.hidden = !(termo || vdCat);
   const base = termo ? guiaBuscaItens(toks) : dados.slice().sort((a, b) => String(a.titulo).localeCompare(String(b.titulo), 'pt-BR'));
-  if (sel) sel.innerHTML = '<option value="">Categoria: todas (' + base.length + ')</option>'
+  if (sel) sel.innerHTML = '<option value="">Todas as categorias (' + base.length + ')</option>'
     + nomes.map(c => '<option value="' + escapeHtml(c) + '"' + (vdCat === c ? ' selected' : '') + '>' + escapeHtml(c) + ' (' + base.filter(e => vdCatDe(e) === c).length + ')</option>').join('');
   const vis = base.filter(e => !vdCat || vdCatDe(e) === vdCat);
   if (!vis.length) {
@@ -11846,7 +11857,8 @@ function guiaTelaHtml() {
   return aviso + '<div class="vd-hero"><div class="vd-hero-l"><h2>O que você quer saber?</h2>' + (guiaPodeEditar() && !guiaErro ? '<button class="btn btn-sm" onclick="guiaNovo()">+ Novo item</button>' : '') + '</div>'
     + '<p>Guia da Digitação de pedido · ' + n + (n === 1 ? ' item' : ' itens') + '. Digite o assunto, a rotina, a tabela ou o campo.' + (guiaPodeEditar() ? '' : ' Só Edimilson e Gilson incluem e excluem itens.') + '</p>'
     + '<div class="vd-busca-l"><div class="gd-busca"><input id="gd-q" type="search" autocomplete="off" spellcheck="false" aria-label="Buscar no guia" placeholder="Ex.: validade do orçamento, 2314, desconto flex" value="' + escapeHtml(guiaQ) + '" oninput="guiaBuscar(this.value)"></div>'
-    + '<select id="vd-filtro" class="vd-filtro" aria-label="Categoria" onchange="vdSetCat(this.value)"></select></div>'
+    + '<select id="vd-filtro" class="vd-filtro" aria-label="Categoria" onchange="vdSetCat(this.value)"></select>'
+    + '<button type="button" id="vd-limpar" class="vd-limpar" onclick="vdLimpar()" title="Limpa a busca e o filtro de categoria" hidden>↺ Mostrar todos</button></div>'
     + (n ? '<div class="vd-sug">Sugestões:' + sug.map(t => '<button type="button" onclick="document.getElementById(\'gd-q\').value=\'' + t + '\';guiaBuscar(\'' + t + '\')">' + t + '</button>').join('') + '</div>' : '')
     + '</div><div class="vd-cont" id="vd-cont"></div><div id="gd-form"></div><div id="gd-lista"></div>';
 }
