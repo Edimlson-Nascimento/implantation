@@ -1497,7 +1497,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.11.4</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.11.5</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -12662,7 +12662,7 @@ function usoClassifica(c, d) {
   else if (um) r.mensagens = [um.total > 0 ? 'U' : 'N', usoFmt(um.total) + (um.total === 1 ? ' mensagem · média ' : ' mensagens · média ') + usoFmt(um.media) + ' por usuário ativo' + (um.enviaram && um.enviaram < ativos.length ? ' (' + usoFmt(um.mediaEnvio) + ' entre os ' + um.enviaram + ' que enviaram)' : '') + (d.msgsParcial ? ' · leitura parcial' : '') + (d.msgsLendo ? ' · atualizando…' : '')];
   else if (d.msgsErro) r.mensagens = Q('não consegui ler: ' + d.msgsErro);
   else if (d.conversaOk && d.versao < 25) r.mensagens = Q('a medir (publique a função tickets-erp e atualize a leitura)');
-  else r.mensagens = Q('lendo as mensagens…');
+  else r.mensagens = Q('lendo as mensagens…' + (d.msgsProg ? ' (' + d.msgsProg + ' de 30 dias)' : ''));
   // agenda recorrente: usa = pessoas fecharam agendas em 5 ou mais dias (o sistema também fecha sozinho, e isso não conta)
   const pl = usoN(d, 'agenda', 'planos'), t30 = usoN(d, 'agenda', 'tickets30');
   const af = usoN(d, 'agenda', 'fechados_pessoa'), aq = usoN(d, 'agenda', 'pessoas'), ad = usoN(d, 'agenda', 'dias');
@@ -12822,22 +12822,36 @@ async function usoLerCliente({ c, emp }) {   // emp vem da fila: o ERP pode esta
 }
 // Mensagens: só do cliente aberto no detalhe (fila própria, um por vez, janelas de 3 dias, 3 em paralelo)
 let usoMsgsFila = Promise.resolve();
+const usoBaseGrande = new Set();   // empresas em que contar mensagens estoura o tempo: já vão dia a dia, sem tentar de novo a janela longa
 async function usoLerMsgs(emp, e, token) {
   const hoje = todayStr(), ini = addDays(hoje, -29), soma = new Map(), jan = [];
   for (let a = ini; a <= hoje; a = addDays(a, 3)) { const b = addDays(a, 2); jan.push([a, b > hoje ? hoje : b]); }
-  let parcial = false;
+  let parcial = false, diario = false, feitos = 0;
+  const totalDias = 30;
+  e.msgsProg = 0;
+  if (usoBaseGrande.has(emp)) diario = true;
   const janela = async (a, b) => {
     const j = await usoChamar('modo=uso_msgs&empresa=' + emp + '&desde=' + a + '&ate=' + b, token);
     if (!Array.isArray(j.uso_msgs)) throw new Error('a função tickets-erp publicada é antiga: publique a versão atual.');
     j.uso_msgs.forEach(x => soma.set(String(x.u), (soma.get(String(x.u)) || 0) + (Number(x.n) || 0)));
   };
+  const andou = (a, b) => { feitos += Math.round((new Date(b) - new Date(a)) / 86400000) + 1; e.msgsProg = Math.min(totalDias, feitos); usoRepintar(); };
+  const porDia = async (a, b) => {
+    for (let d = a; d <= b; d = addDays(d, 1)) { try { await janela(d, d); } catch (e3) { if (!/timeout/i.test(e3.message)) throw e3; parcial = true; } }
+  };
   try {
     await usoPool(jan, 3, async ([a, b]) => {
-      try { await janela(a, b); }
-      catch (e2) {
-        if (!/timeout/i.test(e2.message)) throw e2;
-        for (let d = a; d <= b; d = addDays(d, 1)) { try { await janela(d, d); } catch (e3) { if (!/timeout/i.test(e3.message)) throw e3; parcial = true; } }
+      // base grande: depois do primeiro estouro de tempo as demais janelas já vão dia a dia (sem esperar o limite de novo)
+      if (diario) await porDia(a, b);
+      else {
+        try { await janela(a, b); }
+        catch (e2) {
+          if (!/timeout/i.test(e2.message)) throw e2;
+          diario = true; usoBaseGrande.add(emp);
+          await porDia(a, b);
+        }
       }
+      andou(a, b);
     });
     e.msgs = soma; e.msgsParcial = parcial; e.msgsErro = '';
   } catch (err) { e.msgsErro = (err && err.message) || String(err); }
@@ -13069,25 +13083,31 @@ async function relcLer(c, aviso) {
     if (!r.relatorio_msgs) throw new Error('sem resposta');
     Object.keys(soma).forEach(k => { soma[k] += Number(r.relatorio_msgs[k]) || 0; });
   };
+  const em30 = async () => {   // base grande: 30 dias, em janelas de 3 dias; depois do primeiro estouro de tempo, dia a dia
+    const ini = addDays(p.ate, -29), jan = [];
+    const passo = usoBaseGrande.has(emp) ? 1 : 3;
+    for (let d = ini; d <= p.ate; d = addDays(d, passo)) { const b = addDays(d, passo - 1); jan.push([d, b > p.ate ? p.ate : b]); }
+    let feitas = 0, parcial = false, diario = passo === 1;
+    const porDia = async (de, ate) => { for (let d = de; d <= ate; d = addDays(d, 1)) await janela(d, d); };
+    await usoPool(jan, 3, async ([de, ate]) => {
+      if (parcial) return;
+      try {
+        if (diario) await porDia(de, ate);
+        else {
+          try { await janela(de, ate); }
+          catch (e2) { if (!/timeout/i.test(e2.message)) throw e2; diario = true; usoBaseGrande.add(emp); await porDia(de, ate); }
+        }
+      } catch (e3) { parcial = true; }
+      aviso('mensagens ' + (++feitas) + ' de ' + jan.length + '…');
+    });
+    if (!parcial) { rel.msgs = soma; rel.msgsRotulo = 'nos últimos 30 dias'; }
+  };
   try {
     aviso('mensagens…');
-    await janela(p.desde, p.ate);
-    rel.msgs = soma; rel.msgsRotulo = p.rotulo;
+    if (usoBaseGrande.has(emp)) await em30();   // já se sabe que 90 dias estoura: não gasta o tempo tentando
+    else { await janela(p.desde, p.ate); rel.msgs = soma; rel.msgsRotulo = p.rotulo; }
   } catch (e1) {
-    if (/timeout/i.test(e1.message)) {
-      const ini = addDays(p.ate, -29), jan = [];
-      for (let d = ini; d <= p.ate; d = addDays(d, 3)) { const b = addDays(d, 2); jan.push([d, b > p.ate ? p.ate : b]); }
-      let feitas = 0, parcial = false;
-      await usoPool(jan, 3, async ([de, ate]) => {
-        if (parcial) return;
-        try {
-          try { await janela(de, ate); }
-          catch (e2) { if (!/timeout/i.test(e2.message)) throw e2; for (let d = de; d <= ate; d = addDays(d, 1)) await janela(d, d); }
-        } catch (e3) { parcial = true; }
-        aviso('mensagens ' + (++feitas) + ' de ' + jan.length + '…');
-      });
-      if (!parcial) { rel.msgs = soma; rel.msgsRotulo = 'nos últimos 30 dias'; }
-    }
+    if (/timeout/i.test(e1.message)) { usoBaseGrande.add(emp); Object.keys(soma).forEach(k => { soma[k] = 0; }); await em30(); }
   }
   return rel;
 }
