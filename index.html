@@ -1497,7 +1497,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.11.1</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.11.2</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -11709,6 +11709,18 @@ function ocCopiarTickets() {
   .vd-card p.gd-resp { margin: 5px 0 0; font-size: 13.5px; line-height: 1.5; }
   .vd-conf { margin: 6px 0 0; font-size: 12.5px; color: var(--gray-text); }
   .vd-card mark { background: #FFE98A; color: #1a1a1a; border-radius: 3px; }
+  #gd-ver { position: fixed; inset: 0; z-index: 1200; background: rgba(2,12,24,.72); display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .gd-ver-cx { width: min(920px, 100%); max-height: 100%; display: flex; flex-direction: column; background: var(--white); color: var(--text-main); border-radius: 16px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
+  .gd-ver-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; padding: 18px 22px; background: linear-gradient(135deg, #021F33 0%, #0B4A73 100%); color: #fff; }
+  .gd-ver-topo h3 { margin: 2px 0 0; color: #fff; font-size: 19px; overflow-wrap: anywhere; }
+  .gd-ver-cat { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #9FC4DD; }
+  .gd-ver-x { flex: none; width: 34px; height: 34px; border-radius: 10px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.12); color: #fff; font-size: 15px; cursor: pointer; }
+  .gd-ver-corpo { padding: 18px 22px; overflow: auto; }
+  .gd-ver-onde { font-size: 13.5px; color: var(--gray-text); margin-bottom: 12px; overflow-wrap: anywhere; }
+  .gd-ver-onde b { color: var(--text-main); }
+  .gd-ver-resp { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.6; }
+  .gd-ver-corpo img { display: block; max-width: 100%; height: auto; margin-top: 14px; border: 1px solid var(--border-light); border-radius: 10px; }
+  .gd-ver-pe { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 22px; border-top: 1px solid var(--border-light); font-size: 12px; color: var(--gray-text); }
   .gd-vazio { padding: 26px 18px; text-align: center; border: 1px dashed var(--border-light); border-radius: 12px; color: var(--gray-text); }
   .gd-vazio strong { display: block; font-size: 16px; color: var(--text-main); margin-bottom: 6px; }
   .gd-vazio mark { background: #FFE98A; color: #1a1a1a; border-radius: 3px; padding: 0 1px; }
@@ -11804,6 +11816,7 @@ function vdLimpar() {
 function guiaCardHtml(e, toks) {
   let h = '<article class="vd-card"><div class="vd-card-l"><h3>' + guiaDestaque(e.titulo, toks) + '</h3><span class="vd-acoes">'
     + (e.atualizado_em ? 'atualizado em ' + formatDate(String(e.atualizado_em).slice(0, 10)) : '') + (e.atualizado_por ? ' por ' + escapeHtml(e.atualizado_por) : '')
+    + '<button type="button" class="ver" onclick="guiaVer(\'' + e.id + '\')">Visualizar</button>'
     + (guiaPodeEditar() ? '<button type="button" onclick="guiaEditar(\'' + e.id + '\')">Editar</button><button type="button" class="del" onclick="guiaExcluir(\'' + e.id + '\')">Excluir</button>' : '') + '</span></div>';
   if (e.onde) h += '<div class="vd-onde">Onde está: <b>' + guiaDestaque(e.onde, toks) + '</b></div>';
   if (e.resposta) h += '<p class="gd-resp">' + guiaDestaque(e.resposta, toks) + '</p>';
@@ -11872,6 +11885,31 @@ function guiaRender(el) {
   guiaPintarLista();
   if (guiaEditId !== null) guiaFormHtml();
 }
+
+// ── visualizar: janela só de leitura, com as imagens em tamanho grande ──
+function guiaVer(id) {
+  const e = (guiaDados || []).find(x => x.id === id);
+  if (!e) return;
+  guiaFecharVer();
+  const imgs = Array.isArray(e.imagens) ? e.imagens : [];
+  const o = document.createElement('div');
+  o.id = 'gd-ver';
+  o.onclick = ev => { if (ev.target === o) guiaFecharVer(); };
+  o.innerHTML = '<div class="gd-ver-cx" role="dialog" aria-modal="true" aria-label="Visualizar item do guia">'
+    + '<div class="gd-ver-topo"><div><span class="gd-ver-cat">' + escapeHtml(vdCatDe(e)) + '</span><h3>' + escapeHtml(e.titulo) + '</h3></div>'
+    + '<button type="button" class="gd-ver-x" onclick="guiaFecharVer()" aria-label="Fechar">✕</button></div>'
+    + '<div class="gd-ver-corpo">'
+    + (e.onde ? '<div class="gd-ver-onde">Onde está: <b>' + escapeHtml(e.onde) + '</b></div>' : '')
+    + (e.resposta ? '<p class="gd-ver-resp">' + escapeHtml(e.resposta) + '</p>' : '')
+    + imgs.map(i => '<a href="' + escapeHtml(i.url) + '" target="_blank" rel="noopener" title="Abrir a imagem em outra aba"><img src="' + escapeHtml(i.url) + '" alt="Imagem da rotina"></a>').join('')
+    + (e.link && /^https?:\/\//i.test(e.link) ? '<a class="gd-fonte" href="' + escapeHtml(e.link) + '" target="_blank" rel="noopener">Ver na documentação (TOTVS) ↗</a>' : '')
+    + (e.pendente ? '<div class="gd-pend"><b>A confirmar:</b> ' + escapeHtml(e.pendente) + '</div>' : '')
+    + '</div><div class="gd-ver-pe"><span>' + (e.atualizado_em ? 'atualizado em ' + formatDate(String(e.atualizado_em).slice(0, 10)) : '') + (e.atualizado_por ? ' por ' + escapeHtml(e.atualizado_por) : '') + '</span>'
+    + '<button type="button" class="btn btn-sm" onclick="guiaFecharVer()">Fechar</button></div></div>';
+  document.body.appendChild(o);
+}
+function guiaFecharVer() { const o = document.getElementById('gd-ver'); if (o) o.remove(); }
+if (!window.__guiaVerEsc) { window.__guiaVerEsc = true; document.addEventListener('keydown', ev => { if (ev.key === 'Escape') guiaFecharVer(); }); }
 
 // ── cadastro (só Edimilson e Gilson) ──
 function guiaNovo(daBusca) { if (!guiaPodeEditar()) return; guiaEditId = 'novo'; guiaImgs = []; guiaImgsOrig = []; guiaTituloInicial = daBusca ? guiaQ.trim() : ''; guiaFormHtml(); }
