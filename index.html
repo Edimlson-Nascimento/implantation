@@ -1497,7 +1497,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.11.2</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.11.3</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -12927,7 +12927,7 @@ function usoRender() {
     const c = sel.c, r = sel.r;
     const pz = typeof prazoImplantacaoInfo === 'function' ? prazoImplantacaoInfo(c) : null;
     det = '<div class="uso-det"><div class="uso-det-topo"><div><span class="uso-nome" style="font-size:16px">' + escapeHtml(c.nome) + '</span> <span class="uso-sub" style="display:inline">#' + escapeHtml(c.codigo || '') + '</span><span class="uso-sub">Gestor do projeto: ' + escapeHtml(c.responsavel || 'não informado') + ' · Analista: ' + escapeHtml(c.analistaResponsavel || 'não informado') + (pz ? ' · ' + escapeHtml(pz.texto) : '') + '</span></div>'
-      + (r ? '<button type="button" class="btn btn-sm" onclick="usoCopiar(\'' + c.id + '\', this)">📋 Copiar texto para o gestor</button>' : '') + '</div>';
+      + (r ? '<div class="uso-det-botoes"><button type="button" class="btn btn-sm relc-btn"' + (relcPronto(sel.e) ? ' onclick="relcAbrir(\'' + c.id + '\')" title="Uma página para enviar ao cliente">📄 Relatório para o cliente' : ' disabled title="Espere terminar a leitura">⏳ Relatório para o cliente') + '</button><button type="button" class="btn btn-sm" onclick="usoCopiar(\'' + c.id + '\', this)">📋 Copiar texto para o gestor</button></div>' : '') + '</div>';
     if (!r) det += '<div class="uso-sub">' + (sel.emp == null ? 'Sem vínculo com o ERP.' : sel.e && sel.e.estado === 'erro' ? escapeHtml(sel.e.msg) : 'Lendo os dados deste cliente…') + '</div>';
     else {
       det += '<table>' + USO_COLS.map(x => x[0] === 'mensagens'
@@ -12976,6 +12976,205 @@ function usoAplicar() {
 }
 const usoRenderPendOriginal = renderPendencias;
 renderPendencias = function () { usoRenderPendOriginal(); usoAplicar(); };
+</script>
+
+<style id="relc-css">
+  .uso-det-botoes { display: flex; gap: 8px; flex-wrap: wrap; }
+  .uso-det-botoes .relc-btn { background: #A6E22E; border-color: #A6E22E; color: #0B2447; font-weight: 800; }
+  .uso-det-botoes .relc-btn:hover { background: #BDF04A; }
+  .uso-det-botoes .relc-btn:disabled { opacity: .6; cursor: progress; }
+  #relc-overlay { position: fixed; inset: 0; z-index: 1200; background: rgba(2,12,24,.82); display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px; }
+  .relc-barra { width: min(826px, 100%); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; color: #fff; font-size: 12.5px; }
+  .relc-barra span { flex: 1; min-width: 220px; line-height: 1.4; }
+  .relc-barra button { font: inherit; font-size: 13.5px; font-weight: 800; border: 0; border-radius: 10px; padding: 10px 18px; cursor: pointer; background: #fff; color: #063A5E; }
+  .relc-barra button.relc-fechar { background: rgba(255,255,255,.16); color: #fff; }
+  .relc-barra button:disabled { opacity: .7; cursor: progress; }
+  .relc-rolagem { flex: 1; width: 100%; overflow: auto; display: flex; align-items: flex-start; }
+  /* folha A4 com cores fixas: o que se vê é o que sai no PDF, nos dois temas */
+  .relc-folha { flex: none; margin: 0 auto; width: 794px; min-height: 1123px; box-sizing: border-box; background: #fff; color: #1E293B; font-family: Inter, Arial, sans-serif; font-size: 12px; line-height: 1.45; display: flex; flex-direction: column; text-align: left; }
+  .relc-folha * { box-sizing: border-box; }
+  .relc-topo { background: #0B2447; color: #fff; padding: 22px 36px 18px; border-bottom: 5px solid #A6E22E; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+  .relc-topo .relc-marca { font-size: 12px; font-weight: 800; letter-spacing: .14em; color: #A6E22E; text-transform: uppercase; }
+  .relc-topo .relc-titulo { font-size: 20px; font-weight: 800; margin-top: 4px; color: #fff; }
+  .relc-topo .relc-cliente { font-size: 14px; font-weight: 600; margin-top: 2px; color: #CFE3F1; }
+  .relc-topo .relc-data { font-size: 11.5px; color: #CFE3F1; white-space: nowrap; }
+  .relc-corpo { padding: 4px 36px 0; flex: 1; }
+  .relc-h { margin: 14px 0 6px; font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #0B2447; border-bottom: 1px solid #D6DEE8; padding-bottom: 4px; }
+  .relc-p { color: #1E293B; margin: 0; }
+  .relc-cards { display: flex; gap: 10px; }
+  .relc-card { position: relative; flex: 1; border: 1px solid #D6DEE8; border-radius: 10px; padding: 9px 12px; background: #F4F6F9; }
+  .relc-card b { display: block; font-size: 22px; line-height: 1.15; color: #0B2447; }
+  .relc-card small { display: block; font-size: 10.5px; color: #525D6E; line-height: 1.3; }
+  .relc-linha { position: relative; display: flex; align-items: flex-start; gap: 9px; padding: 4px 18px 4px 0; border-bottom: 1px solid #E8EDF3; }
+  .relc-linha .relc-nome { flex: none; width: 168px; font-weight: 700; color: #1E293B; }
+  .relc-linha .relc-st { flex: none; width: 104px; display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: #525D6E; }
+  .relc-linha .relc-st i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .relc-linha .relc-tx { flex: 1; min-width: 0; color: #334155; }
+  .relc-passos { margin: 6px 0 0; padding: 0; list-style: none; }
+  .relc-passos li { position: relative; padding: 2px 18px 2px 14px; color: #1E293B; }
+  .relc-passos li::before { content: ''; position: absolute; left: 0; top: 9px; width: 6px; height: 6px; border-radius: 2px; background: #5C8F16; }
+  .relc-pe { padding: 10px 36px 16px; font-size: 10px; color: #64748B; }
+  .relc-folha [contenteditable]:hover { background: #FFF7CC; }
+  .relc-folha [contenteditable]:focus { background: #FFF7CC; outline: 1px dashed #B7950B; }
+  .relc-x { position: absolute; right: 0; top: 3px; width: 15px; height: 15px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: #94A3B8; font-size: 11px; line-height: 15px; cursor: pointer; }
+  .relc-card .relc-x { right: 4px; top: 4px; }
+  .relc-x:hover { background: #FEE2E2; color: #B91C1C; }
+  .relc-folha.relc-saida .relc-x { display: none; }
+</style>
+<script>
+/* ── Pulso: relatório de implantação e utilização para o cliente (2026-12-11) ──
+   Uma página A4 com o que o Pulso já leu, em linguagem para o cliente: sem prazo vencido, analista, "para cobrar", tempo de leitura nem nome de usuário.
+   O que não foi lido fica de fora (nunca vira número). O texto é editável na prévia e o ✕ tira o item antes de baixar. */
+const RELC_ST = { U: ['Em uso', '#2FB45A'], P: ['Em evolução', '#F0A21B'], N: ['A começar', '#94A3B8'] };
+function relcNomeEmpresa(c) {
+  const e = typeof empresaErpDoCliente === 'function' ? empresaErpDoCliente(c) : null, n = e && e.empresa ? String(e.empresa).replace(/\s+(ltda|me|epp|eireli|s\/?a)\.?$/i, '').trim() : '';
+  return n && n !== n.toUpperCase() && n.toLowerCase() !== c.nome.toLowerCase() && n.toLowerCase().includes(c.nome.toLowerCase()) ? n : c.nome;
+}
+// pronto = terminou de ler, inclusive as mensagens (senão o relatório sairia sem elas)
+function relcPronto(e) {
+  if (!e || e.estado !== 'ok' || e.atualizando || e.msgsLendo) return false;
+  const ativos = (e.base && e.base.ativos) || [];
+  return !(e.versao >= 25 && ativos.length && !e.msgs && !e.msgsErro);
+}
+// Monta o conteúdo. Devolve { linhas: [{k, nome, st, texto}], cards, implantado, conclusao, passos, fora }
+function relcDados(c, d) {
+  const r = usoClassifica(c, d), n = (b, k) => usoN(d, b, k), f = v => usoFmt(v), linhas = [], fora = [];
+  const nomeEmp = relcNomeEmpresa(c), v = {};
+  const add = (k, nome, st, texto) => linhas.push({ k, nome, st, texto });
+  const falta = (k, nome, porque) => fora.push(nome + ' (' + porque + ')');
+  const ativos = d.base && d.base.ativos && !(d.erros && d.erros.ativos) ? d.base.ativos.map(x => String(x.u)) : null;
+  const externos = n('externos', 'n');
+  if (ativos && ativos.length && d.conversaOk && !d.parcial) {
+    v.conv = ativos.filter(u => d.usuarios.has(u)).length; v.ativos = ativos.length;
+    add('conversa', 'Tela de conversa', r.conversa[0], v.conv + ' de ' + v.ativos + ' usuários ativos' + (externos ? ' (sem contar vendedores externos)' : '') + ' enviaram mensagem nos últimos 30 dias.');
+  } else falta('conversa', 'Tela de conversa', d.parcial ? 'leitura parcial' : 'sem dado');
+  const um = usoMensagens(d);
+  if (um && !d.msgsParcial) { v.msgs = um.total; add('mensagens', 'Mensagens enviadas', r.mensagens[0], um.total ? f(um.total) + ' mensagens enviadas pela equipe nos últimos 30 dias, média de ' + f(um.media) + ' por usuário ativo.' : 'A equipe ainda não enviou mensagens nos últimos 30 dias.'); }
+  else falta('mensagens', 'Mensagens enviadas', um ? 'leitura parcial' : 'sem dado');
+  const pl = n('agenda', 'planos'), t30 = n('agenda', 'tickets30'), af = n('agenda', 'fechados_pessoa'), aq = n('agenda', 'pessoas'), ad = n('agenda', 'dias');
+  if (pl !== null && af !== null) {
+    v.agendas = af;
+    add('agenda', 'Agenda recorrente', r.agenda[0], af ? f(af) + ' agenda(s) concluída(s) pela equipe nos últimos 30 dias, em ' + ad + ' dia(s), por ' + aq + ' usuário(s).' : !pl ? 'Ainda não há plano de agenda recorrente configurado.' : t30 > 0 ? 'As agendas foram criadas, mas ainda não foram utilizadas.' : 'Plano de agenda configurado, ainda sem agendas geradas nos últimos 30 dias.');
+  } else falta('agenda', 'Agenda recorrente', 'sem dado');
+  const env = n('campanhas', 'enviadas90'), cerr = n('campanhas', 'com_erro90'), c90 = n('campanhas', 'd90');
+  if (env !== null) {
+    v.camp = env;
+    add('campanhas', 'Campanhas', r.campanhas[0], env > 0 ? f(env) + ' campanha(s) com envio nos últimos 90 dias.' : cerr > 0 ? 'Campanhas criadas nos últimos 90 dias apresentaram erro no disparo e não foram enviadas.' : c90 > 0 ? 'Campanhas criadas nos últimos 90 dias, ainda sem envio.' : 'Ainda não houve envio de campanha nos últimos 90 dias.');
+  } else falta('campanhas', 'Campanhas', 'sem dado');
+  const abreFecha = (bloco, k, nome, um1) => {
+    const tc = n(bloco, 'criados30'), tf = n(bloco, 'fechados30'), tp = n(bloco, 'fechados_pessoa'), td = n(bloco, 'dias'), ta = n(bloco, 'abertos_hoje');
+    if ((d.erros && d.erros[bloco]) || tc === null) { falta(k, nome, 'sem dado'); return; }
+    v[k] = { criados: tc, equipe: tp };
+    const aberto = k === 'oportunidade' && ta > 0 ? ' Há ' + f(ta) + ' em aberto.' : '';
+    add(k, nome, r[k][0], (tp ? f(tc) + ' ' + um1 + ' nova(s) e ' + f(tp) + ' concluída(s) pela equipe nos últimos 30 dias, em ' + td + ' dia(s).'
+      : tc || tf ? 'Há movimento nos últimos 30 dias, mas a equipe ainda não está concluindo os registros.' : 'Sem movimento nos últimos 30 dias.') + aberto);
+  };
+  abreFecha('workflow_tk', 'workflow', 'Workflow', 'solicitação(ões)');
+  abreFecha('oportunidade_tk', 'oportunidade', 'Oportunidades', 'oportunidade(s)');
+  const m90 = n('mural', 'd90');
+  if (m90 !== null) add('mural', 'Mural', r.mural[0], m90 > 0 ? f(m90) + ' publicação(ões) nos últimos 90 dias.' : 'Ainda sem publicações nos últimos 90 dias.');
+  else falta('mural', 'Mural', 'não consegui ler');
+  const cl = n('contatos', 'clientes'), cc = n('contatos', 'com_contato');
+  if (cl) { v.pctContato = Math.round(cc / cl * 100); add('contatos', 'Clientes com contato', r.contatos[0], v.pctContato + '% dos clientes cadastrados já têm contato associado (' + f(cc) + ' de ' + f(cl) + ').'); }
+  else falta('contatos', 'Clientes com contato', 'não consegui ler');
+  if (r.grupos && RELC_ST[r.grupos[0]]) {
+    const soma = (b, k, re) => ((d.base && d.base[b]) || []).filter(x => re.test(String(x.tipo).toLowerCase())).reduce((s, x) => s + (Number(x[k]) || 0), 0);
+    const gm = soma('grupos_msgs', 'msgs30', /grup/);
+    add('grupos', 'Chat interno', r.grupos[0], r.grupos[0] === 'U' ? f(gm) + ' mensagens em grupos internos nos últimos 30 dias.' : r.grupos[0] === 'P' ? 'Chat interno em início de uso pela equipe.' : 'Chat interno ainda não utilizado.');
+  } else falta('grupos', 'Chat interno', 'não consegui ler');
+  const eErp = typeof empresaErpDoCliente === 'function' ? empresaErpDoCliente(c) : null;
+  if (eErp && Array.isArray(canaisErp) && !canaisErpErro) {
+    const k = canaisContagem(canaisDaEmpresa(eErp.empresa_id));
+    if (k.total) { v.canais = k; add('canais', 'Canais de atendimento', r.canais[0], k.conectado + ' de ' + k.total + ' canais conectados' + (k.fora === 1 ? '; 1 precisa ser reconectado.' : k.fora ? '; ' + k.fora + ' precisam ser reconectados.' : '.')); }
+  } else falta('canais', 'Canais de atendimento', 'sem dado');
+  const cva = n('clusters', 'validos'), cpro = n('clusters', 'proprios');
+  if (cva !== null && cpro !== null) add('clusters', 'Clusters de clientes', r.clusters[0], cpro > 0 ? f(cpro) + ' cluster(s) da empresa com clientes na base.' : cva > 0 ? 'Há apenas os modelos de cluster da Intelipulse; falta criar os da empresa.' : 'Ainda não há clusters com clientes.');
+  else falta('clusters', 'Clusters de clientes', 'sem dado');
+  const lt = n('leads', 'total'), l30 = n('leads', 'd30'), lv30 = n('leads', 'com_vendedor30');
+  if (lt !== null) add('leads', 'Leads', r.leads[0], !lt ? 'Ainda não há leads.' : f(l30) + ' novo(s) contato(s) sem cliente vinculado nos últimos 30 dias, ' + f(lv30) + ' já com vendedor definido.');
+  else falta('leads', 'Leads', 'sem dado');
+
+  // até 4 números em destaque, só o que tem valor
+  const cards = [];
+  const card = (valor, rotulo) => { if (cards.length < 4) cards.push({ valor, rotulo }); };
+  if (v.msgs > 0) card(f(v.msgs), 'mensagens enviadas em 30 dias');
+  if (v.conv > 0) card(v.conv + ' de ' + v.ativos, 'usuários usando a conversa');
+  if (v.pctContato > 0) card(v.pctContato + '%', 'dos clientes com contato');
+  if (v.oportunidade && v.oportunidade.criados > 0) card(f(v.oportunidade.criados), 'oportunidades novas em 30 dias');
+  if (v.agendas > 0) card(f(v.agendas), 'agendas concluídas em 30 dias');
+  if (v.workflow && v.workflow.equipe > 0) card(f(v.workflow.equipe), 'solicitações concluídas em 30 dias');
+  if (v.canais && v.canais.conectado > 0) card(v.canais.conectado + ' de ' + v.canais.total, 'canais conectados');
+
+  // o que foi implementado: só o que o ERP informa
+  const li = typeof licencasInfo === 'function' ? licencasInfo(c) : null;
+  const mods = li && li.modulos ? li.modulos.map(m => m.modulo + (m.status === 'demo' ? ' (em demonstração)' : '')) : [];
+  const implantado = ['A ' + nomeEmp + ' utiliza a plataforma Intelipulse' + (li && li.contratadas ? ', com ' + f(li.contratadas) + ' licença(s) contratada(s)' : '') + '.',
+    mods.length ? 'Módulos adicionais: ' + mods.join(', ') + '.' : '',
+    v.canais ? 'Atendimento com ' + v.canais.total + ' canal(is) configurado(s).' : '',
+    c.inicio ? 'Início da implantação: ' + formatDate(String(c.inicio).slice(0, 10)) + '.' : ''].filter(Boolean).join(' ');
+
+  // próximos passos saem do que está a começar (e depois do que está em evolução)
+  const PASSOS = { conversa: 'Ativar e treinar mais usuários da equipe na tela de conversa.', mensagens: 'Concentrar o atendimento na tela de conversa da Intelipulse.', agenda: 'Definir quem acompanha e conclui as agendas da rotina recorrente.',
+    campanhas: 'Planejar e enviar a primeira campanha com a equipe.', workflow: 'Organizar o workflow, com responsáveis por concluir cada solicitação.', oportunidade: 'Registrar e concluir as oportunidades comerciais na plataforma.',
+    mural: 'Usar o mural para os comunicados da equipe.', contatos: 'Completar os contatos no cadastro dos clientes.', grupos: 'Criar grupos no chat interno para a comunicação da equipe.', canais: 'Reconectar os canais de atendimento que estão fora do ar.',
+    clusters: 'Criar clusters de clientes para direcionar as ações comerciais.', leads: 'Definir vendedor para os novos contatos.' };
+  const passos = linhas.filter(l => l.st === 'N').concat(linhas.filter(l => l.st === 'P')).slice(0, 4).map(l => PASSOS[l.k]);
+  passos.push('Combinar uma data para ajustes e treinamento com a equipe.');
+  const emUso = linhas.filter(l => l.st === 'U').map(l => l.nome.toLowerCase());
+  const conclusao = (emUso.length ? 'A ' + nomeEmp + ' já usa a plataforma em: ' + emUso.join(', ') + '. ' : 'A ' + nomeEmp + ' está na fase inicial de uso da plataforma. ')
+    + 'Há espaço para aproveitar melhor os demais recursos, e seguimos juntos nos próximos passos:';
+  return { nomeEmp, linhas, cards, implantado, conclusao, passos, fora };
+}
+function relcFolhaHtml(r) {
+  const ed = (tag, cls, txt) => '<' + tag + ' class="' + cls + '" contenteditable="plaintext-only" spellcheck="true">' + escapeHtml(txt) + '</' + tag + '>';
+  const x = '<button type="button" class="relc-x" onclick="this.parentNode.remove()" title="Tirar do relatório" aria-label="Tirar do relatório">✕</button>';
+  const linha = l => '<div class="relc-linha">' + ed('div', 'relc-nome', l.nome) + '<div class="relc-st"><i style="background:' + RELC_ST[l.st][1] + '"></i>' + RELC_ST[l.st][0] + '</div>' + ed('div', 'relc-tx', l.texto) + x + '</div>';
+  const uso = r.linhas.filter(l => l.st === 'U' || l.st === 'P').sort((a, b) => (a.st === 'U' ? 0 : 1) - (b.st === 'U' ? 0 : 1));
+  const atencao = r.linhas.filter(l => l.st === 'N');
+  let num = 0;
+  const h = t => '<h4 class="relc-h">' + (++num) + '. ' + t + '</h4>';
+  return '<div class="relc-folha" id="relc-folha">'
+    + '<div class="relc-topo"><div><div class="relc-marca">Intelipulse</div><div class="relc-titulo">Relatório de implantação e utilização</div>' + ed('div', 'relc-cliente', r.nomeEmp) + '</div><div class="relc-data">' + formatDate(todayStr()) + '</div></div>'
+    + '<div class="relc-corpo">'
+    + '<div>' + h('O que foi implementado') + ed('p', 'relc-p', r.implantado) + '</div>'
+    + (r.cards.length ? '<div>' + h('Indicadores em destaque') + '<div class="relc-cards">' + r.cards.map(k => '<div class="relc-card">' + ed('b', '', k.valor) + ed('small', '', k.rotulo) + x + '</div>').join('') + '</div></div>' : '')
+    + (uso.length ? '<div>' + h('O que já está sendo usado') + uso.map(linha).join('') + '</div>' : '')
+    + (atencao.length ? '<div>' + h('Oportunidades de melhoria') + atencao.map(linha).join('') + '</div>' : '')
+    + '<div>' + h('Conclusão e próximos passos') + ed('p', 'relc-p', r.conclusao) + '<ul class="relc-passos">' + r.passos.map(p => '<li>' + ed('span', '', p) + x + '</li>').join('') + '</ul></div>'
+    + '</div><div class="relc-pe" contenteditable="plaintext-only">Dados do sistema Intelipulse lidos em ' + formatDate(todayStr()) + '. Cada item informa o período considerado.</div></div>';
+}
+let relcArquivo = '';
+function relcAbrir(id) {
+  const c = state.clients.find(x => x.id === id), d = usoCache.get(id);
+  if (!c || !relcPronto(d)) return;
+  const r = relcDados(c, d);
+  relcFechar();
+  const o = document.createElement('div');
+  o.id = 'relc-overlay';
+  o.innerHTML = '<div class="relc-barra"><span>Clique em um texto para editar; o ✕ tira o item.' + (r.fora.length ? ' <b>Ficou de fora:</b> ' + escapeHtml(r.fora.join(', ')) + '.' : '') + '</span>'
+    + '<button type="button" id="relc-baixar" onclick="relcBaixar()">📄 Baixar PDF</button><button type="button" class="relc-fechar" onclick="relcFechar()">Fechar</button></div>'
+    + '<div class="relc-rolagem">' + relcFolhaHtml(r) + '</div>';
+  document.body.appendChild(o);
+  relcArquivo = 'Relatorio-Intelipulse-' + r.nomeEmp.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + todayStr() + '.pdf';
+}
+function relcFechar() { const o = document.getElementById('relc-overlay'); if (o) o.remove(); }
+async function relcBaixar() {
+  const folha = document.getElementById('relc-folha'), btn = document.getElementById('relc-baixar');
+  if (!folha || !btn) return;
+  if (!window.html2canvas || !window.jspdf) { alert('A biblioteca de PDF não carregou. Recarregue a página e tente de novo.'); return; }
+  btn.disabled = true; btn.textContent = '⏳ Gerando…';
+  folha.classList.add('relc-saida');
+  try {
+    const cv = await html2canvas(folha, { scale: 2, backgroundColor: '#ffffff' });
+    const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
+    let w = 210, h = cv.height * 210 / cv.width;
+    if (h > 297) { w = w * 297 / h; h = 297; }   // sempre uma página só
+    pdf.addImage(cv.toDataURL('image/jpeg', 0.95), 'JPEG', (210 - w) / 2, 0, w, h);
+    pdf.save(relcArquivo);
+  } catch (err) { alert('Não consegui gerar o PDF: ' + ((err && err.message) || err)); }
+  folha.classList.remove('relc-saida');
+  btn.disabled = false; btn.textContent = '📄 Baixar PDF';
+}
 </script>
 
 <style id="pcp-css">
