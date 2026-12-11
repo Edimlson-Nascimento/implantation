@@ -1497,7 +1497,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.10.6</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.10.7</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -12530,9 +12530,7 @@ function adSoloPintar() {
   #view-pendencias.uso-on #uso-wrap { display: block; }
   #view-pendencias.uso-on #pend-resumo, #view-pendencias.uso-on #pendencias-cards-wrap, #view-pendencias.uso-on #pend-analistas-cards { display: none !important; }
   .uso-scroll { overflow-x: auto; border-radius: 14px; }
-  .uso-num { display: block; font-size: 13.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .uso-tab .uso-num + .uso-sub { font-size: 10.5px; }
-  .uso-tab { min-width: 1060px; width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; background: var(--white); border: 1px solid var(--border-light); border-radius: 14px; overflow: hidden; font-size: 13px; color: var(--text-main); }
+  .uso-tab { min-width: 980px; width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; background: var(--white); border: 1px solid var(--border-light); border-radius: 14px; overflow: hidden; font-size: 13px; color: var(--text-main); }
   .uso-tab th { font-size: 10.5px; font-weight: 700; letter-spacing: 0; white-space: nowrap; color: var(--text-muted); text-align: center; padding: 10px 2px; border-bottom: 1px solid var(--border-light); }
   .uso-tab th:first-child { text-align: left; width: 190px; padding-left: 16px; }
   .uso-tab td { text-align: center; padding: 10px 2px; border-bottom: 1px solid var(--border-light); }
@@ -12578,6 +12576,7 @@ const USO_COLS = [
   ['leads', 'Leads', 'Leads (pessoas sem vínculo com cliente): novos em 30 dias e quantos têm vendedor definido; a maioria entra sozinha pelo WhatsApp, então o número mostra a entrada de contatos']
 ];
 const USO_NOMES = { conversa: 'Tela de conversa', mensagens: 'Mensagens enviadas (30 dias)', agenda: 'Agenda recorrente', campanhas: 'Campanhas', workflow: 'Workflow', oportunidade: 'Oportunidade', mural: 'Mural', contatos: 'Contatos associados aos clientes', grupos: 'Grupos internos', canais: 'Canais de atendimento', clusters: 'Clusters de clientes', leads: 'Leads' };
+const USO_TAB = USO_COLS.filter(x => x[0] !== 'mensagens');   // colunas da tabela: mensagens aparece só no detalhe do cliente
 const USO_COR = { U: '#2FB45A', P: '#F0A21B', N: '#E5484D', Q: '#8C95A3' };
 const USO_ROT = { U: 'usa', P: 'usa em parte', N: 'não usa', Q: 'a medir', X: 'não se aplica' };
 const usoFmt = n => (Number(n) || 0).toLocaleString('pt-BR');
@@ -12685,7 +12684,7 @@ function usoMensagens(d) {
   const total = lista.reduce((s, n) => s + n, 0), enviaram = lista.filter(n => n > 0).length;
   return { total, enviaram, media: Math.round(total / lista.length), mediaEnvio: enviaram ? Math.round(total / enviaram) : 0 };
 }
-function usoContagem(r) { const o = { U: 0, P: 0, N: 0 }; Object.keys(r).forEach(k => { if (o[r[k][0]] !== undefined) o[r[k][0]]++; }); return o; }
+function usoContagem(r) { const o = { U: 0, P: 0, N: 0 }; USO_TAB.forEach(([k]) => { if (o[r[k][0]] !== undefined) o[r[k][0]]++; }); return o; }
 
 // ── leitura ──
 async function usoChamar(qs, token) {
@@ -12730,11 +12729,6 @@ async function usoLerCliente({ c, emp }) {   // emp vem da fila: o ERP pode esta
     usoRepintar();
     await usoLerConversa(emp, e, session.access_token);
     e.estado = 'ok'; e.msTotal = Date.now() - t0; e.em = Date.now();
-    if (e.versao >= 25 && (e.base.ativos || []).length) {
-      e.msgsLendo = true;
-      if (velho && velho.msgs) { e.msgs = velho.msgs; e.msgsParcial = velho.msgsParcial; }   // a leitura anterior segue na tela
-      usoMsgsFila = usoMsgsFila.then(() => usoLerMsgs(emp, e, session.access_token));
-    }
     usoCache.set(c.id, e);
   } catch (err) {
     e.estado = 'erro'; e.msg = (err && err.message) || String(err); e.em = Date.now();
@@ -12746,7 +12740,7 @@ async function usoLerCliente({ c, emp }) {   // emp vem da fila: o ERP pode esta
   usoRepintar();
   while (usoAtivos < USO_PARALELO && usoFila.length) usoLerCliente(usoFila.shift());
 }
-// Mensagens por usuário: fila própria (um cliente por vez, 3 janelas de 3 dias em paralelo), para a tabela não esperar por ela
+// Mensagens: só do cliente aberto no detalhe (fila própria, um por vez, janelas de 3 dias, 3 em paralelo)
 let usoMsgsFila = Promise.resolve();
 async function usoLerMsgs(emp, e, token) {
   const hoje = todayStr(), ini = addDays(hoje, -29), soma = new Map(), jan = [];
@@ -12769,6 +12763,18 @@ async function usoLerMsgs(emp, e, token) {
   } catch (err) { e.msgsErro = (err && err.message) || String(err); }
   e.msgsLendo = false;
   usoRepintar();
+}
+function usoPedirMsgs(id) {
+  const c = usoLista().find(x => x.id === id), e = usoCache.get(id);
+  if (!c || !e || e.estado !== 'ok' || e.atualizando || e.versao < 25 || e.msgs || e.msgsLendo || e.msgsErro) return;
+  const emp = usoEmpresaId(c);
+  if (emp == null || !((e.base && e.base.ativos) || []).length) return;
+  e.msgsLendo = true;
+  usoMsgsFila = usoMsgsFila.then(async () => {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) throw new Error('Sessão expirada — entre de novo.');
+    await usoLerMsgs(emp, e, session.access_token);
+  }).catch(err => { e.msgsLendo = false; e.msgsErro = (err && err.message) || String(err); usoRepintar(); });
 }
 // A leitura fica guardada até recarregar a página ou clicar em "Atualizar leitura" (forcar). Só o que deu erro é tentado de novo (após 1 min).
 function usoCarregar(forcar) {
@@ -12806,27 +12812,27 @@ function usoRender() {
   const lista = usoLista();
   if (!lista.length) { wrap.innerHTML = '<div class="uso-msg">Nenhum cliente nesse filtro.</div>'; return; }
   if (licencasErp === null) { wrap.innerHTML = '<div class="uso-msg">Lendo o ERP…</div>'; return; }
+  if (!usoSel || !lista.some(c => c.id === usoSel)) usoSel = lista[0].id;
+  usoPedirMsgs(usoSel);
   const linhas = lista.map(c => { const e = usoCache.get(c.id), emp = usoEmpresaId(c); return { c, e, emp, r: e && e.base ? usoClassifica(c, e) : null }; });
   const lendo = linhas.filter(x => x.emp != null && (!x.e || x.e.estado === 'lendo' || x.e.estado === 'fila' || x.e.atualizando)).length;
   // faixa de cima: situação da conversa (a medida principal) e canais desconectados
   const cv = { U: [], P: [], N: [] }; let fora = 0;
   linhas.forEach(x => { if (x.r && x.r.conversa && cv[x.r.conversa[0]]) cv[x.r.conversa[0]].push(x.c.nome); });
   linhas.forEach(x => { if (x.emp != null && Array.isArray(canaisErp) && !canaisErpErro) fora += canaisContagem(canaisDaEmpresa(x.emp)).fora; });
-  const msgs = linhas.map(x => x.e ? usoMensagens(x.e) : null).filter(Boolean), msgsPend = linhas.filter(x => x.e && x.e.msgsLendo).length;
   const nomes = l => l.length ? l.map(n => escapeHtml(n)).join(', ') : '—';
   const bar = ['U', 'P', 'N'].filter(k => cv[k].length).map(k => '<i style="flex:' + cv[k].length + ';background:' + USO_COR[k] + '" title="' + USO_ROT[k] + ' · ' + cv[k].length + '"></i>').join('');
   const kpi = (v, l, cls) => '<div class="bk-eq-kpi ' + (cls || '') + '"><b>' + v + '</b><span>' + l + '</span></div>';
-  const faixa = '<div class="bk-eq pn-faixa">' + kpi(lista.length, lista.length === 1 ? 'cliente' : 'clientes', 'destaque') + kpi(cv.U.length, 'usam a conversa') + kpi(cv.P.length, 'usam em parte') + kpi(cv.N.length, 'não usam a conversa', cv.N.length ? 'can-alerta' : '') + kpi(fora, 'canais desconectados', fora ? 'can-alerta' : '') + kpi(msgs.length ? usoFmt(msgs.reduce((s, m) => s + m.total, 0)) + (msgsPend || lendo ? '…' : '') : '—', 'mensagens em 30 dias')
+  const faixa = '<div class="bk-eq pn-faixa">' + kpi(lista.length, lista.length === 1 ? 'cliente' : 'clientes', 'destaque') + kpi(cv.U.length, 'usam a conversa') + kpi(cv.P.length, 'usam em parte') + kpi(cv.N.length, 'não usam a conversa', cv.N.length ? 'can-alerta' : '') + kpi(fora, 'canais desconectados', fora ? 'can-alerta' : '')
     + '<div class="bk-eq-bar">' + bar + '</div>'
     + '<div class="bk-eq-leg"><span><i style="background:' + USO_COR.U + '"></i>Usa: ' + nomes(cv.U) + '</span><span><i style="background:' + USO_COR.P + '"></i>Em parte: ' + nomes(cv.P) + '</span><span><i style="background:' + USO_COR.N + '"></i>Não usa: ' + nomes(cv.N) + '</span></div></div>';
-  const th = '<tr><th>Cliente</th>' + USO_COLS.map(x => '<th title="' + escapeHtml(x[2]) + '">' + x[1] + '</th>').join('') + '</tr>';
-  if (!usoSel || !lista.some(c => c.id === usoSel)) usoSel = lista[0].id;
+  const th = '<tr><th>Cliente</th>' + USO_TAB.map(x => '<th title="' + escapeHtml(x[2]) + '">' + x[1] + '</th>').join('') + '</tr>';
   const corpo = linhas.map(({ c, e, emp, r }) => {
     let celulas, sub;
-    if (emp == null) { celulas = '<td colspan="' + USO_COLS.length + '" style="text-align:left"><span class="uso-sub">sem vínculo com o ERP (escolha a empresa no cadastro do cliente)</span></td>'; sub = ''; }
-    else if (e && e.estado === 'erro') { celulas = '<td colspan="' + USO_COLS.length + '" style="text-align:left"><span class="uso-sub" style="color:var(--red)">' + escapeHtml(e.msg) + '</span></td>'; sub = ''; }
-    else if (!r) { celulas = '<td colspan="' + USO_COLS.length + '" style="text-align:left"><span class="uso-sub">lendo…</span></td>'; sub = ''; }
-    else { celulas = USO_COLS.map(x => { const m = x[0] === 'mensagens' && r.mensagens[0] !== 'X' ? usoMensagens(e) : null; if (m) { return '<td title="' + escapeHtml(USO_NOMES[x[0]] + ': ' + r[x[0]][1]) + '"><span class="uso-num">' + usoDotHtml(r.mensagens[0], USO_ROT[r.mensagens[0]]) + ' ' + usoFmt(m.total) + '</span><span class="uso-sub">méd. ' + usoFmt(m.media) + '</span></td>'; } return '<td>' + usoDotHtml(r[x[0]][0], USO_NOMES[x[0]] + ' — ' + USO_ROT[r[x[0]][0]] + ': ' + r[x[0]][1]) + '</td>'; }).join(''); const k = usoContagem(r); sub = k.U + ' usa · ' + k.P + ' parte · ' + k.N + ' não'; }
+    if (emp == null) { celulas = '<td colspan="' + USO_TAB.length + '" style="text-align:left"><span class="uso-sub">sem vínculo com o ERP (escolha a empresa no cadastro do cliente)</span></td>'; sub = ''; }
+    else if (e && e.estado === 'erro') { celulas = '<td colspan="' + USO_TAB.length + '" style="text-align:left"><span class="uso-sub" style="color:var(--red)">' + escapeHtml(e.msg) + '</span></td>'; sub = ''; }
+    else if (!r) { celulas = '<td colspan="' + USO_TAB.length + '" style="text-align:left"><span class="uso-sub">lendo…</span></td>'; sub = ''; }
+    else { celulas = USO_TAB.map(x => '<td>' + usoDotHtml(r[x[0]][0], USO_NOMES[x[0]] + ' — ' + USO_ROT[r[x[0]][0]] + ': ' + r[x[0]][1]) + '</td>').join(''); const k = usoContagem(r); sub = k.U + ' usa · ' + k.P + ' parte · ' + k.N + ' não'; }
     return '<tr class="uso-row ' + (c.id === usoSel ? 'uso-sel' : '') + '" onclick="usoEscolher(\'' + c.id + '\')"><td><span class="uso-nome">' + escapeHtml(c.nome) + '</span><span class="uso-sub">#' + escapeHtml(c.codigo || '') + (sub ? ' · ' + sub : '') + '</span></td>' + celulas + '</tr>';
   }).join('');
   const sel = linhas.find(x => x.c.id === usoSel);
@@ -12851,11 +12857,10 @@ function usoRender() {
   const antes = linhas.some(x => x.e && x.e.atualizando);
   const status = lendo ? (antes ? 'Atualizando (a leitura anterior segue na tela): ' : 'Lendo ') + (total - lendo) + ' de ' + total + ' clientes…'
     : (usoLidoEm ? 'Lido às ' + usoLidoEm.toTimeString().slice(0, 5) + (usoDur ? ' · levou ' + usoDur + ' s' : '') + (versao ? ' · função v' + versao : '') : '');
-  const statusMsgs = msgsPend ? ' · lendo as mensagens de ' + msgsPend + ' cliente(s)…' : '';
   wrap.innerHTML = faixa + '<div class="uso-scroll"><table class="uso-tab">' + th + corpo + '</table></div>'
     + '<div class="uso-leg"><span><i class="uso-dot" style="background:' + USO_COR.U + '"></i>Usa</span><span><i class="uso-dot" style="background:' + USO_COR.P + '"></i>Usa em parte</span><span><i class="uso-dot" style="background:' + USO_COR.N + '"></i>Não usa</span><span><i class="uso-dot" style="background:' + USO_COR.Q + '"></i>A medir</span><span><i class="uso-dot X"></i>Não se aplica</span>'
-    + '<span style="margin-left:auto">' + escapeHtml(status + statusMsgs) + ' <a href="#" onclick="usoAtualizar();return false" style="margin-left:8px">🔄 Atualizar leitura</a></span></div>'
-    + '<div class="uso-nota" style="margin-top:6px">Janela: 30 dias (90 em campanha e mural); contatos, grupos e oportunidades desde o início da implantação quando precisa. Clusters e leads: o banco não diz se foi criado à mão ou pelo sistema (a maioria dos leads entra sozinha pelo WhatsApp). Conversa = usuários ativos que enviaram mensagem na tela de conversa, sem os vendedores externos (palavra "extern" no perfil, cargo ou setor). Mensagens = quantas esses usuários enviaram (total em cima, média por usuário ativo embaixo); verde se houve mensagem, vermelho se nenhuma.</div>' + det;
+    + '<span style="margin-left:auto">' + escapeHtml(status) + ' <a href="#" onclick="usoAtualizar();return false" style="margin-left:8px">🔄 Atualizar leitura</a></span></div>'
+    + '<div class="uso-nota" style="margin-top:6px">Janela: 30 dias (90 em campanha e mural); contatos, grupos e oportunidades desde o início da implantação quando precisa. Clusters e leads: o banco não diz se foi criado à mão ou pelo sistema (a maioria dos leads entra sozinha pelo WhatsApp). Conversa = usuários ativos que enviaram mensagem na tela de conversa, sem os vendedores externos (palavra "extern" no perfil, cargo ou setor). No detalhe do cliente aparece também quantas mensagens eles enviaram.</div>' + det;
 }
 function usoTexto(c) {
   const e = usoCache.get(c.id), r = e && e.base ? usoClassifica(c, e) : null;
