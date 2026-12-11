@@ -1497,7 +1497,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.11.3</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.11.4</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -12927,7 +12927,7 @@ function usoRender() {
     const c = sel.c, r = sel.r;
     const pz = typeof prazoImplantacaoInfo === 'function' ? prazoImplantacaoInfo(c) : null;
     det = '<div class="uso-det"><div class="uso-det-topo"><div><span class="uso-nome" style="font-size:16px">' + escapeHtml(c.nome) + '</span> <span class="uso-sub" style="display:inline">#' + escapeHtml(c.codigo || '') + '</span><span class="uso-sub">Gestor do projeto: ' + escapeHtml(c.responsavel || 'não informado') + ' · Analista: ' + escapeHtml(c.analistaResponsavel || 'não informado') + (pz ? ' · ' + escapeHtml(pz.texto) : '') + '</span></div>'
-      + (r ? '<div class="uso-det-botoes"><button type="button" class="btn btn-sm relc-btn"' + (relcPronto(sel.e) ? ' onclick="relcAbrir(\'' + c.id + '\')" title="Uma página para enviar ao cliente">📄 Relatório para o cliente' : ' disabled title="Espere terminar a leitura">⏳ Relatório para o cliente') + '</button><button type="button" class="btn btn-sm" onclick="usoCopiar(\'' + c.id + '\', this)">📋 Copiar texto para o gestor</button></div>' : '') + '</div>';
+      + (r ? '<div class="uso-det-botoes"><button type="button" class="btn btn-sm relc-btn"' + (relcPronto(sel.e) ? ' onclick="relcAbrir(\'' + c.id + '\', this)" title="Uma página para enviar ao cliente">📄 Relatório para o cliente' : ' disabled title="Espere terminar a leitura">⏳ Relatório para o cliente') + '</button><button type="button" class="btn btn-sm" onclick="usoCopiar(\'' + c.id + '\', this)">📋 Copiar texto para o gestor</button></div>' : '') + '</div>';
     if (!r) det += '<div class="uso-sub">' + (sel.emp == null ? 'Sem vínculo com o ERP.' : sel.e && sel.e.estado === 'erro' ? escapeHtml(sel.e.msg) : 'Lendo os dados deste cliente…') + '</div>';
     else {
       det += '<table>' + USO_COLS.map(x => x[0] === 'mensagens'
@@ -12991,167 +12991,263 @@ renderPendencias = function () { usoRenderPendOriginal(); usoAplicar(); };
   .relc-barra button:disabled { opacity: .7; cursor: progress; }
   .relc-rolagem { flex: 1; width: 100%; overflow: auto; display: flex; align-items: flex-start; }
   /* folha A4 com cores fixas: o que se vê é o que sai no PDF, nos dois temas */
-  .relc-folha { flex: none; margin: 0 auto; width: 794px; min-height: 1123px; box-sizing: border-box; background: #fff; color: #1E293B; font-family: Inter, Arial, sans-serif; font-size: 12px; line-height: 1.45; display: flex; flex-direction: column; text-align: left; }
+  .relc-folha { flex: none; margin: 0 auto; width: 794px; min-height: 1123px; box-sizing: border-box; background: #fff; color: #1E293B; font-family: Inter, Arial, sans-serif; font-size: 13px; line-height: 1.45; display: flex; flex-direction: column; text-align: left; }
   .relc-folha * { box-sizing: border-box; }
-  .relc-topo { background: #0B2447; color: #fff; padding: 22px 36px 18px; border-bottom: 5px solid #A6E22E; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
-  .relc-topo .relc-marca { font-size: 12px; font-weight: 800; letter-spacing: .14em; color: #A6E22E; text-transform: uppercase; }
-  .relc-topo .relc-titulo { font-size: 20px; font-weight: 800; margin-top: 4px; color: #fff; }
-  .relc-topo .relc-cliente { font-size: 14px; font-weight: 600; margin-top: 2px; color: #CFE3F1; }
-  .relc-topo .relc-data { font-size: 11.5px; color: #CFE3F1; white-space: nowrap; }
-  .relc-corpo { padding: 4px 36px 0; flex: 1; }
-  .relc-h { margin: 14px 0 6px; font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #0B2447; border-bottom: 1px solid #D6DEE8; padding-bottom: 4px; }
+  .relc-topo { background: #12355B; color: #fff; padding: 20px 50px 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .relc-topo .relc-marca { font-size: 15px; font-weight: 800; color: #fff; }
+  .relc-topo .relc-cliente { font-size: 26px; font-weight: 800; line-height: 1.25; margin-top: 2px; color: #fff; }
+  .relc-topo .relc-sub { font-size: 13.5px; margin-top: 4px; color: #D3E2F0; }
+  .relc-topo .relc-data { font-size: 13px; color: #fff; white-space: nowrap; }
+  .relc-corpo { padding: 8px 50px 0; flex: 1; }
+  .relc-h { margin: 18px 0 12px; font-size: 16px; font-weight: 800; color: #12355B; border-bottom: 2px solid #17777A; padding-bottom: 8px; }
   .relc-p { color: #1E293B; margin: 0; }
-  .relc-cards { display: flex; gap: 10px; }
-  .relc-card { position: relative; flex: 1; border: 1px solid #D6DEE8; border-radius: 10px; padding: 9px 12px; background: #F4F6F9; }
-  .relc-card b { display: block; font-size: 22px; line-height: 1.15; color: #0B2447; }
-  .relc-card small { display: block; font-size: 10.5px; color: #525D6E; line-height: 1.3; }
-  .relc-linha { position: relative; display: flex; align-items: flex-start; gap: 9px; padding: 4px 18px 4px 0; border-bottom: 1px solid #E8EDF3; }
-  .relc-linha .relc-nome { flex: none; width: 168px; font-weight: 700; color: #1E293B; }
-  .relc-linha .relc-st { flex: none; width: 104px; display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: #525D6E; }
-  .relc-linha .relc-st i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
-  .relc-linha .relc-tx { flex: 1; min-width: 0; color: #334155; }
-  .relc-passos { margin: 6px 0 0; padding: 0; list-style: none; }
-  .relc-passos li { position: relative; padding: 2px 18px 2px 14px; color: #1E293B; }
-  .relc-passos li::before { content: ''; position: absolute; left: 0; top: 9px; width: 6px; height: 6px; border-radius: 2px; background: #5C8F16; }
-  .relc-pe { padding: 10px 36px 16px; font-size: 10px; color: #64748B; }
+  .relc-cards { display: flex; gap: 10px; margin-top: 12px; }
+  .relc-card { position: relative; flex: 1; border: 1px solid #D6E0EA; border-radius: 10px; padding: 12px 8px 10px; background: #EEF3F8; text-align: center; }
+  .relc-card b { display: block; font-size: 25px; line-height: 1.2; color: #12355B; }
+  .relc-card small { display: block; font-size: 11.5px; color: #475569; line-height: 1.35; }
+  .relc-periodo { margin: 6px 0 0; font-size: 10.5px; color: #64748B; }
+  .relc-colunas { display: flex; gap: 20px; margin-top: 22px; align-items: stretch; }
+  .relc-caixa { flex: 1; min-width: 0; border: 1px solid; border-radius: 10px; padding: 14px 20px 16px; }
+  .relc-caixa h4 { margin: 0 0 12px; font-size: 14.5px; font-weight: 800; }
+  .relc-caixa.usa { background: #EEF7F5; border-color: #BFE0DA; }
+  .relc-caixa.usa h4 { color: #0F766E; }
+  .relc-caixa.atencao { background: #FDF3E1; border-color: #F2D9A8; }
+  .relc-caixa.atencao h4 { color: #92600A; }
+  .relc-caixa ul, .relc-passos { margin: 0; padding: 0; list-style: none; }
+  .relc-caixa li { position: relative; padding: 0 16px 4px 12px; font-size: 12.5px; color: #1E293B; }
+  .relc-caixa li::before { content: '•'; position: absolute; left: 0; top: 0; }
+  .relc-passos { margin: 16px 0 0 14px; }
+  .relc-passos li { position: relative; padding: 0 18px 3px 18px; color: #1E293B; }
+  .relc-passos li > i { position: absolute; left: 0; top: 0; font-style: normal; }
+  .relc-pe { margin: 20px 50px 0; padding: 10px 0 18px; border-top: 1px solid #D6E0EA; display: flex; justify-content: space-between; gap: 12px; font-size: 10.5px; color: #475569; }
   .relc-folha [contenteditable]:hover { background: #FFF7CC; }
   .relc-folha [contenteditable]:focus { background: #FFF7CC; outline: 1px dashed #B7950B; }
-  .relc-x { position: absolute; right: 0; top: 3px; width: 15px; height: 15px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: #94A3B8; font-size: 11px; line-height: 15px; cursor: pointer; }
+  .relc-x { position: absolute; right: 0; top: 1px; width: 15px; height: 15px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: #94A3B8; font-size: 11px; line-height: 15px; cursor: pointer; }
   .relc-card .relc-x { right: 4px; top: 4px; }
   .relc-x:hover { background: #FEE2E2; color: #B91C1C; }
   .relc-folha.relc-saida .relc-x { display: none; }
 </style>
 <script>
 /* ── Pulso: relatório de implantação e utilização para o cliente (2026-12-11) ──
-   Uma página A4 com o que o Pulso já leu, em linguagem para o cliente: sem prazo vencido, analista, "para cobrar", tempo de leitura nem nome de usuário.
-   O que não foi lido fica de fora (nunca vira número). O texto é editável na prévia e o ✕ tira o item antes de baixar. */
-const RELC_ST = { U: ['Em uso', '#2FB45A'], P: ['Em evolução', '#F0A21B'], N: ['A começar', '#94A3B8'] };
+   Uma página A4 no desenho que o Edimilson mandou: o que foi implementado, 4 números, o que está em uso × pontos de atenção, conclusão e próximos passos.
+   Nada interno (analista, prazo, "para cobrar", tempo de leitura, nome de usuário). O que não foi lido fica de fora, nunca vira número.
+   Atendimentos, mensagens, templates e ERP vêm de ?modo=relatorio / relatorio_msgs (função versão 26); o resto, do que o Pulso já leu.
+   O texto é editável na prévia e o ✕ tira o item antes de baixar. */
 function relcNomeEmpresa(c) {
   const e = typeof empresaErpDoCliente === 'function' ? empresaErpDoCliente(c) : null, n = e && e.empresa ? String(e.empresa).replace(/\s+(ltda|me|epp|eireli|s\/?a)\.?$/i, '').trim() : '';
   return n && n !== n.toUpperCase() && n.toLowerCase() !== c.nome.toLowerCase() && n.toLowerCase().includes(c.nome.toLowerCase()) ? n : c.nome;
 }
-// pronto = terminou de ler, inclusive as mensagens (senão o relatório sairia sem elas)
+// pronto = terminou de ler, inclusive as mensagens por usuário
 function relcPronto(e) {
   if (!e || e.estado !== 'ok' || e.atualizando || e.msgsLendo) return false;
   const ativos = (e.base && e.base.ativos) || [];
   return !(e.versao >= 25 && ativos.length && !e.msgs && !e.msgsErro);
 }
-// Monta o conteúdo. Devolve { linhas: [{k, nome, st, texto}], cards, implantado, conclusao, passos, fora }
-function relcDados(c, d) {
-  const r = usoClassifica(c, d), n = (b, k) => usoN(d, b, k), f = v => usoFmt(v), linhas = [], fora = [];
-  const nomeEmp = relcNomeEmpresa(c), v = {};
-  const add = (k, nome, st, texto) => linhas.push({ k, nome, st, texto });
-  const falta = (k, nome, porque) => fora.push(nome + ' (' + porque + ')');
-  const ativos = d.base && d.base.ativos && !(d.erros && d.erros.ativos) ? d.base.ativos.map(x => String(x.u)) : null;
-  const externos = n('externos', 'n');
-  if (ativos && ativos.length && d.conversaOk && !d.parcial) {
-    v.conv = ativos.filter(u => d.usuarios.has(u)).length; v.ativos = ativos.length;
-    add('conversa', 'Tela de conversa', r.conversa[0], v.conv + ' de ' + v.ativos + ' usuários ativos' + (externos ? ' (sem contar vendedores externos)' : '') + ' enviaram mensagem nos últimos 30 dias.');
-  } else falta('conversa', 'Tela de conversa', d.parcial ? 'leitura parcial' : 'sem dado');
-  const um = usoMensagens(d);
-  if (um && !d.msgsParcial) { v.msgs = um.total; add('mensagens', 'Mensagens enviadas', r.mensagens[0], um.total ? f(um.total) + ' mensagens enviadas pela equipe nos últimos 30 dias, média de ' + f(um.media) + ' por usuário ativo.' : 'A equipe ainda não enviou mensagens nos últimos 30 dias.'); }
-  else falta('mensagens', 'Mensagens enviadas', um ? 'leitura parcial' : 'sem dado');
-  const pl = n('agenda', 'planos'), t30 = n('agenda', 'tickets30'), af = n('agenda', 'fechados_pessoa'), aq = n('agenda', 'pessoas'), ad = n('agenda', 'dias');
-  if (pl !== null && af !== null) {
-    v.agendas = af;
-    add('agenda', 'Agenda recorrente', r.agenda[0], af ? f(af) + ' agenda(s) concluída(s) pela equipe nos últimos 30 dias, em ' + ad + ' dia(s), por ' + aq + ' usuário(s).' : !pl ? 'Ainda não há plano de agenda recorrente configurado.' : t30 > 0 ? 'As agendas foram criadas, mas ainda não foram utilizadas.' : 'Plano de agenda configurado, ainda sem agendas geradas nos últimos 30 dias.');
-  } else falta('agenda', 'Agenda recorrente', 'sem dado');
-  const env = n('campanhas', 'enviadas90'), cerr = n('campanhas', 'com_erro90'), c90 = n('campanhas', 'd90');
-  if (env !== null) {
-    v.camp = env;
-    add('campanhas', 'Campanhas', r.campanhas[0], env > 0 ? f(env) + ' campanha(s) com envio nos últimos 90 dias.' : cerr > 0 ? 'Campanhas criadas nos últimos 90 dias apresentaram erro no disparo e não foram enviadas.' : c90 > 0 ? 'Campanhas criadas nos últimos 90 dias, ainda sem envio.' : 'Ainda não houve envio de campanha nos últimos 90 dias.');
-  } else falta('campanhas', 'Campanhas', 'sem dado');
-  const abreFecha = (bloco, k, nome, um1) => {
-    const tc = n(bloco, 'criados30'), tf = n(bloco, 'fechados30'), tp = n(bloco, 'fechados_pessoa'), td = n(bloco, 'dias'), ta = n(bloco, 'abertos_hoje');
-    if ((d.erros && d.erros[bloco]) || tc === null) { falta(k, nome, 'sem dado'); return; }
-    v[k] = { criados: tc, equipe: tp };
-    const aberto = k === 'oportunidade' && ta > 0 ? ' Há ' + f(ta) + ' em aberto.' : '';
-    add(k, nome, r[k][0], (tp ? f(tc) + ' ' + um1 + ' nova(s) e ' + f(tp) + ' concluída(s) pela equipe nos últimos 30 dias, em ' + td + ' dia(s).'
-      : tc || tf ? 'Há movimento nos últimos 30 dias, mas a equipe ainda não está concluindo os registros.' : 'Sem movimento nos últimos 30 dias.') + aberto);
+function relcLista(l) { return l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1] : (l[0] || ''); }
+const relcPl = (n, um, varios) => usoFmt(n) + ' ' + (n === 1 ? um : varios);
+
+// Período: desde o início da implantação, no máximo os últimos 90 dias
+function relcPeriodo(c) {
+  const hoje = todayStr(), min = addDays(hoje, -89), ini = c.inicio ? String(c.inicio).slice(0, 10) : '';
+  const desdeInicio = ini && ini >= min && ini <= hoje;
+  return { desde: desdeInicio ? ini : min, ate: hoje, rotulo: desdeInicio ? 'desde o início da implantação (' + formatDate(ini) + ')' : 'nos últimos 90 dias' };
+}
+// Atendimentos, ERP e mensagens. Base grande não conta 90 dias de uma vez: cai para 30 dias em janelas de 3 (e de 1) dia.
+async function relcLer(c, aviso) {
+  const emp = usoEmpresaId(c), p = relcPeriodo(c);
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) throw new Error('Sessão expirada — entre de novo.');
+  const tk = session.access_token, rel = { rotulo: p.rotulo };
+  const j = await usoChamar('modo=relatorio&empresa=' + emp + '&desde=' + p.desde, tk);
+  if (!j.relatorio) throw new Error('a função tickets-erp publicada é antiga');
+  const a = j.relatorio.atendimentos && j.relatorio.atendimentos[0], erp = j.relatorio.erp && j.relatorio.erp[0];
+  if (a) { rel.atendimentos = Number(a.atendimentos); rel.encerrados = Number(a.encerrados); }
+  if (erp && erp.erp) rel.erp = String(erp.erp).trim();
+  const soma = { enviadas: 0, recebidas: 0, templates: 0 };
+  const janela = async (de, ate) => {
+    const r = await usoChamar('modo=relatorio_msgs&empresa=' + emp + '&desde=' + de + '&ate=' + ate, tk);
+    if (!r.relatorio_msgs) throw new Error('sem resposta');
+    Object.keys(soma).forEach(k => { soma[k] += Number(r.relatorio_msgs[k]) || 0; });
   };
-  abreFecha('workflow_tk', 'workflow', 'Workflow', 'solicitação(ões)');
-  abreFecha('oportunidade_tk', 'oportunidade', 'Oportunidades', 'oportunidade(s)');
-  const m90 = n('mural', 'd90');
-  if (m90 !== null) add('mural', 'Mural', r.mural[0], m90 > 0 ? f(m90) + ' publicação(ões) nos últimos 90 dias.' : 'Ainda sem publicações nos últimos 90 dias.');
-  else falta('mural', 'Mural', 'não consegui ler');
-  const cl = n('contatos', 'clientes'), cc = n('contatos', 'com_contato');
-  if (cl) { v.pctContato = Math.round(cc / cl * 100); add('contatos', 'Clientes com contato', r.contatos[0], v.pctContato + '% dos clientes cadastrados já têm contato associado (' + f(cc) + ' de ' + f(cl) + ').'); }
-  else falta('contatos', 'Clientes com contato', 'não consegui ler');
-  if (r.grupos && RELC_ST[r.grupos[0]]) {
-    const soma = (b, k, re) => ((d.base && d.base[b]) || []).filter(x => re.test(String(x.tipo).toLowerCase())).reduce((s, x) => s + (Number(x[k]) || 0), 0);
-    const gm = soma('grupos_msgs', 'msgs30', /grup/);
-    add('grupos', 'Chat interno', r.grupos[0], r.grupos[0] === 'U' ? f(gm) + ' mensagens em grupos internos nos últimos 30 dias.' : r.grupos[0] === 'P' ? 'Chat interno em início de uso pela equipe.' : 'Chat interno ainda não utilizado.');
-  } else falta('grupos', 'Chat interno', 'não consegui ler');
+  try {
+    aviso('mensagens…');
+    await janela(p.desde, p.ate);
+    rel.msgs = soma; rel.msgsRotulo = p.rotulo;
+  } catch (e1) {
+    if (/timeout/i.test(e1.message)) {
+      const ini = addDays(p.ate, -29), jan = [];
+      for (let d = ini; d <= p.ate; d = addDays(d, 3)) { const b = addDays(d, 2); jan.push([d, b > p.ate ? p.ate : b]); }
+      let feitas = 0, parcial = false;
+      await usoPool(jan, 3, async ([de, ate]) => {
+        if (parcial) return;
+        try {
+          try { await janela(de, ate); }
+          catch (e2) { if (!/timeout/i.test(e2.message)) throw e2; for (let d = de; d <= ate; d = addDays(d, 1)) await janela(d, d); }
+        } catch (e3) { parcial = true; }
+        aviso('mensagens ' + (++feitas) + ' de ' + jan.length + '…');
+      });
+      if (!parcial) { rel.msgs = soma; rel.msgsRotulo = 'nos últimos 30 dias'; }
+    }
+  }
+  return rel;
+}
+
+// Monta o conteúdo: { nomeEmp, implantado, cards, periodo, usa, atencao, conclusao, passos, fora }
+function relcDados(c, d) {
+  const r = usoClassifica(c, d), n = (b, k) => usoN(d, b, k), f = v => usoFmt(v), rel = d.rel || {};
+  const nomeEmp = relcNomeEmpresa(c), usa = [], atencao = [], fora = [];
+  const st = k => (r[k] ? r[k][0] : 'Q');
+  const ativos = d.base && d.base.ativos && !(d.erros && d.erros.ativos) ? d.base.ativos.map(x => String(x.u)) : null;
+  const um = usoMensagens(d);
+  const conv = ativos && ativos.length && d.conversaOk && !d.parcial ? { n: ativos.filter(u => d.usuarios.has(u)).length, de: ativos.length } : null;
+  if (!conv) fora.push('Tela de conversa');
+
   const eErp = typeof empresaErpDoCliente === 'function' ? empresaErpDoCliente(c) : null;
-  if (eErp && Array.isArray(canaisErp) && !canaisErpErro) {
-    const k = canaisContagem(canaisDaEmpresa(eErp.empresa_id));
-    if (k.total) { v.canais = k; add('canais', 'Canais de atendimento', r.canais[0], k.conectado + ' de ' + k.total + ' canais conectados' + (k.fora === 1 ? '; 1 precisa ser reconectado.' : k.fora ? '; ' + k.fora + ' precisam ser reconectados.' : '.')); }
-  } else falta('canais', 'Canais de atendimento', 'sem dado');
-  const cva = n('clusters', 'validos'), cpro = n('clusters', 'proprios');
-  if (cva !== null && cpro !== null) add('clusters', 'Clusters de clientes', r.clusters[0], cpro > 0 ? f(cpro) + ' cluster(s) da empresa com clientes na base.' : cva > 0 ? 'Há apenas os modelos de cluster da Intelipulse; falta criar os da empresa.' : 'Ainda não há clusters com clientes.');
-  else falta('clusters', 'Clusters de clientes', 'sem dado');
-  const lt = n('leads', 'total'), l30 = n('leads', 'd30'), lv30 = n('leads', 'com_vendedor30');
-  if (lt !== null) add('leads', 'Leads', r.leads[0], !lt ? 'Ainda não há leads.' : f(l30) + ' novo(s) contato(s) sem cliente vinculado nos últimos 30 dias, ' + f(lv30) + ' já com vendedor definido.');
-  else falta('leads', 'Leads', 'sem dado');
+  const canais = eErp && Array.isArray(canaisErp) && !canaisErpErro ? canaisDaEmpresa(eErp.empresa_id) : null;
+  const k = canais && canais.length ? canaisContagem(canais) : null;
+  const oficial = canais ? canais.find(x => /cloud api|oficial/i.test(String(x.tipo || '')) && canalConexao(x.status) === 'conectado') : null;
 
-  // até 4 números em destaque, só o que tem valor
+  const cl = n('contatos', 'clientes'), cc = n('contatos', 'com_contato'), pct = cl ? Math.round(cc / cl * 100) : null;
+  if (pct === null) fora.push('Clientes com contato');
+  const env = n('campanhas', 'enviadas90'), cerr = n('campanhas', 'com_erro90');
+  const ab = b => { const tc = n(b, 'criados30'); return tc === null || (d.erros && d.erros[b]) ? null : { criados: tc, fechados: n(b, 'fechados30') || 0, equipe: n(b, 'fechados_pessoa') || 0 }; };
+  const wf = ab('workflow_tk'), op = ab('oportunidade_tk');
+  const planos = n('agenda', 'planos'), t30 = n('agenda', 'tickets30'), af = n('agenda', 'fechados_pessoa');
+  const m90 = n('mural', 'd90'), cva = n('clusters', 'validos'), cpro = n('clusters', 'proprios'), ccad = n('clusters', 'cadastrados');
+
+  // ── o que já está sendo usado ──
+  if (pct !== null && st('contatos') === 'U') usa.push('Base bem estruturada: ' + pct + '% dos clientes com contato associado.');
+  if (rel.atendimentos > 0) usa.push('Atendimento comercial ativo' + (oficial ? ' no canal oficial' : '') + ': ' + relcPl(rel.atendimentos, 'atendimento', 'atendimentos') + '.');
+  if (conv && st('conversa') === 'U') usa.push('Equipe na tela de conversa: ' + conv.n + ' de ' + conv.de + ' usuários ativos nos últimos 30 dias.');
+  const juntos = [];
+  if (cpro > 0 && cva > 0) juntos.push(relcPl(cva, 'cluster de clientes em uso', 'clusters de clientes em uso'));
+  if (m90 > 0) juntos.push(relcPl(m90, 'post no mural em 90 dias', 'posts no mural em 90 dias'));
+  if (juntos.length) usa.push(juntos.join(' e ') + '.');
+  if (op && st('oportunidade') === 'U') usa.push('Oportunidades em uso: ' + f(op.criados) + ' novas e ' + f(op.equipe) + ' concluídas pela equipe em 30 dias.');
+  if (wf && st('workflow') === 'U') usa.push('Workflow em uso: ' + relcPl(wf.equipe, 'solicitação concluída', 'solicitações concluídas') + ' pela equipe em 30 dias.');
+  if (af > 0 && st('agenda') === 'U') usa.push('Agendas em uso: ' + relcPl(af, 'concluída', 'concluídas') + ' pela equipe em 30 dias.');
+  if (env > 0) usa.push(relcPl(env, 'campanha enviada', 'campanhas enviadas') + ' em 90 dias.');
+  if (st('grupos') === 'U') usa.push('Chat interno em uso pela equipe.');
+
+  // ── pontos de atenção ──
+  if (conv && st('conversa') !== 'U') {
+    let t = !conv.n ? 'Nenhum dos ' + conv.de + ' usuários ativos usou a tela de conversa nos últimos 30 dias'
+      : 'Só ' + conv.n + ' de ' + conv.de + ' usuários ativos ' + (conv.n === 1 ? 'usa' : 'usam') + ' a tela de conversa';
+    if (conv.n && um && um.total > 0 && !d.msgsParcial) t += '; nos últimos 30 dias, ' + relcPl(um.total, 'mensagem enviada', 'mensagens enviadas') + ' por apenas ' + relcPl(um.enviaram, 'usuário', 'usuários');
+    atencao.push(t + '.');
+  }
+  if (pct !== null && st('contatos') !== 'U') atencao.push('Só ' + pct + '% dos clientes têm contato associado.');
+  const partes = [];
+  if (env === 0 && !cerr) partes.push('nenhuma campanha em 90 dias');
+  const parados = [], semFim = [];
+  if (wf && st('workflow') === 'N') (wf.criados || wf.fechados ? semFim : parados).push('workflow');
+  if (op && st('oportunidade') === 'N') (op.criados || op.fechados ? semFim : parados).push('oportunidades');
+  if (parados.length) partes.push(relcLista(parados) + ' sem movimento nos últimos 30 dias');
+  if (semFim.length) partes.push(relcLista(semFim) + ' sem conclusão pela equipe nos últimos 30 dias');
+  if (partes.length) { const t = partes.join('; '); atencao.push(t.charAt(0).toUpperCase() + t.slice(1) + '.'); }
+  if (cerr > 0 && !env) atencao.push('Campanhas criadas apresentaram erro no disparo e não foram enviadas.');
+  if (wf && st('workflow') === 'P') atencao.push('Workflow com pouco uso: ' + relcPl(wf.equipe, 'solicitação concluída', 'solicitações concluídas') + ' pela equipe em 30 dias.');
+  if (op && st('oportunidade') === 'P') atencao.push('Oportunidades com pouco uso: ' + relcPl(op.equipe, 'concluída', 'concluídas') + ' pela equipe em 30 dias.');
+  if (af !== null && !af && planos > 0) atencao.push(t30 > 0 ? 'As agendas foram criadas, mas ainda não foram utilizadas.' : 'Plano de agenda configurado, ainda sem agendas geradas.');
+  else if (af > 0 && st('agenda') === 'P') atencao.push('Agendas pouco utilizadas: ' + relcPl(af, 'concluída', 'concluídas') + ' pela equipe em 30 dias.');
+  if (m90 === 0) atencao.push('Mural sem publicações nos últimos 90 dias.');
+  if (cva !== null && ccad > cva) atencao.push(relcPl(ccad - cva, 'cluster vazio ou desabilitado', 'clusters vazios ou desabilitados') + '.');
+  else if (cva === 0 && !ccad) atencao.push('Nenhum cluster de clientes criado.');
+  if (st('grupos') === 'N') atencao.push('Chat interno ainda não utilizado.');
+  if (k && k.fora > 0) atencao.push(relcPl(k.fora, 'canal de atendimento fora do ar', 'canais de atendimento fora do ar') + '.');
+
+  // ── até 4 números ──
   const cards = [];
-  const card = (valor, rotulo) => { if (cards.length < 4) cards.push({ valor, rotulo }); };
-  if (v.msgs > 0) card(f(v.msgs), 'mensagens enviadas em 30 dias');
-  if (v.conv > 0) card(v.conv + ' de ' + v.ativos, 'usuários usando a conversa');
-  if (v.pctContato > 0) card(v.pctContato + '%', 'dos clientes com contato');
-  if (v.oportunidade && v.oportunidade.criados > 0) card(f(v.oportunidade.criados), 'oportunidades novas em 30 dias');
-  if (v.agendas > 0) card(f(v.agendas), 'agendas concluídas em 30 dias');
-  if (v.workflow && v.workflow.equipe > 0) card(f(v.workflow.equipe), 'solicitações concluídas em 30 dias');
-  if (v.canais && v.canais.conectado > 0) card(v.canais.conectado + ' de ' + v.canais.total, 'canais conectados');
+  const card = (valor, l1, l2) => { if (cards.length < 4) cards.push({ valor, l1, l2: l2 || '' }); };
+  if (rel.atendimentos > 0) card(f(rel.atendimentos), 'atendimentos', f(rel.encerrados) + ' encerrados');
+  if (rel.msgs && rel.msgs.enviadas + rel.msgs.recebidas > 0) card(f(rel.msgs.enviadas + rel.msgs.recebidas), 'mensagens', f(rel.msgs.recebidas) + ' recebidas · ' + f(rel.msgs.enviadas) + ' enviadas');
+  if (pct > 0) card(pct + '%', 'clientes com contato', f(cc) + ' de ' + f(cl));
+  if (rel.msgs && rel.msgs.templates > 0) card(f(rel.msgs.templates), 'templates', 'disparados');
+  if (!rel.msgs && um && um.total > 0 && !d.msgsParcial) card(f(um.total), 'mensagens enviadas', 'pela equipe em 30 dias');
+  if (conv && conv.n > 0) card(conv.n + ' de ' + conv.de, 'usuários ativos', 'na tela de conversa');
+  if (op && op.criados > 0) card(f(op.criados), 'oportunidades', 'novas em 30 dias');
+  if (af > 0) card(f(af), 'agendas concluídas', 'em 30 dias');
+  if (k && k.conectado > 0) card(k.conectado + ' de ' + k.total, 'canais', 'conectados');
+  const junto = rel.atendimentos > 0 && rel.msgs && rel.msgsRotulo === rel.rotulo;
+  const periodo = [
+    junto ? 'Atendimentos, mensagens e templates ' + rel.rotulo : '',
+    !junto && rel.atendimentos > 0 ? 'Atendimentos ' + rel.rotulo : '',
+    !junto && rel.msgs ? 'mensagens e templates ' + rel.msgsRotulo : '',
+    pct > 0 ? 'clientes com contato: situação atual' : ''].filter(Boolean).join('; ');
 
-  // o que foi implementado: só o que o ERP informa
-  const li = typeof licencasInfo === 'function' ? licencasInfo(c) : null;
-  const mods = li && li.modulos ? li.modulos.map(m => m.modulo + (m.status === 'demo' ? ' (em demonstração)' : '')) : [];
-  const implantado = ['A ' + nomeEmp + ' utiliza a plataforma Intelipulse' + (li && li.contratadas ? ', com ' + f(li.contratadas) + ' licença(s) contratada(s)' : '') + '.',
-    mods.length ? 'Módulos adicionais: ' + mods.join(', ') + '.' : '',
-    v.canais ? 'Atendimento com ' + v.canais.total + ' canal(is) configurado(s).' : '',
-    c.inicio ? 'Início da implantação: ' + formatDate(String(c.inicio).slice(0, 10)) + '.' : ''].filter(Boolean).join(' ');
+  // ── o que foi implementado (só o que o sistema mostra) ──
+  const li = typeof licencasInfo === 'function' ? licencasInfo(c) : null, itens = [];
+  if (oficial) itens.push('atendimento pelo WhatsApp oficial (canal ' + oficial.canal + ')');
+  else if (k) itens.push('atendimento com ' + relcPl(k.total, 'canal configurado', 'canais configurados'));
+  if (rel.erp) itens.push('integração com o ERP ' + rel.erp);
+  const disparos = [env > 0 ? 'campanhas' : '', rel.msgs && rel.msgs.templates > 0 ? 'mensagens ativas (templates)' : ''].filter(Boolean);
+  if (disparos.length) itens.push(relcLista(disparos));
+  const modulos = [op && (op.criados || op.equipe) ? 'oportunidades' : '', planos > 0 ? 'agenda' : '', wf && wf.criados ? 'workflow' : ''].filter(Boolean);
+  if (modulos.length) itens.push((modulos.length > 1 ? 'módulos de ' : 'módulo de ') + relcLista(modulos));
+  const extras = li && li.modulos ? li.modulos.filter(m => !/agenda/i.test(m.modulo) || !planos).map(m => m.modulo + (m.status === 'demo' ? ' (em demonstração)' : '')) : [];
+  if (extras.length) itens.push((extras.length > 1 ? 'módulos adicionais ' : 'módulo adicional ') + relcLista(extras));
+  const lic = li && li.tipos ? li.tipos.filter(t => t.contratadas > 0).map(t => f(t.contratadas) + ' ' + (t.contratadas === 1 ? 'licença ' : 'licenças ') + t.nome) : [];
+  if (lic.length) itens.push(relcLista(lic));
+  const frase = relcLista(itens);
+  const implantado = frase ? frase.charAt(0).toUpperCase() + frase.slice(1) + '.' : 'Plataforma Intelipulse implantada na ' + nomeEmp + '.';
 
-  // próximos passos saem do que está a começar (e depois do que está em evolução)
-  const PASSOS = { conversa: 'Ativar e treinar mais usuários da equipe na tela de conversa.', mensagens: 'Concentrar o atendimento na tela de conversa da Intelipulse.', agenda: 'Definir quem acompanha e conclui as agendas da rotina recorrente.',
-    campanhas: 'Planejar e enviar a primeira campanha com a equipe.', workflow: 'Organizar o workflow, com responsáveis por concluir cada solicitação.', oportunidade: 'Registrar e concluir as oportunidades comerciais na plataforma.',
-    mural: 'Usar o mural para os comunicados da equipe.', contatos: 'Completar os contatos no cadastro dos clientes.', grupos: 'Criar grupos no chat interno para a comunicação da equipe.', canais: 'Reconectar os canais de atendimento que estão fora do ar.',
-    clusters: 'Criar clusters de clientes para direcionar as ações comerciais.', leads: 'Definir vendedor para os novos contatos.' };
-  const passos = linhas.filter(l => l.st === 'N').concat(linhas.filter(l => l.st === 'P')).slice(0, 4).map(l => PASSOS[l.k]);
-  passos.push('Combinar uma data para ajustes e treinamento com a equipe.');
-  const emUso = linhas.filter(l => l.st === 'U').map(l => l.nome.toLowerCase());
-  const conclusao = (emUso.length ? 'A ' + nomeEmp + ' já usa a plataforma em: ' + emUso.join(', ') + '. ' : 'A ' + nomeEmp + ' está na fase inicial de uso da plataforma. ')
-    + 'Há espaço para aproveitar melhor os demais recursos, e seguimos juntos nos próximos passos:';
-  return { nomeEmp, linhas, cards, implantado, conclusao, passos, fora };
+  // ── conclusão e próximos passos ──
+  const pessoas = String(c.responsavel || '').split(/\s*[\/,;&]\s*|\s+e\s+/).map(x => x.trim()).filter(Boolean);
+  const poucosUsuarios = !!(conv && st('conversa') !== 'U'), pouco = poucosUsuarios || atencao.length >= 3;
+  const conclusao = 'A estrutura está implantada'
+    + (st('contatos') === 'U' ? (pouco ? ' e a base de clientes está bem organizada' : ', a base de clientes está bem organizada') : '')
+    + (poucosUsuarios ? ', mas a utilização ainda está concentrada em poucos usuários e recursos.' : pouco ? ', mas ainda há recursos pouco ou não utilizados.' : ' e a equipe já usa os principais recursos.')
+    + (pouco ? ' Para a equipe aproveitar melhor a ferramenta' : ' Para aproveitar ainda mais a ferramenta') + ', sugerimos alinhar uma data com ' + (pessoas.length ? relcLista(pessoas) : 'os responsáveis') + ' para:';
+  const passos = [];
+  if (conv && st('conversa') !== 'U') passos.push('Ativar e treinar mais usuários da equipe comercial na tela de conversa');
+  const iniciar = [st('campanhas') === 'N' ? 'das campanhas' : '', st('workflow') === 'N' ? 'do workflow' : '', st('oportunidade') === 'N' ? 'das oportunidades' : '', st('agenda') === 'N' ? 'das agendas' : '', st('mural') === 'N' ? 'do mural' : ''].filter(Boolean);
+  if (iniciar.length) passos.push('Iniciar o uso ' + relcLista(iniciar.slice(0, 4)));
+  if (k && k.fora > 0) passos.push('Reconectar os canais de atendimento que estão fora do ar');
+  if (passos.length < 3 && st('contatos') === 'N') passos.push('Completar os contatos no cadastro dos clientes');
+  passos.push('Acompanhar os indicadores de atendimento e satisfação de forma recorrente');
+  return { nomeEmp, implantado, cards, periodo: periodo ? periodo.charAt(0).toUpperCase() + periodo.slice(1) + '.' : '', usa, atencao, conclusao, passos: passos.map((p, i) => p + (i === passos.length - 1 ? '.' : ';')), fora };
 }
 function relcFolhaHtml(r) {
   const ed = (tag, cls, txt) => '<' + tag + ' class="' + cls + '" contenteditable="plaintext-only" spellcheck="true">' + escapeHtml(txt) + '</' + tag + '>';
   const x = '<button type="button" class="relc-x" onclick="this.parentNode.remove()" title="Tirar do relatório" aria-label="Tirar do relatório">✕</button>';
-  const linha = l => '<div class="relc-linha">' + ed('div', 'relc-nome', l.nome) + '<div class="relc-st"><i style="background:' + RELC_ST[l.st][1] + '"></i>' + RELC_ST[l.st][0] + '</div>' + ed('div', 'relc-tx', l.texto) + x + '</div>';
-  const uso = r.linhas.filter(l => l.st === 'U' || l.st === 'P').sort((a, b) => (a.st === 'U' ? 0 : 1) - (b.st === 'U' ? 0 : 1));
-  const atencao = r.linhas.filter(l => l.st === 'N');
-  let num = 0;
-  const h = t => '<h4 class="relc-h">' + (++num) + '. ' + t + '</h4>';
+  const caixa = (cls, titulo, itens) => !itens.length ? '' : '<div class="relc-caixa ' + cls + '"><h4>' + titulo + '</h4><ul>' + itens.map(t => '<li>' + ed('span', '', t) + x + '</li>').join('') + '</ul></div>';
   return '<div class="relc-folha" id="relc-folha">'
-    + '<div class="relc-topo"><div><div class="relc-marca">Intelipulse</div><div class="relc-titulo">Relatório de implantação e utilização</div>' + ed('div', 'relc-cliente', r.nomeEmp) + '</div><div class="relc-data">' + formatDate(todayStr()) + '</div></div>'
+    + '<div class="relc-topo"><div><div class="relc-marca">Intelipulse</div>' + ed('div', 'relc-cliente', r.nomeEmp) + '<div class="relc-sub">Relatório de implantação e utilização</div></div><div class="relc-data">' + formatDate(todayStr()) + '</div></div>'
     + '<div class="relc-corpo">'
-    + '<div>' + h('O que foi implementado') + ed('p', 'relc-p', r.implantado) + '</div>'
-    + (r.cards.length ? '<div>' + h('Indicadores em destaque') + '<div class="relc-cards">' + r.cards.map(k => '<div class="relc-card">' + ed('b', '', k.valor) + ed('small', '', k.rotulo) + x + '</div>').join('') + '</div></div>' : '')
-    + (uso.length ? '<div>' + h('O que já está sendo usado') + uso.map(linha).join('') + '</div>' : '')
-    + (atencao.length ? '<div>' + h('Oportunidades de melhoria') + atencao.map(linha).join('') + '</div>' : '')
-    + '<div>' + h('Conclusão e próximos passos') + ed('p', 'relc-p', r.conclusao) + '<ul class="relc-passos">' + r.passos.map(p => '<li>' + ed('span', '', p) + x + '</li>').join('') + '</ul></div>'
-    + '</div><div class="relc-pe" contenteditable="plaintext-only">Dados do sistema Intelipulse lidos em ' + formatDate(todayStr()) + '. Cada item informa o período considerado.</div></div>';
+    + '<h4 class="relc-h">O que foi implementado</h4>' + ed('p', 'relc-p', r.implantado)
+    + (r.cards.length ? '<div class="relc-cards">' + r.cards.map(k => '<div class="relc-card">' + ed('b', '', k.valor) + ed('small', '', k.l1) + (k.l2 ? ed('small', '', k.l2) : '') + x + '</div>').join('') + '</div>' : '')
+    + (r.periodo ? ed('p', 'relc-periodo', r.periodo) : '')
+    + '<div class="relc-colunas">' + caixa('usa', 'O que já está sendo usado', r.usa) + caixa('atencao', 'Pontos de atenção', r.atencao) + '</div>'
+    + '<h4 class="relc-h">Conclusão e próximos passos</h4>' + ed('p', 'relc-p', r.conclusao)
+    + '<ol class="relc-passos">' + r.passos.map((p, i) => '<li><i>' + (i + 1) + '.</i>' + ed('span', '', p) + x + '</li>').join('') + '</ol>'
+    + '</div><div class="relc-pe">' + ed('span', '', 'Intelipulse · Relatório gerado a partir dos registros do sistema.') + '<span>1</span></div></div>';
 }
-let relcArquivo = '';
-function relcAbrir(id) {
+let relcArquivo = '', relcOcupado = false;
+async function relcAbrir(id, btn) {
   const c = state.clients.find(x => x.id === id), d = usoCache.get(id);
-  if (!c || !relcPronto(d)) return;
+  if (!c || !relcPronto(d) || relcOcupado) return;
+  // o texto do botão é redesenhado junto com a tela: por isso o andamento também vai para um aviso fixo
+  const aviso = document.createElement('div');
+  aviso.id = 'relc-aviso';
+  aviso.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:1300;background:#12355B;color:#fff;padding:11px 16px;border-radius:10px;font-size:13px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.35)';
+  relcOcupado = true;
+  let erro = '';
+  if (d.versao >= 26 && !d.rel) {
+    const diz = t => { aviso.textContent = '⏳ Montando o relatório: ' + t; };
+    diz('atendimentos…'); document.body.appendChild(aviso);
+    try { d.rel = await relcLer(c, diz); }
+    catch (e) { erro = (e && e.message) || String(e); }
+  }
+  relcOcupado = false; aviso.remove();
   const r = relcDados(c, d);
+  const notas = [r.fora.length ? '<b>Ficou de fora:</b> ' + escapeHtml(r.fora.join(', ')) + '.' : '',
+    d.versao < 26 ? '<b>Atendimentos, mensagens recebidas, templates e ERP</b> entram depois de publicar a função tickets-erp e atualizar a leitura.' : '',
+    erro ? '<b>Não consegui ler atendimentos e mensagens:</b> ' + escapeHtml(erro) + '.' : '',
+    d.rel && !d.rel.msgs ? '<b>Mensagens recebidas e templates</b> ficaram de fora (a base é grande e o banco não terminou a conta).' : ''].filter(Boolean).join(' ');
   relcFechar();
   const o = document.createElement('div');
   o.id = 'relc-overlay';
-  o.innerHTML = '<div class="relc-barra"><span>Clique em um texto para editar; o ✕ tira o item.' + (r.fora.length ? ' <b>Ficou de fora:</b> ' + escapeHtml(r.fora.join(', ')) + '.' : '') + '</span>'
+  o.innerHTML = '<div class="relc-barra"><span>Clique em um texto para editar; o ✕ tira o item. ' + notas + '</span>'
     + '<button type="button" id="relc-baixar" onclick="relcBaixar()">📄 Baixar PDF</button><button type="button" class="relc-fechar" onclick="relcFechar()">Fechar</button></div>'
     + '<div class="relc-rolagem">' + relcFolhaHtml(r) + '</div>';
   document.body.appendChild(o);
