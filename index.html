@@ -1497,7 +1497,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.10.7</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.10.8</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -12522,6 +12522,13 @@ function adSoloPintar() {
 </script>
 <style id="uso-css">
   #uso-seg { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; }
+  .uso-topo { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 24px; }
+  .uso-kpis { flex: 1; min-width: 260px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; padding-right: 24px; }
+  .uso-atualizar { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; text-align: right; }
+  .uso-atualizar button { font: inherit; font-size: 14px; font-weight: 800; padding: 11px 20px; border: 0; border-radius: 12px; background: #fff; color: #063A5E; cursor: pointer; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
+  .uso-atualizar button:hover { background: #D6F5EE; }
+  .uso-atualizar button:disabled { opacity: .75; cursor: progress; }
+  .uso-atualizar small { font-size: 12px; color: #CFE3F1; }
   .uso-segb { display: inline-flex; border: 1px solid var(--border-light); border-radius: 10px; overflow: hidden; background: var(--white); }
   .uso-segb button { border: 0; background: transparent; color: var(--text-muted); font: inherit; font-size: 13px; font-weight: 600; padding: 8px 16px; cursor: pointer; }
   .uso-segb button.on { background: var(--navy); color: var(--on-navy, #fff); }
@@ -12823,7 +12830,13 @@ function usoRender() {
   const nomes = l => l.length ? l.map(n => escapeHtml(n)).join(', ') : '—';
   const bar = ['U', 'P', 'N'].filter(k => cv[k].length).map(k => '<i style="flex:' + cv[k].length + ';background:' + USO_COR[k] + '" title="' + USO_ROT[k] + ' · ' + cv[k].length + '"></i>').join('');
   const kpi = (v, l, cls) => '<div class="bk-eq-kpi ' + (cls || '') + '"><b>' + v + '</b><span>' + l + '</span></div>';
-  const faixa = '<div class="bk-eq pn-faixa">' + kpi(lista.length, lista.length === 1 ? 'cliente' : 'clientes', 'destaque') + kpi(cv.U.length, 'usam a conversa') + kpi(cv.P.length, 'usam em parte') + kpi(cv.N.length, 'não usam a conversa', cv.N.length ? 'can-alerta' : '') + kpi(fora, 'canais desconectados', fora ? 'can-alerta' : '')
+  const total = linhas.filter(x => x.emp != null).length;
+  const versao = Math.max(0, ...linhas.map(x => (x.e && x.e.versao) || 0));
+  const antes = linhas.some(x => x.e && x.e.atualizando);
+  const status = lendo ? (antes ? 'Atualizando (a leitura anterior segue na tela): ' : 'Lendo ') + (total - lendo) + ' de ' + total + ' clientes…'
+    : (usoLidoEm ? 'Lido às ' + usoLidoEm.toTimeString().slice(0, 5) + (usoDur ? ' · levou ' + usoDur + ' s' : '') + (versao ? ' · função v' + versao : '') : '');
+  const faixa = '<div class="bk-eq pn-faixa"><div class="uso-topo"><div class="uso-kpis">' + kpi(lista.length, lista.length === 1 ? 'cliente' : 'clientes', 'destaque') + kpi(cv.U.length, 'usam a conversa') + kpi(cv.P.length, 'usam em parte') + kpi(cv.N.length, 'não usam a conversa', cv.N.length ? 'can-alerta' : '') + kpi(fora, 'canais desconectados', fora ? 'can-alerta' : '') + '</div>'
+    + '<div class="uso-atualizar"><button type="button" onclick="usoAtualizar()"' + (lendo ? ' disabled' : '') + ' title="Ler de novo os dados no banco do Intelipulse">' + (lendo ? '⏳ Lendo…' : '🔄 Atualizar leitura') + '</button><small>' + escapeHtml(status) + '</small></div></div>'
     + '<div class="bk-eq-bar">' + bar + '</div>'
     + '<div class="bk-eq-leg"><span><i style="background:' + USO_COR.U + '"></i>Usa: ' + nomes(cv.U) + '</span><span><i style="background:' + USO_COR.P + '"></i>Em parte: ' + nomes(cv.P) + '</span><span><i style="background:' + USO_COR.N + '"></i>Não usa: ' + nomes(cv.N) + '</span></div></div>';
   const th = '<tr><th>Cliente</th>' + USO_TAB.map(x => '<th title="' + escapeHtml(x[2]) + '">' + x[1] + '</th>').join('') + '</tr>';
@@ -12852,14 +12865,8 @@ function usoRender() {
     }
     det += '</div>';
   }
-  const total = linhas.filter(x => x.emp != null).length;
-  const versao = Math.max(0, ...linhas.map(x => (x.e && x.e.versao) || 0));
-  const antes = linhas.some(x => x.e && x.e.atualizando);
-  const status = lendo ? (antes ? 'Atualizando (a leitura anterior segue na tela): ' : 'Lendo ') + (total - lendo) + ' de ' + total + ' clientes…'
-    : (usoLidoEm ? 'Lido às ' + usoLidoEm.toTimeString().slice(0, 5) + (usoDur ? ' · levou ' + usoDur + ' s' : '') + (versao ? ' · função v' + versao : '') : '');
   wrap.innerHTML = faixa + '<div class="uso-scroll"><table class="uso-tab">' + th + corpo + '</table></div>'
-    + '<div class="uso-leg"><span><i class="uso-dot" style="background:' + USO_COR.U + '"></i>Usa</span><span><i class="uso-dot" style="background:' + USO_COR.P + '"></i>Usa em parte</span><span><i class="uso-dot" style="background:' + USO_COR.N + '"></i>Não usa</span><span><i class="uso-dot" style="background:' + USO_COR.Q + '"></i>A medir</span><span><i class="uso-dot X"></i>Não se aplica</span>'
-    + '<span style="margin-left:auto">' + escapeHtml(status) + ' <a href="#" onclick="usoAtualizar();return false" style="margin-left:8px">🔄 Atualizar leitura</a></span></div>'
+    + '<div class="uso-leg"><span><i class="uso-dot" style="background:' + USO_COR.U + '"></i>Usa</span><span><i class="uso-dot" style="background:' + USO_COR.P + '"></i>Usa em parte</span><span><i class="uso-dot" style="background:' + USO_COR.N + '"></i>Não usa</span><span><i class="uso-dot" style="background:' + USO_COR.Q + '"></i>A medir</span><span><i class="uso-dot X"></i>Não se aplica</span>' + '</div>'
     + '<div class="uso-nota" style="margin-top:6px">Janela: 30 dias (90 em campanha e mural); contatos, grupos e oportunidades desde o início da implantação quando precisa. Clusters e leads: o banco não diz se foi criado à mão ou pelo sistema (a maioria dos leads entra sozinha pelo WhatsApp). Conversa = usuários ativos que enviaram mensagem na tela de conversa, sem os vendedores externos (palavra "extern" no perfil, cargo ou setor). No detalhe do cliente aparece também quantas mensagens eles enviaram.</div>' + det;
 }
 function usoTexto(c) {
