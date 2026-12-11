@@ -1497,7 +1497,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.11.5</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.11.6</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -11088,6 +11088,11 @@ async function pendAplicarStatus(c, p, status, motivo, geral) {
   .vd-oc-cli .bk-ana-nome small { display: block; font-size: 12px; opacity: .85; }
   .vd-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(255,255,255,.18); color: #fff; white-space: nowrap; }
   .vd-chip.ok { background: #15803D; }
+  /* faixa do cliente igual à da tela Pedidos: fundo neutro, só a corzinha na lateral e na letra */
+  .vd-oc-cli .bk-ana-banner { background: rgba(127,127,127,.08); color: var(--text-main); border-left: 5px solid var(--ac); }
+  .vd-oc-cli .bk-ana-av { width: 36px; height: 36px; font-size: 15px; color: #fff; background: var(--ac); border: 0; }
+  .vd-oc-cli .vd-chip { background: rgba(127,127,127,.2); color: var(--text-main); }
+  .vd-oc-cli .vd-chip.ok { background: #15803D; color: #fff; }
   .vd-oc { --st: #14B8A6; display: grid; grid-template-columns: 62px minmax(240px, 1fr) auto 160px 150px 34px; gap: 14px; align-items: center; padding: 12px 16px 12px 14px; border-left: 5px solid var(--st); border-bottom: 1px solid rgba(127,127,127,.16); }
   .vd-oc:last-child { border-bottom: 0; }
   .vd-oc:hover { background: rgba(127,127,127,.07); }
