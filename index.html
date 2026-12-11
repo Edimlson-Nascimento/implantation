@@ -1497,7 +1497,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.10.8</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.11.1</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -12555,6 +12555,20 @@ function adSoloPintar() {
   .uso-det { margin-top: 14px; background: var(--white); border: 1px solid var(--border-light); border-radius: 14px; padding: 16px 20px; color: var(--text-main); }
   .uso-det-topo { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: flex-start; margin-bottom: 10px; }
   .uso-det table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .uso-msgs-gatilho { cursor: pointer; }
+  .uso-msgs-gatilho:hover td { background: rgba(47,128,237,.08); }
+  .uso-msgs-gatilho .uso-seta { color: var(--text-muted); font-size: 11px; margin-left: 4px; }
+  .uso-det tr.uso-msgs-linha td { padding: 0; border-bottom: 1px solid var(--border-light); width: auto; }
+  .uso-msgs-painel { margin: 6px 0 12px; padding: 12px 16px; background: rgba(47,128,237,.06); border: 1px solid var(--border-light); border-radius: 10px; font-size: 13px; }
+  .uso-msgs-painel table { width: 100%; margin-top: 6px; }
+  .uso-msgs-painel td { padding: 5px 10px 5px 0 !important; border: 0 !important; color: var(--text-main) !important; vertical-align: middle; }
+  .uso-msgs-painel td:first-child { width: 260px !important; }
+  .uso-msgs-painel td:nth-child(2) { width: auto !important; }
+  .uso-msgs-painel td:last-child { width: 90px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .uso-msgs-painel tr.media td { color: var(--text-muted) !important; }
+  .uso-sem { margin-top: 6px; } .uso-sem summary { cursor: pointer; font-size: 12px; color: var(--text-muted); }
+  .uso-barra { height: 7px; border-radius: 999px; background: rgba(127,127,127,.18); overflow: hidden; }
+  .uso-barra i { display: block; height: 100%; background: #2F80ED; border-radius: 999px; }
   .uso-det td { padding: 7px 0; border-bottom: 1px solid var(--border-light); vertical-align: top; }
   .uso-det td:first-child { width: 230px; color: var(--text-muted); }
   .uso-det td:nth-child(2) { width: 28px; }
@@ -12687,9 +12701,30 @@ function usoClassifica(c, d) {
 function usoMensagens(d) {
   const ativos = d.base && d.base.ativos && !(d.erros && d.erros.ativos) ? d.base.ativos : null;
   if (!ativos || !ativos.length || !d.msgs) return null;
-  const lista = ativos.map(x => d.msgs.get(String(x.u)) || 0);
+  const porUsuario = ativos.map(x => ({ nome: x.nome || ('Usuário ' + x.u), n: d.msgs.get(String(x.u)) || 0 })).sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome, 'pt-BR'));
+  const lista = porUsuario.map(x => x.n);
   const total = lista.reduce((s, n) => s + n, 0), enviaram = lista.filter(n => n > 0).length;
-  return { total, enviaram, media: Math.round(total / lista.length), mediaEnvio: enviaram ? Math.round(total / enviaram) : 0 };
+  return { total, enviaram, media: Math.round(total / lista.length), mediaEnvio: enviaram ? Math.round(total / enviaram) : 0, lista: porUsuario };
+}
+let usoMsgsAberto = false;
+function usoMsgsHtml(e) {
+  const m = e ? usoMensagens(e) : null;
+  if (!m) return '<div class="uso-sub">Ainda sem a lista por usuário.</div>';
+  const max = m.lista[0].n || 1, com = m.lista.filter(x => x.n > 0), sem = m.lista.filter(x => !x.n);
+  return '<b>Mensagens por usuário em 30 dias</b>'
+    + (com.length ? '<table>' + com.map(x => '<tr><td>' + escapeHtml(x.nome) + '</td><td><div class="uso-barra"><i style="width:' + Math.max(1, Math.round(x.n / max * 100)) + '%"></i></div></td><td>' + usoFmt(x.n) + '</td></tr>').join('')
+      + '<tr class="media"><td>Média por usuário ativo</td><td></td><td>' + usoFmt(m.media) + '</td></tr></table>' : '<div class="uso-sub">Nenhuma mensagem enviada.</div>')
+    + (!sem.length ? '' : sem.length > 15 ? '<details class="uso-sem"><summary>Sem mensagem (' + sem.length + ')</summary><div class="uso-sub">' + sem.map(x => escapeHtml(x.nome)).join(', ') + '</div></details>' : '<div class="uso-sub" style="margin-top:6px">Sem mensagem (' + sem.length + '): ' + sem.map(x => escapeHtml(x.nome)).join(', ') + '</div>');
+}
+function usoMsgsAlternar() { usoMsgsAberto = !usoMsgsAberto; usoRender(); }
+// clicar fora do painel (ou da linha que o abre) fecha a lista
+if (!window.__usoMsgsFora) {
+  window.__usoMsgsFora = true;
+  document.addEventListener('click', ev => {
+    if (!usoMsgsAberto) return;
+    if (ev.target.closest && ev.target.closest('.uso-msgs-painel, .uso-msgs-gatilho')) return;
+    usoMsgsAberto = false; if (typeof usoRepintar === 'function') usoRepintar();
+  });
 }
 function usoContagem(r) { const o = { U: 0, P: 0, N: 0 }; USO_TAB.forEach(([k]) => { if (o[r[k][0]] !== undefined) o[r[k][0]]++; }); return o; }
 
@@ -12804,7 +12839,7 @@ function usoAtualizar() { usoCarregar(true); usoRender(); }
 
 // ── tela ──
 function usoSetVisao(v) { usoVisao = !!v; renderPendencias(); }
-function usoEscolher(id) { usoSel = id; usoRender(); }
+function usoEscolher(id) { if (id !== usoSel) usoMsgsAberto = false; usoSel = id; usoRender(); }
 function usoRepintar() { if (typeof activeTab !== 'undefined' && activeTab === 'pendencias' && usoVisao) usoRender(); }
 function usoInjetar() {
   const sec = document.getElementById('view-pendencias');
@@ -12857,7 +12892,10 @@ function usoRender() {
       + (r ? '<button type="button" class="btn btn-sm" onclick="usoCopiar(\'' + c.id + '\', this)">📋 Copiar texto para o gestor</button>' : '') + '</div>';
     if (!r) det += '<div class="uso-sub">' + (sel.emp == null ? 'Sem vínculo com o ERP.' : sel.e && sel.e.estado === 'erro' ? escapeHtml(sel.e.msg) : 'Lendo os dados deste cliente…') + '</div>';
     else {
-      det += '<table>' + USO_COLS.map(x => '<tr><td>' + USO_NOMES[x[0]] + '</td><td>' + usoDotHtml(r[x[0]][0], USO_ROT[r[x[0]][0]]) + '</td><td>' + escapeHtml(r[x[0]][1]) + '</td></tr>').join('') + '</table>';
+      det += '<table>' + USO_COLS.map(x => x[0] === 'mensagens'
+        ? '<tr class="uso-msgs-gatilho' + (usoMsgsAberto ? ' aberto' : '') + '" onclick="usoMsgsAlternar()" title="Clique para ver por usuário"><td>' + USO_NOMES[x[0]] + ' <span class="uso-seta">' + (usoMsgsAberto ? '▾' : '▸') + '</span></td><td>' + usoDotHtml(r[x[0]][0], USO_ROT[r[x[0]][0]]) + '</td><td>' + escapeHtml(r[x[0]][1]) + '</td></tr>'
+          + (usoMsgsAberto ? '<tr class="uso-msgs-linha"><td colspan="3"><div class="uso-msgs-painel">' + usoMsgsHtml(sel.e) + '</div></td></tr>' : '')
+        : '<tr><td>' + USO_NOMES[x[0]] + '</td><td>' + usoDotHtml(r[x[0]][0], USO_ROT[r[x[0]][0]]) + '</td><td>' + escapeHtml(r[x[0]][1]) + '</td></tr>').join('') + '</table>';
       const faltam = USO_COLS.filter(x => r[x[0]][0] === 'N').map(x => USO_NOMES[x[0]].toLowerCase());
       const t = sel.e, seg = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
       if (t && t.msTotal) det += '<div class="uso-sub" style="margin-top:8px">Lido às ' + new Date(t.em).toTimeString().slice(0, 5) + ' em ' + seg(t.msTotal) + ' (dados ' + seg(t.msBlocos) + ', conversa ' + seg(t.msTotal - t.msBlocos) + ')' + (t.falhou ? ' · a última atualização falhou: ' + escapeHtml(t.falhou) : '') + '</div>';
