@@ -1497,7 +1497,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.11.7</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.11.8</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -13863,6 +13863,11 @@ function abrirMapaClientes() {
   .ocimp-campos { margin-top: 6px; display: grid; grid-template-columns: 112px 1fr; gap: 3px 10px; font-size: 12.5px; }
   .ocimp-campos dt { color: var(--gray-text); font-weight: 700; margin: 0; }
   .ocimp-campos dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ocimp-crit { margin: 14px 0 4px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(245,158,11,.5); background: rgba(245,158,11,.1); display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+  .ocimp-crit > span { font-size: 12.5px; color: var(--gray-text); }
+  .ocimp-crit-it { display: flex; flex-direction: column; gap: 2px; padding-top: 8px; border-top: 1px solid rgba(245,158,11,.25); overflow-wrap: anywhere; }
+  .ocimp-crit-it small { color: var(--gray-text); font-size: 12px; }
+  .ocimp-crit-it em { font-style: normal; font-size: 12.5px; color: color-mix(in srgb, #F59E0B 75%, var(--text-main)); }
   .ocimp-rodape { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 20px 16px; border-top: 1px solid var(--border-light); }
   .ocimp-rodape .ocimp-st { margin-right: auto; font-size: 12.5px; color: var(--gray-text); }
 </style>
@@ -13870,7 +13875,7 @@ function abrirMapaClientes() {
 /* Importar tickets "Digitação de Pedidos - assunto" do Intelipulse para as Ocorrências (2026-12-11).
    Quem busca no ERP, confere duplicados e grava é a Edge Function importar-tickets-ocorrencias (ver supabase-edge-functions/). O painel só mostra a prévia
    e manda de volta o que o usuário marcou. Número de ticket que já está em alguma ocorrência não duplica (só pode atualizar o Responsável). */
-let ocImp = { itens: [], ocupado: false, jaExistem: 0 };
+let ocImp = { itens: [], ocupado: false, jaExistem: 0, criticas: [] };
 const OCIMP_FN_URL = TICKETS_ERP_FN_URL.replace(/tickets-erp$/, 'importar-tickets-ocorrencias');
 
 function ocImpData(iso) { const d = dataLocalISO(iso); return d ? d.split('-').reverse().join('/') : ''; }
@@ -13912,7 +13917,7 @@ async function ocImpBuscar() {
   corpo.innerHTML = '<div class="ocimp-msg">Buscando no Intelipulse…</div>';
   try {
     const j = await ocImpChamar({ acao: 'previa', numero: num });
-    ocImp.itens = j.itens || []; ocImp.jaExistem = j.ja_existem || 0;
+    ocImp.itens = j.itens || []; ocImp.jaExistem = j.ja_existem || 0; ocImp.criticas = j.criticas || [];
     ocImpRender();
   } catch (e) {
     corpo.innerHTML = '<div class="ocimp-msg erro">' + ocImpEsc(e.message) + '</div>';
@@ -13943,7 +13948,13 @@ function ocImpRender() {
     }
     h += '</div></label>';
   });
-  corpo.innerHTML = h; ocImpContar();
+  corpo.innerHTML = h + ocImpCriticasHtml(); ocImpContar();
+}
+// Crítica: tickets que parecem de Digitação de Pedidos mas não foram importados (título fora do padrão, cliente sem ligação)
+function ocImpCriticasHtml() {
+  const c = ocImp.criticas || []; if (!c.length) return '';
+  return '<div class="ocimp-crit"><b>⚠ Crítica da importação: ' + c.length + ' ticket(s) para você olhar</b><span>Estes não foram importados. Corrija no Intelipulse e importe de novo.</span>'
+    + c.map(x => '<div class="ocimp-crit-it"><b>#' + ocImpEsc(x.numero) + '</b> ' + ocImpEsc(x.resumo) + '<small>' + (x.motivo === 'titulo' ? 'Título fora do padrão' : 'Cliente não encontrado') + ' · empresa ' + ocImpEsc(x.empresa_id) + ' · ' + ocImpEsc(x.status) + (x.responsavel ? ' · ' + ocImpEsc(x.responsavel) : '') + '</small><em>' + ocImpEsc(x.sugestao) + '</em></div>').join('') + '</div>';
 }
 function ocImpMarcados() { return [...document.querySelectorAll('#ocimp-corpo input[data-i]:checked')].map(el => ocImp.itens[Number(el.dataset.i)]).filter(Boolean); }
 function ocImpContar() {
@@ -13961,10 +13972,10 @@ async function ocImpCriar() {
   const corpo = document.getElementById('ocimp-corpo');
   try {
     const j = await ocImpChamar({ acao: 'importar', selecao: marcados.map(i => ({ tipo: i.tipo, numero: i.numero, atividade_id: i.atividade_id })) });
-    const c = (j.criadas || []).length, a = (j.atualizadas || []).length, er = j.erros || [];
+    const c = (j.criadas || []).length, a = (j.atualizadas || []).length, er = j.erros || []; ocImp.criticas = j.criticas || [];
     try { await refreshDados(); } catch (e) {}
     corpo.innerHTML = '<div class="ocimp-msg">' + (c ? '✔ ' + c + ' ocorrência(s) criada(s) em A Fazer. ' : '') + (a ? '✔ ' + a + ' responsável(is) atualizado(s). ' : '') + (!c && !a ? 'Nada foi gravado.' : '') + '</div>'
-      + (er.length ? '<div class="ocimp-msg erro">' + er.map(ocImpEsc).join('<br>') + '</div>' : '');
+      + (er.length ? '<div class="ocimp-msg erro">' + er.map(ocImpEsc).join('<br>') + '</div>' : '') + ocImpCriticasHtml();
   } catch (e) {
     corpo.innerHTML = '<div class="ocimp-msg erro">' + ocImpEsc(e.message) + '</div>';
   }
