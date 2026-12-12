@@ -1497,7 +1497,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.11.8</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.11.9</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -11093,6 +11093,8 @@ async function pendAplicarStatus(c, p, status, motivo, geral) {
   .vd-oc-cli .bk-ana-av { width: 36px; height: 36px; font-size: 15px; color: #fff; background: var(--ac); border: 0; }
   .vd-oc-cli .vd-chip { background: rgba(127,127,127,.2); color: var(--text-main); }
   .vd-oc-cli .vd-chip.ok { background: #15803D; color: #fff; }
+  .bk-eq-kpi.oc-total { margin-left: auto; text-align: right; }
+  .bk-eq-kpi.oc-total b { color: #fff; }
   .vd-oc { --st: #14B8A6; display: grid; grid-template-columns: 62px minmax(240px, 1fr) auto 160px 150px 34px; gap: 14px; align-items: center; padding: 12px 16px 12px 14px; border-left: 5px solid var(--st); border-bottom: 1px solid rgba(127,127,127,.16); }
   .vd-oc:last-child { border-bottom: 0; }
   .vd-oc:hover { background: rgba(127,127,127,.07); }
@@ -11349,7 +11351,7 @@ function ocTelaHtml() {
   const resumo = !todas.length ? '' : vdFaixa(vdKpi(abertas.length, 'em aberto', 'destaque') + vdKpi(new Set(abertas.map(a => a.clienteNome)).size, 'clientes')
     + vdKpi(abertas.filter(ocPrioridade).length, 'com prioridade') + vdKpi(abertas.filter(a => !String(a.ocTicket || '').trim()).length, 'sem ticket')
     + (ocTkStatus.size ? vdKpi(abertas.filter(ocTkTodosFechados).length, 'ticket já fechado no ERP', '', '#4ADE80') : '')
-    + vdKpi(velha + 'd', 'a mais antiga', '', '#FDBA74'), quem);
+    + vdKpi(velha + 'd', 'a mais antiga', '', '#FDBA74') + vdKpi(lista.length, 'ocorrências na tela', 'oc-total'), quem);
   const barra = '<div class="oc-barra">' + ocFiltrosCamposHtml()
     + '<span class="oc-esp"></span>'
     + '<button class="btn btn-sm" onclick="ocImpAbrir()" title="Traz os tickets Digitação de Pedidos do Intelipulse e cria as ocorrências (você confirma antes)">⬇ Importar tickets</button>'
