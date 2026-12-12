@@ -1497,7 +1497,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.11.11</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.11.12</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -13905,7 +13905,7 @@ function ocImpAbrir() {
       + '<div class="ocimp-rodape"><span class="ocimp-st" id="ocimp-st"></span><button class="btn btn-sm" onclick="ocImpFechar()">Fechar</button><button class="btn btn-sm btn-primary" id="ocimp-criar" onclick="ocImpCriar()" disabled>Criar</button></div></div>';
     document.body.appendChild(ov);
   }
-  ocImp.itens = []; document.getElementById('ocimp-criar').disabled = true; document.getElementById('ocimp-st').textContent = '';
+  ocImp.itens = []; document.getElementById('ocimp-criar').disabled = true; document.getElementById('ocimp-criar').style.display = 'none'; document.getElementById('ocimp-st').textContent = '';
   ov.classList.add('open');
   setTimeout(() => { const i = document.getElementById('ocimp-num'); if (i) i.focus(); }, 50);
 }
@@ -13915,7 +13915,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { const ov =
 async function ocImpBuscar() {
   const corpo = document.getElementById('ocimp-corpo'), btn = document.getElementById('ocimp-criar');
   const num = String(document.getElementById('ocimp-num').value || '').replace(/\D/g, '');
-  btn.disabled = true; ocImp.itens = []; document.getElementById('ocimp-st').textContent = '';
+  btn.disabled = true; btn.style.display = 'none'; ocImp.itens = []; document.getElementById('ocimp-st').textContent = '';
   corpo.innerHTML = '<div class="ocimp-msg">Buscando no Intelipulse…</div>';
   try {
     const j = await ocImpChamar({ acao: 'previa', numero: num });
@@ -13972,6 +13972,7 @@ function ocImpMarcados() { return [...document.querySelectorAll('#ocimp-corpo in
 function ocImpContar() {
   const m = ocImpMarcados(), n = m.filter(i => i.tipo === 'novo').length, u = m.filter(i => i.tipo === 'atualiza').length;
   const b = document.getElementById('ocimp-criar');
+  b.style.display = ocImp.itens.some(i => i.tipo !== 'novo' || i.ok) ? '' : 'none';
   b.disabled = ocImp.ocupado || !m.length;
   b.textContent = n && u ? 'Criar ' + n + ' e atualizar ' + u : n ? 'Criar ' + n + (n === 1 ? ' ocorrência' : ' ocorrências') : u ? 'Atualizar ' + u : 'Criar';
 }
@@ -13992,7 +13993,8 @@ async function ocImpCriar() {
     corpo.innerHTML = '<div class="ocimp-msg erro">' + ocImpEsc(e.message) + '</div>';
   }
   ocImp.ocupado = false;
-  document.getElementById('ocimp-st').textContent = ''; document.getElementById('ocimp-criar').disabled = true; document.getElementById('ocimp-criar').textContent = 'Criar';
+  ocImp.itens = [];
+  document.getElementById('ocimp-st').textContent = ''; document.getElementById('ocimp-criar').disabled = true; document.getElementById('ocimp-criar').style.display = 'none'; document.getElementById('ocimp-criar').textContent = 'Criar';
 }
 </script>
 </body>
