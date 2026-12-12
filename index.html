@@ -1497,7 +1497,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.11.10</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.11.11</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -13877,7 +13877,7 @@ function abrirMapaClientes() {
 /* Importar tickets "Digitação de Pedidos - assunto" do Intelipulse para as Ocorrências (2026-12-11).
    Quem busca no ERP, confere duplicados e grava é a Edge Function importar-tickets-ocorrencias (ver supabase-edge-functions/). O painel só mostra a prévia
    e manda de volta o que o usuário marcou. Número de ticket que já está em alguma ocorrência não duplica (só pode atualizar o Responsável). */
-let ocImp = { itens: [], ocupado: false, jaExistem: 0, criticas: [] };
+let ocImp = { itens: [], ocupado: false, jaExistem: 0, criticas: [], procurado: null, numero: '' };
 const OCIMP_FN_URL = TICKETS_ERP_FN_URL.replace(/tickets-erp$/, 'importar-tickets-ocorrencias');
 
 function ocImpData(iso) { const d = dataLocalISO(iso); return d ? d.split('-').reverse().join('/') : ''; }
@@ -13919,7 +13919,7 @@ async function ocImpBuscar() {
   corpo.innerHTML = '<div class="ocimp-msg">Buscando no Intelipulse…</div>';
   try {
     const j = await ocImpChamar({ acao: 'previa', numero: num });
-    ocImp.itens = j.itens || []; ocImp.jaExistem = j.ja_existem || 0; ocImp.criticas = j.criticas || [];
+    ocImp.itens = j.itens || []; ocImp.jaExistem = j.ja_existem || 0; ocImp.criticas = j.criticas || []; ocImp.procurado = j.procurado || null; ocImp.numero = num;
     ocImpRender();
   } catch (e) {
     corpo.innerHTML = '<div class="ocimp-msg erro">' + ocImpEsc(e.message) + '</div>';
@@ -13931,7 +13931,7 @@ function ocImpRender() {
   const its = ocImp.itens, novos = its.filter(i => i.tipo === 'novo' && i.ok).length, atu = its.filter(i => i.tipo === 'atualiza').length;
   const semCli = its.filter(i => i.tipo === 'novo' && !i.ok).length;
   let h = '<p class="ocimp-resumo">' + novos + ' novo(s) para criar' + (atu ? ' · ' + atu + ' responsável(is) para atualizar' : '') + (semCli ? ' · ' + semCli + ' sem cliente no painel' : '') + ' · ' + ocImp.jaExistem + ' já estão em Ocorrências.</p>';
-  if (!its.length) h += '<div class="ocimp-msg">Nada para importar: ' + (ocImp.jaExistem ? 'os tickets encontrados já estão em Ocorrências.' : 'nenhum ticket “Digitação de Pedidos -” encontrado.') + '</div>';
+  if (!its.length) h += ocImpMotivoHtml();
   its.forEach((i, idx) => {
     const dis = i.tipo === 'novo' && !i.ok;
     h += '<label class="ocimp-it' + (dis ? ' semcli' : '') + '"><input type="checkbox" data-i="' + idx + '" ' + (dis ? 'disabled' : 'checked') + ' onchange="ocImpContar()"><div>'
@@ -13951,6 +13951,16 @@ function ocImpRender() {
     h += '</div></label>';
   });
   corpo.innerHTML = h + ocImpCriticasHtml(); ocImpContar();
+}
+// Quando a busca é por um número e nada foi para importar, explica o motivo (título fora do padrão, não é da Digitação de Pedidos, não existe, já está em Ocorrências)
+function ocImpMotivoHtml() {
+  const n = ocImp.numero, p = ocImp.procurado;
+  if (n && ocImp.criticas.some(x => String(x.numero) === String(n)))
+    return '<div class="ocimp-msg erro">O ticket #' + ocImpEsc(n) + ' foi encontrado, mas o <b>título está fora do padrão</b>: “' + ocImpEsc(p ? p.resumo : '') + '”. Por isso não pode ser importado. Veja a crítica abaixo.</div>';
+  if (n && ocImp.jaExistem) return '<div class="ocimp-msg">O ticket #' + ocImpEsc(n) + ' já está em Ocorrências.</div>';
+  if (n && p) return '<div class="ocimp-msg">O ticket #' + ocImpEsc(n) + ' existe (“' + ocImpEsc(p.resumo) + '” · ' + ocImpEsc(p.status) + '), mas o título não é de Digitação de Pedidos, então não é importado.</div>';
+  if (n) return '<div class="ocimp-msg erro">O ticket #' + ocImpEsc(n) + ' não foi encontrado no Intelipulse.</div>';
+  return '<div class="ocimp-msg">Nada para importar: ' + (ocImp.jaExistem ? 'os tickets encontrados já estão em Ocorrências.' : 'nenhum ticket “Digitação de Pedidos -” encontrado.') + '</div>';
 }
 // Crítica: tickets que parecem de Digitação de Pedidos mas não foram importados (título fora do padrão, cliente sem ligação)
 function ocImpCriticasHtml() {
