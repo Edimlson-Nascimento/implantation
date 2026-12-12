@@ -1497,7 +1497,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.11.12</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.12.1</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -12774,6 +12774,124 @@ if (!window.__usoMsgsFora) {
 }
 function usoContagem(r) { const o = { U: 0, P: 0, N: 0 }; USO_TAB.forEach(([k]) => { if (o[r[k][0]] !== undefined) o[r[k][0]]++; }); return o; }
 
+// ── leituras guardadas (2026-12-12): tabelas pulso_foto e pulso_msgs_dia (migracao-pulso.sql); a função noturna as preenche.
+// Ao abrir, a tela mostra o que está guardado; "Atualizar leitura" refaz o dia de hoje e relê a situação atual. Sem as tabelas, lê tudo na hora, como antes.
+const PULSO_VERSAO = 27;
+let pulsoBanco = null, pulsoCarga = null;   // null = ainda não conferido
+let pulsoNoiteUlt;   // último registro da leitura da noite: undefined = não deu para ler · null = nunca rodou
+const pulsoFotos = new Map(), pulsoDias = new Map();   // empresa -> foto mais recente · empresa -> Map(dia -> linha)
+const pulsoIni = () => addDays(todayStr(), -29);
+function pulsoPorDia(l) { const emp = Number(l.empresa_id); if (!pulsoDias.has(emp)) pulsoDias.set(emp, new Map()); pulsoDias.get(emp).set(String(l.dia).slice(0, 10), l); }
+async function pulsoLerTabela(tabela, desde) {
+  const todas = [];
+  for (let de = 0; ; de += 1000) {
+    const { data, error } = await sb.from(tabela).select('*').gte('dia', desde).order('empresa_id').order('dia').range(de, de + 999);
+    if (error) throw error;
+    todas.push(...data);
+    if (data.length < 1000) return todas;
+  }
+}
+function pulsoGarantir(forcar) {
+  if (pulsoBanco !== null && !forcar) return Promise.resolve();
+  if (!pulsoCarga) pulsoCarga = (async () => {
+    try {
+      const [fotos, dias] = await Promise.all([pulsoLerTabela('pulso_foto', addDays(todayStr(), -13)), pulsoLerTabela('pulso_msgs_dia', pulsoIni())]);
+      fotos.forEach(x => pulsoFotos.set(Number(x.empresa_id), x));   // vêm em ordem de dia: fica a mais recente
+      dias.forEach(pulsoPorDia);
+      pulsoBanco = true;
+      const n = await sb.from('pulso_noite_log').select('*').order('quando', { ascending: false }).limit(1);
+      pulsoNoiteUlt = n.error ? undefined : (n.data && n.data[0]) || null;
+    } catch (err) { pulsoBanco = false; }
+    pulsoCarga = null;
+  })();
+  return pulsoCarga;
+}
+function pulsoAplicarMsgs(e, emp) {   // soma os 30 dias guardados da empresa
+  const soma = new Map(), dias = pulsoDias.get(emp) || new Map(); let parcial = false;
+  for (let d = pulsoIni(); d <= todayStr(); d = addDays(d, 1)) {
+    const l = dias.get(d); if (!l) continue;
+    if (l.parcial) parcial = true;
+    Object.entries(l.msgs || {}).forEach(([u, n]) => soma.set(u, (soma.get(u) || 0) + (Number(n) || 0)));
+  }
+  e.msgs = soma; e.msgsParcial = parcial; e.parcial = parcial; e.msgsErro = ''; e.msgsLendo = false;
+  e.usuarios = new Set([...soma.keys()].filter(u => soma.get(u) > 0)); e.conversaOk = true;
+}
+function pulsoMontar(emp) {   // leitura pronta a partir do guardado; null se não há foto ou falta algum dia anterior a hoje
+  const f = pulsoFotos.get(emp), dias = pulsoDias.get(emp);
+  if (!f || !dias || Number(f.versao) < PULSO_VERSAO) return null;
+  for (let d = pulsoIni(); d < todayStr(); d = addDays(d, 1)) if (!dias.has(d)) return null;
+  const e = { estado: 'ok', em: Date.parse(f.lido_em), base: f.base || {}, erros: f.erros || {}, versao: Number(f.versao), guardado: true, msBlocos: 0, msTotal: 0 };
+  pulsoAplicarMsgs(e, emp);
+  return e;
+}
+async function pulsoSalvarFoto(emp, e) {
+  if (e.erros && e.erros.ativos) return;   // leitura com falha não substitui uma boa
+  const f = { empresa_id: emp, dia: todayStr(), base: e.base, erros: e.erros, versao: e.versao, lido_em: new Date().toISOString() };
+  pulsoFotos.set(emp, f);
+  const { error } = await sb.from('pulso_foto').upsert(f);
+  if (error) e.naoSalvou = error.message;
+}
+// refaz o dia de hoje inteiro e completa os dias que faltam, que ficaram parciais ou que foram lidos antes de terminar
+async function pulsoComplementar(emp, e, token) {
+  const hoje = todayStr(), guard = pulsoDias.get(emp) || new Map(), faltam = [], jan = [];
+  for (let d = pulsoIni(); d <= hoje; d = addDays(d, 1)) {
+    const l = guard.get(d);
+    if (d === hoje || !l || l.parcial || dataLocalISO(l.lido_em) <= d) faltam.push(d);
+  }
+  faltam.forEach(d => { const u = jan[jan.length - 1]; if (u && u.length < 3 && addDays(u[u.length - 1], 1) === d) u.push(d); else jan.push([d]); });
+  let feitos = 30 - faltam.length; e.msgsProg = feitos;
+  const ler = async (dias, estourou) => {
+    let linhas = [];
+    if (!estourou) {
+      const j = await usoChamar('modo=uso_msgs&empresa=' + emp + '&desde=' + dias[0] + '&ate=' + dias[dias.length - 1], token);
+      if (!Array.isArray(j.uso_msgs) || Number(j.versao) < PULSO_VERSAO) throw new Error('a função tickets-erp publicada é antiga: publique a versão atual.');
+      linhas = j.uso_msgs;
+    }
+    const agora = new Date().toISOString();
+    const rows = dias.map(d => {
+      let msgs = {};
+      if (estourou) msgs = (guard.get(d) || {}).msgs || {};
+      else linhas.filter(x => x.dia === d).forEach(x => { msgs[String(x.u)] = Number(x.n) || 0; });
+      return { empresa_id: emp, dia: d, msgs, parcial: !!estourou, lido_em: agora };
+    });
+    rows.forEach(pulsoPorDia);
+    const { error } = await sb.from('pulso_msgs_dia').upsert(rows);
+    if (error) e.naoSalvou = error.message;
+  };
+  await usoPool(jan, 3, async dias => {
+    const porDia = async () => { for (const d of dias) { try { await ler([d]); } catch (e3) { if (!/timeout/i.test(e3.message)) throw e3; await ler([d], true); } } };
+    if (usoBaseGrande.has(emp)) await porDia();
+    else { try { await ler(dias); } catch (e2) { if (!/timeout/i.test(e2.message)) throw e2; usoBaseGrande.add(emp); await porDia(); } }
+    feitos += dias.length; e.msgsProg = feitos; usoRepintar();
+  });
+  pulsoAplicarMsgs(e, emp);
+}
+// ── crítica da leitura da noite (23h): não rodou, falhou, não deu tempo ou dia incompleto ──
+function pulsoCausa(msg) {
+  if (/timeout/i.test(msg)) return 'o banco do Intelipulse demorou demais para responder';
+  if (/permission denied/i.test(msg)) return 'o usuário de leitura não tem permissão';
+  if (/does not exist|row-level|policy/i.test(msg)) return 'problema nas tabelas (confira os SQLs no Supabase)';
+  if (/connect|ECONN|ENOTFOUND|password|max clients|secrets/i.test(msg)) return 'não consegui conectar no banco do Intelipulse';
+  return 'erro não previsto';
+}
+function pulsoCriticaNoite(agora = new Date()) {   // { ok, texto } ou null
+  if (!pulsoBanco || pulsoNoiteUlt === undefined) return null;
+  const noite = new Date(agora); noite.setHours(23, 0, 0, 0);
+  if (agora.getTime() < noite.getTime() + 55 * 60000) noite.setDate(noite.getDate() - 1);   // a noite que já deveria ter terminado
+  const dia = d => formatDate(dataLocalISO(d.toISOString())).slice(0, 5);
+  if (!pulsoNoiteUlt) return { ok: false, texto: 'A leitura automática das 23h ainda não rodou nenhuma vez. Confira se o agendamento foi criado (agendar-pulso-noturno.sql).' };
+  const q = new Date(pulsoNoiteUlt.quando), r = pulsoNoiteUlt.resultado || {};
+  if (q < noite) return { ok: false, texto: 'A leitura da noite de ' + dia(noite) + ' não rodou (a última foi ' + pulsoQuando(q.getTime()) + '). Causas prováveis: agendamento desligado, chave errada no SQL, função não publicada ou Supabase pausado.' };
+  const probs = [];
+  (r.erros || []).slice(0, 5).forEach(m => probs.push(pulsoCausa(String(m)) + ' (' + String(m).slice(0, 160) + ')'));
+  if (r.faltam > 0) probs.push('não deu tempo de ler ' + r.faltam + ' empresa(s)');
+  if (r.dias_parciais > 0) probs.push(r.dias_parciais + ' dia(s) ficaram incompletos porque o banco demorou; serão relidos');
+  return probs.length ? { ok: false, texto: 'Leitura da noite (' + pulsoQuando(q.getTime()) + ') com problema: ' + probs.join(' · ') + '. Clique em "Atualizar leitura" para completar agora.' }
+    : { ok: true, texto: 'Leitura da noite ok (' + pulsoQuando(q.getTime()) + ', ' + (r.empresas || 0) + ' empresas).' };
+}
+// quando foi lido: "hoje às 08:10" ou "11/12 às 23:00"
+function pulsoQuando(ms) { const d = new Date(ms), dia = dataLocalISO(d.toISOString()); return (dia === todayStr() ? 'hoje' : formatDate(dia).slice(0, 5)) + ' às ' + d.toTimeString().slice(0, 5); }
+
 // ── leitura ──
 async function usoChamar(qs, token) {
   const res = await fetch(TICKETS_ERP_FN_URL + '?' + qs, { headers: { Authorization: 'Bearer ' + token } });
@@ -12815,7 +12933,10 @@ async function usoLerCliente({ c, emp }) {   // emp vem da fila: o ERP pode esta
     if (!j.uso || Number(j.versao) < 13) throw new Error('a função tickets-erp publicada é antiga (não traz a auditoria de uso): publique a versão atual.');
     e.base = j.uso; e.erros = j.uso_erros || {}; e.versao = Number(j.versao); e.msBlocos = Date.now() - t0;
     usoRepintar();
-    await usoLerConversa(emp, e, session.access_token);
+    if (pulsoBanco && e.versao >= PULSO_VERSAO) {
+      await pulsoSalvarFoto(emp, e);
+      await pulsoComplementar(emp, e, session.access_token);
+    } else await usoLerConversa(emp, e, session.access_token);
     e.estado = 'ok'; e.msTotal = Date.now() - t0; e.em = Date.now();
     usoCache.set(c.id, e);
   } catch (err) {
@@ -12879,7 +13000,8 @@ function usoPedirMsgs(id) {
   }).catch(err => { e.msgsLendo = false; e.msgsErro = (err && err.message) || String(err); usoRepintar(); });
 }
 // A leitura fica guardada até recarregar a página ou clicar em "Atualizar leitura" (forcar). Só o que deu erro é tentado de novo (após 1 min).
-function usoCarregar(forcar) {
+async function usoCarregar(forcar) {
+  await pulsoGarantir(forcar);
   usoLista().forEach(c => {
     const emp = usoEmpresaId(c);
     if (emp == null) return;
@@ -12888,12 +13010,14 @@ function usoCarregar(forcar) {
       if (e.estado === 'lendo' || e.estado === 'fila' || e.atualizando) return;
       if (!forcar && (e.estado === 'ok' || Date.now() - e.em < 60000)) return;
     }
+    else if (!forcar && pulsoBanco) { const g = pulsoMontar(emp); if (g) { usoCache.set(c.id, g); return; } }
     if (!usoAtivos && !usoFila.length) usoIni = Date.now();
     if (e && e.estado === 'ok') { e.atualizando = true; e.falhou = ''; }
     else usoCache.set(c.id, { estado: 'fila', em: Date.now(), usuarios: new Set(), conversaOk: false, base: null, erros: {} });
     usoFila.push({ c, emp });
   });
   while (usoAtivos < USO_PARALELO && usoFila.length) usoLerCliente(usoFila.shift());
+  usoRepintar();
 }
 function usoAtualizar() { usoCarregar(true); usoRender(); }
 
@@ -12928,12 +13052,17 @@ function usoRender() {
   const total = linhas.filter(x => x.emp != null).length;
   const versao = Math.max(0, ...linhas.map(x => (x.e && x.e.versao) || 0));
   const antes = linhas.some(x => x.e && x.e.atualizando);
+  const guardados = linhas.filter(x => x.e && x.e.guardado && !x.e.atualizando);
+  const naoSalvou = linhas.map(x => x.e && x.e.naoSalvou).find(Boolean);
   const status = lendo ? (antes ? 'Atualizando (a leitura anterior segue na tela): ' : 'Lendo ') + (total - lendo) + ' de ' + total + ' clientes…'
+    : guardados.length ? 'Guardado de ' + pulsoQuando(Math.min(...guardados.map(x => x.e.em))) + ' · atualizar soma o dia de hoje'
     : (usoLidoEm ? 'Lido às ' + usoLidoEm.toTimeString().slice(0, 5) + (usoDur ? ' · levou ' + usoDur + ' s' : '') + (versao ? ' · função v' + versao : '') : '');
   const faixa = '<div class="bk-eq pn-faixa"><div class="uso-topo"><div class="uso-kpis">' + kpi(lista.length, lista.length === 1 ? 'cliente' : 'clientes', 'destaque') + kpi(cv.U.length, 'usam a conversa') + kpi(cv.P.length, 'usam em parte') + kpi(cv.N.length, 'não usam a conversa', cv.N.length ? 'can-alerta' : '') + kpi(fora, 'canais desconectados', fora ? 'can-alerta' : '') + '</div>'
-    + '<div class="uso-atualizar"><button type="button" onclick="usoAtualizar()"' + (lendo ? ' disabled' : '') + ' title="Ler de novo os dados no banco do Intelipulse">' + (lendo ? '⏳ Lendo…' : '🔄 Atualizar leitura') + '</button><small>' + escapeHtml(status) + '</small></div></div>'
+    + '<div class="uso-atualizar"><button type="button" onclick="usoAtualizar()"' + (lendo ? ' disabled' : '') + ' title="Refaz o dia de hoje e lê de novo a situação atual no banco do Intelipulse">' + (lendo ? '⏳ Lendo…' : '🔄 Atualizar leitura') + '</button><small>' + escapeHtml(status) + '</small></div></div>'
     + '<div class="bk-eq-bar">' + bar + '</div>'
     + '<div class="bk-eq-leg"><span><i style="background:' + USO_COR.U + '"></i>Usa: ' + nomes(cv.U) + '</span><span><i style="background:' + USO_COR.P + '"></i>Em parte: ' + nomes(cv.P) + '</span><span><i style="background:' + USO_COR.N + '"></i>Não usa: ' + nomes(cv.N) + '</span></div></div>';
+  const cn = pulsoCriticaNoite();
+  const noiteHtml = cn ? '<div class="' + (cn.ok ? 'uso-sub' : 'uso-cobrar') + '" style="margin:8px 0">' + escapeHtml(cn.texto) + '</div>' : '';
   const th = '<tr><th>Cliente</th>' + USO_TAB.map(x => '<th title="' + escapeHtml(x[2]) + '">' + x[1] + '</th>').join('') + '</tr>';
   const corpo = linhas.map(({ c, e, emp, r }) => {
     let celulas, sub;
@@ -12959,13 +13088,16 @@ function usoRender() {
       const faltam = USO_COLS.filter(x => r[x[0]][0] === 'N').map(x => USO_NOMES[x[0]].toLowerCase());
       const t = sel.e, seg = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
       if (t && t.msTotal) det += '<div class="uso-sub" style="margin-top:8px">Lido às ' + new Date(t.em).toTimeString().slice(0, 5) + ' em ' + seg(t.msTotal) + ' (dados ' + seg(t.msBlocos) + ', conversa ' + seg(t.msTotal - t.msBlocos) + ')' + (t.falhou ? ' · a última atualização falhou: ' + escapeHtml(t.falhou) : '') + '</div>';
+      if (t && t.guardado) det += '<div class="uso-sub" style="margin-top:8px">Leitura guardada de ' + pulsoQuando(t.em) + (t.falhou ? ' · a última atualização falhou: ' + escapeHtml(t.falhou) : '') + '</div>';
       if (faltam.length) det += '<div class="uso-cobrar"><b>Para cobrar do gestor:</b> ' + faltam.join(', ') + '.</div>';
     }
     det += '</div>';
   }
-  wrap.innerHTML = faixa + '<div class="uso-scroll"><table class="uso-tab">' + th + corpo + '</table></div>'
+  wrap.innerHTML = faixa + noiteHtml + '<div class="uso-scroll"><table class="uso-tab">' + th + corpo + '</table></div>'
     + '<div class="uso-leg"><span><i class="uso-dot" style="background:' + USO_COR.U + '"></i>Usa</span><span><i class="uso-dot" style="background:' + USO_COR.P + '"></i>Usa em parte</span><span><i class="uso-dot" style="background:' + USO_COR.N + '"></i>Não usa</span><span><i class="uso-dot" style="background:' + USO_COR.Q + '"></i>A medir</span><span><i class="uso-dot X"></i>Não se aplica</span>' + '</div>'
-    + '<div class="uso-nota" style="margin-top:6px">Janela: 30 dias (90 em campanha e mural); contatos, grupos e oportunidades desde o início da implantação quando precisa. Clusters e leads: o banco não diz se foi criado à mão ou pelo sistema (a maioria dos leads entra sozinha pelo WhatsApp). Conversa = usuários ativos que enviaram mensagem na tela de conversa, sem os vendedores externos (palavra "extern" no perfil, cargo ou setor). No detalhe do cliente aparece também quantas mensagens eles enviaram.</div>' + det;
+    + '<div class="uso-nota" style="margin-top:6px">Janela: 30 dias (90 em campanha e mural); contatos, grupos e oportunidades desde o início da implantação quando precisa. Clusters e leads: o banco não diz se foi criado à mão ou pelo sistema (a maioria dos leads entra sozinha pelo WhatsApp). Conversa = usuários ativos que enviaram mensagem na tela de conversa, sem os vendedores externos (palavra "extern" no perfil, cargo ou setor). No detalhe do cliente aparece também quantas mensagens eles enviaram.'
+    + (pulsoBanco === false ? ' <b>As leituras não estão sendo guardadas</b> (falta rodar migracao-pulso.sql no Supabase).' : '')
+    + (naoSalvou ? ' <b>Não consegui guardar a leitura:</b> ' + escapeHtml(naoSalvou) : '') + '</div>' + det;
 }
 function usoTexto(c) {
   const e = usoCache.get(c.id), r = e && e.base ? usoClassifica(c, e) : null;
