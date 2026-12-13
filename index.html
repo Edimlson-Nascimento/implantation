@@ -519,6 +519,8 @@
   .ag-filtro-data { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:10px; }
   .ag-reagendado-badge { font-size:11px; font-weight:700; color:#7C3AED; background:rgba(124,58,237,0.14); padding:2px 9px; border-radius:100px; }
   .ag-item .ag-meta { font-size:12px; color:var(--gray-text); margin-top:2px; }
+  .ag-item .ag-meta, .agenda-card .ag-meta { white-space:pre-line; max-height:240px; overflow-y:auto; }
+  .calendario-list > .ag-dia:only-child, #calendario-cards-wrap > .ag-dia:only-child { grid-column:1 / -1; }
   .ag-item input[type=checkbox] { width:18px; height:18px; flex-shrink:0; }
 
   .agenda-cards-group { margin-top:0; }
@@ -1497,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.12.1</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.12.2</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -2513,7 +2515,9 @@ function sincronizarFiltrosDeHoje() {
   if (hoje === ultimoDiaConhecido) return;
   if (concluidoFiltroData === ultimoDiaConhecido) concluidoFiltroData = hoje;
   if (resumoFiltroData === ultimoDiaConhecido) resumoFiltroData = hoje;
+  if (agFiltroModo === 'dia' && agFiltroRef === ultimoDiaConhecido) agFiltroRef = hoje;
   ultimoDiaConhecido = hoje;
+  garantirLembretePendencias();
 }
 function addDays(dateStr, n) {
   const d = new Date(dateStr + 'T00:00:00');
@@ -6392,6 +6396,63 @@ async function saveAgendamento() {
   render();
 }
 
+// ── Pendências do dia (2026-12-12): um agendamento por dia na agenda do Edimilson (Intelipulse, Lembrete, 08:00), com o que falta fazer na observação
+const PEND_DIA_TITULO = 'Pendências do dia';
+let pendDiaRodando = false;
+function abreNaAgendaDoDia() { return /^edimilson/i.test(currentPessoaNome || ''); }
+function textoPendenciasDia(hoje) {
+  const eu = currentPessoaNome, curta = d => formatDate(d).slice(0, 5), linha1 = s => String(s || '').split('\n')[0].trim();
+  const atrasada = a => !!a.prazo && a.prazo < hoje;
+  const ordem = a => (atrasada(a) ? 0 : a.coluna === 'andamento' ? 1 : a.coluna === 'urgencias' ? 2 : 3);
+  const minhas = atividades.filter(a => !a.cancelado && a.coluna !== 'concluida' && (a.responsavel === eu || (a.participantes || []).includes(eu)))
+    .sort((a, b) => ordem(a) - ordem(b) || (a.prazo || '9999').localeCompare(b.prazo || '9999'));
+  const nAtras = minhas.filter(atrasada).length;
+  const l = ['', 'MINHAS ATIVIDADES EM ABERTO (' + minhas.length + (nAtras ? ', ' + nAtras + (nAtras === 1 ? ' atrasada' : ' atrasadas') : '') + ')'];
+  minhas.forEach(a => l.push('• ' + linha1(a.titulo) + ' — ' + (a.clienteNome || 'sem cliente') + ' (' + raiaNomeCurto(a.coluna) + (a.prazo ? ', ' + (atrasada(a) ? 'venceu ' : 'prazo ') + curta(a.prazo) : '') + ')'));
+  if (!minhas.length) l.push('• Nada em aberto.');
+  const porCliente = state.clients.filter(c => c.fase === 'implantacao').map(c => [c, (c.pendencias || []).filter(p => !p.feito && p.responsavel === 'rscrm')]).filter(x => x[1].length);
+  l.push('', 'PENDÊNCIAS DA INTELIPULSE (' + porCliente.reduce((s, x) => s + x[1].length, 0) + ')');
+  porCliente.forEach(x => { l.push(x[0].nome + ':'); x[1].forEach(p => l.push('• ' + linha1(p.texto))); });
+  if (!porCliente.length) l.push('• Nenhuma.');
+  return l.join('\n').trim();
+}
+async function tipoLembrete() {
+  const achado = TIPOS_AGENDAMENTO.find(t => /^lembrete/i.test(t.nome || ''));
+  if (achado) return achado.id;
+  const novo = { id: 'lembrete', nome: 'Lembrete', icone: '🔔', ordem: Math.max(0, ...TIPOS_AGENDAMENTO.map(t => t.ordem || 0)) + 1 };
+  const { error } = await sb.from('tipos_agendamento').insert(novo);
+  if (error && error.code !== '23505') throw new Error(error.message);
+  TIPOS_AGENDAMENTO.push(novo); rebuildTipoMaps();
+  return novo.id;
+}
+async function garantirLembretePendencias() {
+  if (!abreNaAgendaDoDia() || pendDiaRodando) return;
+  const hoje = todayStr(), eu = currentPessoaNome;
+  const doDia = a => a.titulo === PEND_DIA_TITULO && a.responsavel === eu && a.data === hoje;
+  if (agendamentos.some(doDia)) return;
+  pendDiaRodando = true;
+  try {
+    // outra aba ou computador pode já ter criado o de hoje
+    const ja = await sb.from('agendamentos').select('id').eq('titulo', PEND_DIA_TITULO).eq('responsavel', eu).eq('data', hoje).limit(1);
+    if (ja.error) throw new Error(ja.error.message);
+    if (ja.data.length) return;
+    const cliente = state.clients.find(c => String(c.codigo) === '1');
+    const payload = { cliente_id: cliente ? cliente.id : null, cliente_nome: cliente ? cliente.nome : 'Intelipulse', titulo: PEND_DIA_TITULO, tipo: await tipoLembrete(), data: hoje, hora: '08:00', observacao: textoPendenciasDia(hoje), responsavel: eu, participantes: [] };
+    const { data: row, error } = await sb.from('agendamentos').insert(payload).select().single();
+    if (error) throw new Error(error.message);
+    agendamentos.push({ id: row.id, clienteId: payload.cliente_id, clienteNome: payload.cliente_nome, titulo: payload.titulo, tipo: payload.tipo, data: hoje, hora: '08:00', observacao: payload.observacao, responsavel: eu, participantes: [], feito: false, reagendadoDe: null, outlookUid: null });
+    // o de ontem (e os de antes) sai da lista de abertos: o de hoje já traz tudo o que continua pendente
+    const velho = a => a.titulo === PEND_DIA_TITULO && a.responsavel === eu && a.data < hoje && !a.feito;
+    const up = await sb.from('agendamentos').update({ feito: true }).eq('titulo', PEND_DIA_TITULO).eq('responsavel', eu).lt('data', hoje).eq('feito', false);
+    if (!up.error) agendamentos.filter(velho).forEach(a => { a.feito = true; });
+    if (activeTab === 'calendario') render();
+  } catch (e) {
+    console.warn('Pendências do dia:', e.message || e);
+  } finally {
+    pendDiaRodando = false;
+  }
+}
+
 // Agenda do Outlook: a função agenda-outlook lê o calendário publicado (link ICS, guardado só como secret no Supabase) e
 // grava em agendamentos. Só lê do Outlook; nada volta para lá. Roda ao abrir a Agenda/Pendências (no máximo a cada 10 min) e no botão.
 const OUTLOOK_FN_URL = `${SUPABASE_URL}/functions/v1/agenda-outlook`;
@@ -6501,6 +6562,7 @@ function showLembreteToast(a) {
 }
 
 function checkLembretes() {
+  if (todayStr() !== ultimoDiaConhecido) render();   // virou o dia com o painel aberto
   if (!agendamentos.length) return;
   const now = new Date();
   const hojeStr = todayStr();
@@ -7742,7 +7804,10 @@ async function showApp(session) {
 
   await loadState();
   if (window.innerWidth < 720) setClientsView('cards');
-  render();
+  if (abreNaAgendaDoDia()) {
+    await garantirLembretePendencias();
+    agFiltroModo = 'dia'; agFiltroRef = todayStr(); setTab('calendario');
+  } else render();
   checkLembretes();
   checkLembretesTreinamento();
 }
@@ -12579,6 +12644,10 @@ function adSoloPintar() {
   .uso-segb button { border: 0; background: transparent; color: var(--text-muted); font: inherit; font-size: 13px; font-weight: 600; padding: 8px 16px; cursor: pointer; }
   .uso-segb button.on { background: var(--navy); color: var(--on-navy, #fff); }
   .uso-nota { font-size: 12px; color: var(--text-muted); }
+  .uso-noite { margin-left: auto; max-width: 440px; display: flex; flex-direction: column; gap: 3px; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--border-light); border-left-width: 4px; font-size: 12px; color: var(--text-main); background: var(--white); }
+  .uso-noite b { font-size: 13px; }
+  .uso-noite.ok { border-color: rgba(34,197,94,.55); border-left-color: #22C55E; }
+  .uso-noite.falha { border-color: rgba(245,158,11,.55); border-left-color: #F59E0B; background: rgba(245,158,11,.12); }
   #uso-wrap { display: none; }
   #view-pendencias.uso-on #uso-wrap { display: block; }
   #view-pendencias.uso-on #pend-resumo, #view-pendencias.uso-on #pendencias-cards-wrap, #view-pendencias.uso-on #pend-analistas-cards { display: none !important; }
@@ -12879,7 +12948,7 @@ function pulsoCriticaNoite(agora = new Date()) {   // { ok, texto } ou null
   const noite = new Date(agora); noite.setHours(23, 0, 0, 0);
   if (agora.getTime() < noite.getTime() + 55 * 60000) noite.setDate(noite.getDate() - 1);   // a noite que já deveria ter terminado
   const dia = d => formatDate(dataLocalISO(d.toISOString())).slice(0, 5);
-  if (!pulsoNoiteUlt) return { ok: false, texto: 'A leitura automática das 23h ainda não rodou nenhuma vez. Confira se o agendamento foi criado (agendar-pulso-noturno.sql).' };
+  if (!pulsoNoiteUlt) return { ok: null, texto: 'A primeira leitura automática ainda não rodou. O resultado aparece aqui depois das 23h55.' };
   const q = new Date(pulsoNoiteUlt.quando), r = pulsoNoiteUlt.resultado || {};
   if (q < noite) return { ok: false, texto: 'A leitura da noite de ' + dia(noite) + ' não rodou (a última foi ' + pulsoQuando(q.getTime()) + '). Causas prováveis: agendamento desligado, chave errada no SQL, função não publicada ou Supabase pausado.' };
   const probs = [];
@@ -13062,7 +13131,12 @@ function usoRender() {
     + '<div class="bk-eq-bar">' + bar + '</div>'
     + '<div class="bk-eq-leg"><span><i style="background:' + USO_COR.U + '"></i>Usa: ' + nomes(cv.U) + '</span><span><i style="background:' + USO_COR.P + '"></i>Em parte: ' + nomes(cv.P) + '</span><span><i style="background:' + USO_COR.N + '"></i>Não usa: ' + nomes(cv.N) + '</span></div></div>';
   const cn = pulsoCriticaNoite();
-  const noiteHtml = cn ? '<div class="' + (cn.ok ? 'uso-sub' : 'uso-cobrar') + '" style="margin:8px 0">' + escapeHtml(cn.texto) + '</div>' : '';
+  const noiteEl = document.getElementById('uso-noite');
+  if (noiteEl) {
+    noiteEl.className = 'uso-noite ' + (!cn || cn.ok === null ? 'neutro' : cn.ok ? 'ok' : 'falha');
+    noiteEl.innerHTML = cn ? '<b>' + (cn.ok === null ? '🕚' : cn.ok ? '✅' : '⚠️') + ' Leitura das 23h</b><span>' + escapeHtml(cn.texto) + '</span>' : '';
+    noiteEl.style.display = cn ? '' : 'none';
+  }
   const th = '<tr><th>Cliente</th>' + USO_TAB.map(x => '<th title="' + escapeHtml(x[2]) + '">' + x[1] + '</th>').join('') + '</tr>';
   const corpo = linhas.map(({ c, e, emp, r }) => {
     let celulas, sub;
@@ -13093,7 +13167,7 @@ function usoRender() {
     }
     det += '</div>';
   }
-  wrap.innerHTML = faixa + noiteHtml + '<div class="uso-scroll"><table class="uso-tab">' + th + corpo + '</table></div>'
+  wrap.innerHTML = faixa + '<div class="uso-scroll"><table class="uso-tab">' + th + corpo + '</table></div>'
     + '<div class="uso-leg"><span><i class="uso-dot" style="background:' + USO_COR.U + '"></i>Usa</span><span><i class="uso-dot" style="background:' + USO_COR.P + '"></i>Usa em parte</span><span><i class="uso-dot" style="background:' + USO_COR.N + '"></i>Não usa</span><span><i class="uso-dot" style="background:' + USO_COR.Q + '"></i>A medir</span><span><i class="uso-dot X"></i>Não se aplica</span>' + '</div>'
     + '<div class="uso-nota" style="margin-top:6px">Janela: 30 dias (90 em campanha e mural); contatos, grupos e oportunidades desde o início da implantação quando precisa. Clusters e leads: o banco não diz se foi criado à mão ou pelo sistema (a maioria dos leads entra sozinha pelo WhatsApp). Conversa = usuários ativos que enviaram mensagem na tela de conversa, sem os vendedores externos (palavra "extern" no perfil, cargo ou setor). No detalhe do cliente aparece também quantas mensagens eles enviaram.'
     + (pulsoBanco === false ? ' <b>As leituras não estão sendo guardadas</b> (falta rodar migracao-pulso.sql no Supabase).' : '')
@@ -13123,7 +13197,7 @@ function usoAplicar() {
   if (!sec || !seg) return;
   const pode = usoPode(), on = pode && usoVisao;
   seg.style.display = pode ? '' : 'none';
-  if (pode) seg.innerHTML = '<div class="uso-segb"><button type="button" class="' + (on ? '' : 'on') + '" onclick="usoSetVisao(false)">Pendências</button><button type="button" class="' + (on ? 'on' : '') + '" onclick="usoSetVisao(true)">Pulso</button></div>' + (on ? '<span class="uso-nota"><b>Pulso</b> · o cliente está usando o que entregamos? · leitura direto do banco do Intelipulse</span>' : '');
+  if (pode) seg.innerHTML = '<div class="uso-segb"><button type="button" class="' + (on ? '' : 'on') + '" onclick="usoSetVisao(false)">Pendências</button><button type="button" class="' + (on ? 'on' : '') + '" onclick="usoSetVisao(true)">Pulso</button></div>' + (on ? '<span class="uso-nota"><b>Pulso</b> · o cliente está usando o que entregamos? · leitura direto do banco do Intelipulse</span><div class="uso-noite" id="uso-noite" style="display:none"></div>' : '');
   sec.classList.toggle('uso-on', on);
   if (!on) return;
   usoRender(); usoCarregar();
