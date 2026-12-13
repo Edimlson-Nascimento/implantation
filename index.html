@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.12.5</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.13.1</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -13285,6 +13285,36 @@ function relcPeriodo(c) {
   const desdeInicio = ini && ini >= min && ini <= hoje;
   return { desde: desdeInicio ? ini : min, ate: hoje, rotulo: desdeInicio ? 'desde o início da implantação (' + formatDate(ini) + ')' : 'nos últimos 90 dias' };
 }
+// Mensagens já guardadas pela leitura das 23h (pulso_rel_dia): conta na hora só os dias que faltam (normalmente ontem e hoje).
+// Devolve null quando não há o bastante guardado (falta o SQL, a função nova ou as primeiras noites): aí conta tudo na hora, como antes.
+async function relcMsgsGuardadas(emp, p, tk) {
+  try {
+    const { data, error } = await sb.from('pulso_rel_dia').select('*').eq('empresa_id', emp).gte('dia', p.desde).lte('dia', p.ate);
+    if (error) return null;
+    const dias = new Map(data.map(x => [String(x.dia).slice(0, 10), x])), faltam = [], jan = [], novas = [];
+    for (let d = p.desde; d <= p.ate; d = addDays(d, 1)) { const l = dias.get(d); if (!l || dataLocalISO(l.lido_em) <= d) faltam.push(d); }
+    if (faltam.length > 7) return null;
+    faltam.forEach(d => { const u = jan[jan.length - 1]; if (u && u.length < 3 && addDays(u[u.length - 1], 1) === d) u.push(d); else jan.push([d]); });
+    const ler = async (de, ate) => {
+      const r = await usoChamar('modo=relatorio_dia&empresa=' + emp + '&desde=' + de + '&ate=' + ate, tk);
+      if (!Array.isArray(r.relatorio_dia)) throw new Error('a função tickets-erp publicada é antiga');
+      const agora = new Date().toISOString();
+      for (let d = de; d <= ate; d = addDays(d, 1)) {
+        const x = r.relatorio_dia.find(l => l.dia === d) || {};
+        const linha = { empresa_id: emp, dia: d, enviadas: Number(x.enviadas) || 0, recebidas: Number(x.recebidas) || 0, templates: Number(x.templates) || 0, lido_em: agora };
+        dias.set(d, linha); novas.push(linha);
+      }
+    };
+    await usoPool(jan, 3, async g => {
+      try { await ler(g[0], g[g.length - 1]); }
+      catch (e) { if (!/timeout/i.test(e.message)) throw e; for (const d of g) await ler(d, d); }
+    });
+    if (novas.length) await sb.from('pulso_rel_dia').upsert(novas);
+    const soma = { enviadas: 0, recebidas: 0, templates: 0 };
+    dias.forEach(l => Object.keys(soma).forEach(k => { soma[k] += Number(l[k]) || 0; }));
+    return soma;
+  } catch (e) { return null; }
+}
 // Atendimentos, ERP e mensagens. Base grande não conta 90 dias de uma vez: cai para 30 dias em janelas de 3 (e de 1) dia.
 async function relcLer(c, aviso) {
   const emp = usoEmpresaId(c), p = relcPeriodo(c);
@@ -13321,8 +13351,10 @@ async function relcLer(c, aviso) {
     });
     if (!parcial) { rel.msgs = soma; rel.msgsRotulo = 'nos últimos 30 dias'; }
   };
+  aviso('mensagens…');
+  const guardadas = await relcMsgsGuardadas(emp, p, tk);
+  if (guardadas) { rel.msgs = guardadas; rel.msgsRotulo = p.rotulo; return rel; }
   try {
-    aviso('mensagens…');
     if (usoBaseGrande.has(emp)) await em30();   // já se sabe que 90 dias estoura: não gasta o tempo tentando
     else { await janela(p.desde, p.ate); rel.msgs = soma; rel.msgsRotulo = p.rotulo; }
   } catch (e1) {
