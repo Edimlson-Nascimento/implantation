@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.12.2</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.12.3</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -6193,7 +6193,7 @@ function renderCalendario() {
               ${a.responsavel ? `<span class="ag-resp">${avatarHtml(a.responsavel)}<span>${escapeHtml(a.responsavel)}</span></span>` : ''}
               ${partBadge(a)}
             </div>
-            ${a.observacao ? `<div class="ag-meta" style="margin-top:6px;">${escapeHtml(a.observacao)}</div>` : ''}
+            ${obsDe(a) ? `<div class="ag-meta" style="margin-top:6px;">${escapeHtml(obsDe(a))}</div>` : ''}
           </div>
         `;
       }).join('');
@@ -6214,7 +6214,7 @@ function renderCalendario() {
                 ${nomeExibicao ? `<span class="ag-cliente-badge ${cliente ? '' : 'lead'}">${escapeHtml(nomeExibicao)}${cliente ? '' : ' (lead)'}</span>` : ''}
                 ${a.outlookUid ? `<span class="ag-outlook-badge" title="Veio da agenda do Outlook">Outlook</span>` : ''}${a.reagendadoDe ? `<span class="ag-reagendado-badge" title="Era ${formatDate(a.reagendadoDe)}">🔁 Reagendado</span>` : ''}
               </div>
-              <div class="ag-meta">${tipoChip(a)}${a.observacao ? ' · ' + escapeHtml(a.observacao) : ''}</div>
+              <div class="ag-meta">${tipoChip(a)}${obsDe(a) ? ' · ' + escapeHtml(obsDe(a)) : ''}</div>
             </div>
             <span class="ag-resp">${a.responsavel ? avatarHtml(a.responsavel) + '<span>' + escapeHtml(a.responsavel) + '</span>' : ''}${partBadge(a)}</span>
           </div>
@@ -6396,25 +6396,17 @@ async function saveAgendamento() {
   render();
 }
 
-// ── Pendências do dia (2026-12-12): um agendamento por dia na agenda do Edimilson (Intelipulse, Lembrete, 08:00), com o que falta fazer na observação
+// ── Pendências do dia (2026-12-12): um agendamento por dia na agenda do Edimilson (Intelipulse, Lembrete, 08:00).
+// A lista é a das pendências do PROJETO (tabela pendencias_projeto, só ele lê); a equipe vê o agendamento, mas não a lista.
 const PEND_DIA_TITULO = 'Pendências do dia';
-let pendDiaRodando = false;
+const PEND_DIA_NOTA = 'Lista de pendências do projeto.';
+let pendDiaRodando = false, pendProjeto = '';
 function abreNaAgendaDoDia() { return /^edimilson/i.test(currentPessoaNome || ''); }
-function textoPendenciasDia(hoje) {
-  const eu = currentPessoaNome, curta = d => formatDate(d).slice(0, 5), linha1 = s => String(s || '').split('\n')[0].trim();
-  const atrasada = a => !!a.prazo && a.prazo < hoje;
-  const ordem = a => (atrasada(a) ? 0 : a.coluna === 'andamento' ? 1 : a.coluna === 'urgencias' ? 2 : 3);
-  const minhas = atividades.filter(a => !a.cancelado && a.coluna !== 'concluida' && (a.responsavel === eu || (a.participantes || []).includes(eu)))
-    .sort((a, b) => ordem(a) - ordem(b) || (a.prazo || '9999').localeCompare(b.prazo || '9999'));
-  const nAtras = minhas.filter(atrasada).length;
-  const l = ['', 'MINHAS ATIVIDADES EM ABERTO (' + minhas.length + (nAtras ? ', ' + nAtras + (nAtras === 1 ? ' atrasada' : ' atrasadas') : '') + ')'];
-  minhas.forEach(a => l.push('• ' + linha1(a.titulo) + ' — ' + (a.clienteNome || 'sem cliente') + ' (' + raiaNomeCurto(a.coluna) + (a.prazo ? ', ' + (atrasada(a) ? 'venceu ' : 'prazo ') + curta(a.prazo) : '') + ')'));
-  if (!minhas.length) l.push('• Nada em aberto.');
-  const porCliente = state.clients.filter(c => c.fase === 'implantacao').map(c => [c, (c.pendencias || []).filter(p => !p.feito && p.responsavel === 'rscrm')]).filter(x => x[1].length);
-  l.push('', 'PENDÊNCIAS DA INTELIPULSE (' + porCliente.reduce((s, x) => s + x[1].length, 0) + ')');
-  porCliente.forEach(x => { l.push(x[0].nome + ':'); x[1].forEach(p => l.push('• ' + linha1(p.texto))); });
-  if (!porCliente.length) l.push('• Nenhuma.');
-  return l.join('\n').trim();
+// o que aparece como observação no cartão: para ele, a lista atual; para os outros, o que está gravado
+function obsDe(a) { return a.titulo === PEND_DIA_TITULO && pendProjeto && abreNaAgendaDoDia() ? pendProjeto : a.observacao; }
+async function lerPendProjeto() {
+  const r = await sb.from('pendencias_projeto').select('texto').eq('id', 1).limit(1);
+  pendProjeto = !r.error && r.data && r.data[0] ? r.data[0].texto || '' : '';
 }
 async function tipoLembrete() {
   const achado = TIPOS_AGENDAMENTO.find(t => /^lembrete/i.test(t.nome || ''));
@@ -6427,29 +6419,34 @@ async function tipoLembrete() {
 }
 async function garantirLembretePendencias() {
   if (!abreNaAgendaDoDia() || pendDiaRodando) return;
-  const hoje = todayStr(), eu = currentPessoaNome;
-  const doDia = a => a.titulo === PEND_DIA_TITULO && a.responsavel === eu && a.data === hoje;
-  if (agendamentos.some(doDia)) return;
   pendDiaRodando = true;
+  const hoje = todayStr(), eu = currentPessoaNome;
+  const meu = a => a.titulo === PEND_DIA_TITULO && a.responsavel === eu;
   try {
+    await lerPendProjeto();
+    // a primeira versão gravava atividades e pendências de clientes na observação: troca pela nota curta
+    for (const a of agendamentos.filter(x => meu(x) && /^MINHAS ATIVIDADES/.test(x.observacao || ''))) {
+      const up = await sb.from('agendamentos').update({ observacao: PEND_DIA_NOTA }).eq('id', a.id);
+      if (!up.error) a.observacao = PEND_DIA_NOTA;
+    }
+    if (!pendProjeto || agendamentos.some(a => meu(a) && a.data === hoje)) return;
     // outra aba ou computador pode já ter criado o de hoje
     const ja = await sb.from('agendamentos').select('id').eq('titulo', PEND_DIA_TITULO).eq('responsavel', eu).eq('data', hoje).limit(1);
     if (ja.error) throw new Error(ja.error.message);
     if (ja.data.length) return;
     const cliente = state.clients.find(c => String(c.codigo) === '1');
-    const payload = { cliente_id: cliente ? cliente.id : null, cliente_nome: cliente ? cliente.nome : 'Intelipulse', titulo: PEND_DIA_TITULO, tipo: await tipoLembrete(), data: hoje, hora: '08:00', observacao: textoPendenciasDia(hoje), responsavel: eu, participantes: [] };
+    const payload = { cliente_id: cliente ? cliente.id : null, cliente_nome: cliente ? cliente.nome : 'Intelipulse', titulo: PEND_DIA_TITULO, tipo: await tipoLembrete(), data: hoje, hora: '08:00', observacao: PEND_DIA_NOTA, responsavel: eu, participantes: [] };
     const { data: row, error } = await sb.from('agendamentos').insert(payload).select().single();
     if (error) throw new Error(error.message);
     agendamentos.push({ id: row.id, clienteId: payload.cliente_id, clienteNome: payload.cliente_nome, titulo: payload.titulo, tipo: payload.tipo, data: hoje, hora: '08:00', observacao: payload.observacao, responsavel: eu, participantes: [], feito: false, reagendadoDe: null, outlookUid: null });
     // o de ontem (e os de antes) sai da lista de abertos: o de hoje já traz tudo o que continua pendente
-    const velho = a => a.titulo === PEND_DIA_TITULO && a.responsavel === eu && a.data < hoje && !a.feito;
     const up = await sb.from('agendamentos').update({ feito: true }).eq('titulo', PEND_DIA_TITULO).eq('responsavel', eu).lt('data', hoje).eq('feito', false);
-    if (!up.error) agendamentos.filter(velho).forEach(a => { a.feito = true; });
-    if (activeTab === 'calendario') render();
+    if (!up.error) agendamentos.filter(a => meu(a) && a.data < hoje).forEach(a => { a.feito = true; });
   } catch (e) {
     console.warn('Pendências do dia:', e.message || e);
   } finally {
     pendDiaRodando = false;
+    if (activeTab === 'calendario') render();
   }
 }
 
