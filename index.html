@@ -519,7 +519,7 @@
   .ag-filtro-data { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:10px; }
   .ag-reagendado-badge { font-size:11px; font-weight:700; color:#7C3AED; background:rgba(124,58,237,0.14); padding:2px 9px; border-radius:100px; }
   .ag-item .ag-meta { font-size:12px; color:var(--gray-text); margin-top:2px; }
-  .ag-item .ag-meta, .agenda-card .ag-meta { white-space:pre-line; max-height:240px; overflow-y:auto; }
+  .ag-item .ag-meta, .agenda-card .ag-meta { white-space:pre-line; max-height:440px; overflow-y:auto; }
   .calendario-list > .ag-dia:only-child, #calendario-cards-wrap > .ag-dia:only-child { grid-column:1 / -1; }
   .ag-item input[type=checkbox] { width:18px; height:18px; flex-shrink:0; }
 
@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.12.3</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.12.4</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -6327,8 +6327,15 @@ function openAgendamentoModal(id) {
   ).join('');
   document.getElementById('ag-data').value = a.data;
   document.getElementById('ag-hora').value = a.hora;
-  document.getElementById('ag-obs').value = a.observacao;
-  atualizarDestaqueOrtografico('ag-obs', 'ag-obs-overlay');
+  // "Pendências do dia" do próprio dono: a observação mostra a lista atual, só para leitura
+  const listaPend = !isNew && obsDe(a) !== a.observacao;
+  const campoObs = document.getElementById('ag-obs');
+  campoObs.value = listaPend ? obsDe(a) : a.observacao;
+  campoObs.readOnly = listaPend;
+  campoObs.style.minHeight = listaPend ? '320px' : '90px';
+  campoObs.title = listaPend ? 'Lista de pendências do projeto (somente leitura, só você vê)' : '';
+  if (listaPend) { document.getElementById('btn-virar-atividade').style.display = 'none'; document.getElementById('ag-obs-overlay').innerHTML = ''; }
+  else atualizarDestaqueOrtografico('ag-obs', 'ag-obs-overlay');
   renderAgClienteContatos();
 
   document.getElementById('agendamento-modal-overlay').classList.add('open');
@@ -6376,7 +6383,8 @@ async function saveAgendamento() {
     tipo: document.getElementById('ag-tipo').value,
     data,
     hora,
-    observacao: document.getElementById('ag-obs').value.trim(),
+    // a lista de pendências é privada: não vai para o agendamento, que a equipe lê
+    observacao: existente && obsDe(existente) !== existente.observacao ? existente.observacao : document.getElementById('ag-obs').value.trim(),
     responsavel: document.getElementById('ag-responsavel').value,
     participantes,
     reagendado_de: reagendadoDe
