@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.14.1</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.14.2</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -11202,6 +11202,9 @@ async function pendAplicarStatus(c, p, status, motivo, geral) {
   .oc-barra select, .oc-barra input[type=date] { font-family: inherit; font-size: 13px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--border-light); background: var(--white); color: var(--text-main); }
   .oc-barra label.oc-ck { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-main); cursor: pointer; }
   .oc-barra .oc-esp { flex: 1; }
+  .oc-barra input.oc-busca { font: inherit; font-size: 13px; flex: 1 1 170px; max-width: 360px; min-width: 0; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--border-light); background: var(--white); color: var(--text-main); outline: none; }
+  .oc-barra input.oc-busca:focus { border-color: var(--green-mid); }
+  .oc-nota { font-size: 12.5px; opacity: .8; margin: -4px 0 12px; }
   .vd-topo { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; margin: 0 0 12px; }
   .vd-topo h2 { margin: 0; }
   .vd-topo span { font-size: 12.5px; color: var(--gray-text); }
@@ -11302,7 +11305,7 @@ async function pendAplicarStatus(c, p, status, motivo, geral) {
    Resolvido = marca PRÓPRIA da ocorrência (ocorrencia_resolvida/_em), independente da coluna da atividade (desde 2026-11-16); Prioridade = etiqueta vermelha/laranja; Pendência e Responsável (origem) são os campos novos. */
 const OC_ORIGENS = ['Edimilson', 'Gilson', 'Emilio', 'Ryan', 'Cliente'];   // (2026-11-20) valores antigos já gravados continuam aparecendo na linha e no filtro
 let pvAba = 'andamento';
-let ocFiltro = { modo: 'hoje', data: '', ini: '', fim: '', cliente: '', origem: '', ticket: '' };
+let ocFiltro = { modo: 'hoje', data: '', ini: '', fim: '', cliente: '', origem: '', ticket: '', busca: '' };
 let atOcManual = false, ocResolvendoId = null;
 // Resolvida = marca própria da ocorrência. Se a coluna ainda não existe no banco (SQL não rodado), cai no comportamento antigo (coluna Concluído).
 function ocResolvida(a) { return a.ocResolvido === undefined ? a.coluna === 'concluida' : !!a.ocResolvido; }
@@ -11382,8 +11385,25 @@ function ocPassaPeriodo(a) {
   }
   return true;
 }
+// Pesquisa por texto (2026-12-14): sem acento nem maiúsculas, todas as palavras digitadas, no resumo, na descrição, na observação,
+// no cliente e no ticket. Enquanto houver texto, procura em TODAS as ocorrências (o período não vale), inclusive as resolvidas.
+function ocNorm(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+function ocTermos() { return ocNorm(ocFiltro.busca).split(/\s+/).filter(Boolean); }
+function ocPassaBusca(a, termos) {
+  const texto = ocNorm([ocResumoDe(a), a.titulo, a.ocObs, a.clienteNome, a.ocTicket].join(' '));
+  return termos.every(t => texto.includes(t));
+}
+function ocBuscar(v) {
+  ocFiltro.busca = v;
+  // troca só os números e a lista: a caixa de pesquisa não é recriada, para não perder o cursor
+  const r = document.getElementById('oc-resumo'), c = document.getElementById('oc-corpo');
+  if (r && c) { const p = ocPartes(); r.innerHTML = p.resumo; c.innerHTML = p.corpo; }
+  if (ocRelAberto()) ocRelPrevia();
+  document.querySelectorAll('input.oc-busca').forEach(i => { if (i !== document.activeElement) i.value = v; });
+}
 function ocListaFiltrada() {
-  return ocTodas().filter(ocPassaPeriodo)
+  const termos = ocTermos();
+  return ocTodas().filter(a => termos.length ? ocPassaBusca(a, termos) : ocPassaPeriodo(a))
     .filter(a => !ocFiltro.cliente || a.clienteNome === ocFiltro.cliente)
     .filter(a => !ocFiltro.origem || (a.ocOrigem || '') === ocFiltro.origem)
     .filter(a => !ocFiltro.ticket || (ocFiltro.ticket === 'com') === !!String(a.ocTicket || '').trim());
@@ -11458,6 +11478,20 @@ function ocLinhaHtml(a) {
 
 function ocTelaHtml() {
   ocTkGarantir();   // busca no ERP a situação dos tickets citados (em segundo plano; redesenha sozinha quando chega)
+  const p = ocPartes();
+  return '<div class="vd-topo"><h2>Ocorrências da Digitação de pedido</h2><span title="As ocorrências são atividades marcadas como Ocorrência da Digitação de pedido">O que não foi resolvido continua aparecendo nos dias seguintes.</span></div>'
+    + '<div id="oc-resumo">' + p.resumo + '</div>' + ocBarraHtml() + '<div id="oc-corpo">' + p.corpo + '</div>';
+}
+function ocBarraHtml() {
+  return '<div class="oc-barra">' + ocFiltrosCamposHtml()
+    + '<span class="oc-esp"></span>'
+    + '<button class="btn btn-sm" onclick="ocImpAbrir()" title="Traz os tickets Digitação de Pedidos do Intelipulse e cria as ocorrências (você confirma antes)">⬇ Importar tickets</button>'
+    + '<button class="btn btn-sm" onclick="ocNova()">+ Nova ocorrência</button>'
+    + '<button class="btn btn-sm" onclick="ocCopiarTickets()" title="Copia o resumo em texto (o mesmo do Gerar relatório) das ocorrências do filtro atual, por cliente">📋 Copiar para mensagem</button>'
+    + '<button class="btn btn-sm btn-primary" onclick="ocAbrirRelatorio()" title="Ver o relatório na tela e depois copiar o texto ou a imagem, ou baixar a imagem">📄 Gerar relatório</button></div>';
+}
+// números do topo e lista (o que muda quando se digita na pesquisa)
+function ocPartes() {
   const todas = ocTodas();
   const lista = ocListaFiltrada();
   const grupos = new Map();
@@ -11475,15 +11509,9 @@ function ocTelaHtml() {
     + vdKpi(abertas.filter(ocPrioridade).length, 'com prioridade') + vdKpi(abertas.filter(a => !String(a.ocTicket || '').trim()).length, 'sem ticket')
     + (ocTkStatus.size ? vdKpi(abertas.filter(ocTkTodosFechados).length, 'ticket fechado no Intelipulse', '', '#4ADE80') : '')
     + vdKpi(velha + 'd', 'a mais antiga', '', '#FDBA74') + vdKpi(lista.length, 'ocorrências na tela', 'oc-total'), quem);
-  const barra = '<div class="oc-barra">' + ocFiltrosCamposHtml()
-    + '<span class="oc-esp"></span>'
-    + '<button class="btn btn-sm" onclick="ocImpAbrir()" title="Traz os tickets Digitação de Pedidos do Intelipulse e cria as ocorrências (você confirma antes)">⬇ Importar tickets</button>'
-    + '<button class="btn btn-sm" onclick="ocNova()">+ Nova ocorrência</button>'
-    + '<button class="btn btn-sm" onclick="ocCopiarTickets()" title="Copia o resumo em texto (o mesmo do Gerar relatório) das ocorrências do filtro atual, por cliente">📋 Copiar para mensagem</button>'
-    + '<button class="btn btn-sm btn-primary" onclick="ocAbrirRelatorio()" title="Ver o relatório na tela e depois copiar o texto ou a imagem, ou baixar a imagem">📄 Gerar relatório</button></div>';
   let corpo;
   if (!chaves.length) {
-    corpo = '<div class="oc-vazio">' + (todas.length ? 'Nenhuma ocorrência neste filtro.' : 'Ainda não há ocorrências. Abra uma atividade e marque <b>Ocorrência da Digitação de pedido</b>, ou use <b>+ Nova ocorrência</b>.') + '</div>';
+    corpo = '<div class="oc-vazio">' + (todas.length ? (ocTermos().length ? 'Nenhuma ocorrência com “' + escapeHtml(ocFiltro.busca.trim()) + '”.' : 'Nenhuma ocorrência neste filtro.') : 'Ainda não há ocorrências. Abra uma atividade e marque <b>Ocorrência da Digitação de pedido</b>, ou use <b>+ Nova ocorrência</b>.') + '</div>';
   } else {
     corpo = chaves.map(k => {
       const arr = grupos.get(k).slice().sort((a, b) => ((ocResolvida(a)) - (ocResolvida(b))) || (ocPrioridade(b) - ocPrioridade(a)) || String(a.criadoEm).localeCompare(String(b.criadoEm)));
@@ -11496,7 +11524,8 @@ function ocTelaHtml() {
         + arr.map(ocLinhaHtml).join('') + '</div>';
     }).join('');
   }
-  return '<div class="vd-topo"><h2>Ocorrências da Digitação de pedido</h2><span title="As ocorrências são atividades marcadas como Ocorrência da Digitação de pedido">O que não foi resolvido continua aparecendo nos dias seguintes.</span></div>' + resumo + barra + corpo;
+  if (ocTermos().length) corpo = '<div class="oc-nota">Pesquisando em <b>todas</b> as ocorrências, inclusive as resolvidas. Apague o texto para voltar ao período escolhido.</div>' + corpo;
+  return { resumo, corpo };
 }
 
 // ── gravação ──
@@ -11623,7 +11652,7 @@ function ocNova() {
 // ── Imagem do resumo (para copiar/baixar e enviar): folha clara, só o resumo de cada ocorrência ──
 function ocFiltroTexto() {
   const fd = s => s ? formatDate(s) : '…';
-  const base = { hoje: 'Hoje + em aberto', abertas: 'Só em aberto', '7d': 'Últimos 7 dias', todas: 'Todas as ocorrências' }[ocFiltro.modo]
+  const base = ocTermos().length ? 'Pesquisa: "' + ocFiltro.busca.trim() + '"' : { hoje: 'Hoje + em aberto', abertas: 'Só em aberto', '7d': 'Últimos 7 dias', todas: 'Todas as ocorrências' }[ocFiltro.modo]
     || (ocFiltro.modo === 'dia' ? 'Dia ' + fd(ocFiltro.data) : 'De ' + fd(ocFiltro.ini) + ' até ' + fd(ocFiltro.fim));
   const partes = [base];
   if (ocFiltro.cliente) partes.push(ocFiltro.cliente);
@@ -11721,7 +11750,8 @@ function ocFiltrosCamposHtml() {
     + (ocFiltro.modo === 'periodo' ? '<span class="oc-de">de</span><input type="date" value="' + escapeHtml(ocFiltro.ini) + '" max="' + todayStr() + '" onchange="ocFiltroSet(\'ini\', this.value)"><span class="oc-de">até</span><input type="date" value="' + escapeHtml(ocFiltro.fim) + '" max="' + todayStr() + '" onchange="ocFiltroSet(\'fim\', this.value)">' : '')
     + '<select onchange="ocFiltroSet(\'cliente\', this.value)" title="Cliente"><option value="">Todos os clientes</option>' + clientes.map(c => '<option value="' + escapeHtml(c) + '"' + (ocFiltro.cliente === c ? ' selected' : '') + '>' + escapeHtml(c) + '</option>').join('') + '</select>'
     + '<select onchange="ocFiltroSet(\'origem\', this.value)" title="Responsável"><option value="">Responsável: todos</option>' + OC_ORIGENS.concat([...new Set(ocTodas().map(a => a.ocOrigem).filter(v => v && !OC_ORIGENS.includes(v)))]).map(o => '<option value="' + escapeHtml(o) + '"' + (ocFiltro.origem === o ? ' selected' : '') + '>' + escapeHtml(o) + '</option>').join('') + '</select>'
-    + '<select onchange="ocFiltroSet(\'ticket\', this.value)" title="Ticket"><option value="">Ticket: todos</option><option value="com"' + (ocFiltro.ticket === 'com' ? ' selected' : '') + '>Só com ticket</option><option value="sem"' + (ocFiltro.ticket === 'sem' ? ' selected' : '') + '>Só sem ticket</option></select>';
+    + '<select onchange="ocFiltroSet(\'ticket\', this.value)" title="Ticket"><option value="">Ticket: todos</option><option value="com"' + (ocFiltro.ticket === 'com' ? ' selected' : '') + '>Só com ticket</option><option value="sem"' + (ocFiltro.ticket === 'sem' ? ' selected' : '') + '>Só sem ticket</option></select>'
+    + '<input type="search" class="oc-busca" value="' + escapeHtml(ocFiltro.busca) + '" placeholder="🔍 Pesquisar ocorrência…" title="Digite parte do texto, o número do ticket ou o cliente" aria-label="Pesquisar ocorrência" autocomplete="off" oninput="ocBuscar(this.value)">';
 }
 function ocAgrupar(lista) {
   const grupos = new Map();
@@ -11753,6 +11783,11 @@ function ocRelRender() {
   const f = document.getElementById('oc-rel-filtros'), v = document.getElementById('oc-rel-prev');
   if (!f || !v) return;
   f.innerHTML = ocFiltrosCamposHtml();
+  ocRelPrevia();
+}
+function ocRelPrevia() {
+  const v = document.getElementById('oc-rel-prev');
+  if (!v) return;
   const lista = ocListaFiltrada();
   v.innerHTML = lista.length ? ocExportHtml(lista) : '<div class="oc-vazio" style="margin:18px;">Nenhuma ocorrência neste filtro. Mude o período ou os filtros acima.</div>';
 }
