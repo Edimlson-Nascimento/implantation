@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.13.1</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.14.1</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -1969,7 +1969,8 @@
       <div class="form-field"><label>Hora</label><input type="time" id="ag-hora"></div>
       <div class="form-field full">
         <label>Observação</label>
-        <div class="ortografia-wrap">
+        <div id="ag-pend-lista" class="pend-baixa" hidden></div>
+        <div class="ortografia-wrap" id="ag-obs-wrap">
           <div class="ortografia-overlay" id="ag-obs-overlay" aria-hidden="true"></div>
           <textarea id="ag-obs" placeholder="Opcional" spellcheck="false" oninput="atualizarDestaqueOrtografico('ag-obs','ag-obs-overlay')" onscroll="sincronizarScrollOrtografico('ag-obs','ag-obs-overlay')" style="width:100%;min-height:180px;font-family:inherit;font-size:13px;padding:10px;border-radius:8px;border:1px solid var(--border-light);resize:vertical;"></textarea>
         </div>
@@ -6334,7 +6335,9 @@ function openAgendamentoModal(id) {
   campoObs.readOnly = listaPend;
   campoObs.style.minHeight = listaPend ? '420px' : '180px';
   campoObs.title = listaPend ? 'Lista de pendências do projeto (somente leitura, só você vê)' : '';
-  if (listaPend) { document.getElementById('btn-virar-atividade').style.display = 'none'; document.getElementById('ag-obs-overlay').innerHTML = ''; }
+  document.getElementById('ag-obs-wrap').hidden = listaPend;
+  document.getElementById('ag-pend-lista').hidden = !listaPend;
+  if (listaPend) { document.getElementById('btn-virar-atividade').style.display = 'none'; document.getElementById('ag-obs-overlay').innerHTML = ''; pendDesenharLista(); }
   else atualizarDestaqueOrtografico('ag-obs', 'ag-obs-overlay');
   renderAgClienteContatos();
 
@@ -6412,9 +6415,59 @@ let pendDiaRodando = false, pendProjeto = '';
 function abreNaAgendaDoDia() { return /^edimilson/i.test(currentPessoaNome || ''); }
 // o que aparece como observação no cartão: para ele, a lista atual; para os outros, o que está gravado
 function obsDe(a) { return a.titulo === PEND_DIA_TITULO && pendProjeto && abreNaAgendaDoDia() ? pendProjeto : a.observacao; }
+// Baixa de item (2026-12-14): a lista vem do PENDENCIAS.md (SQL); a baixa só ACRESCENTA uma linha "data<TAB>item" depois do
+// marcador, na mesma coluna. O SQL gerado preserva esse trecho, então item resolvido não volta quando a lista é atualizada.
+const PEND_RESOLVIDAS = '===RESOLVIDAS===';
+let pendProjetoBruto = '', pendVisiveis = [], pendBaixas = [], pendGravando = false;
+function pendPartes(bruto) {
+  const i = bruto.indexOf('\n' + PEND_RESOLVIDAS);
+  const lista = i < 0 ? bruto : bruto.slice(0, i);
+  const baixas = i < 0 ? [] : bruto.slice(i + 1).split('\n').slice(1).filter(Boolean).map(l => { const p = l.split('\t'); return { data: p[0], item: p.slice(1).join('\t') }; });
+  const feitas = new Set(baixas.map(b => b.item)), secoes = [];
+  lista.split('\n').slice(1).forEach(l => {
+    if (l.startsWith('• ')) { if (secoes.length && !feitas.has(l.slice(2))) secoes[secoes.length - 1].itens.push(l.slice(2)); }
+    else if (l.trim()) secoes.push({ titulo: l.trim(), itens: [] });
+  });
+  return { lista, baixas, secoes: secoes.filter(x => x.itens.length) };
+}
+function pendTexto(secoes) {
+  const n = secoes.reduce((t, x) => t + x.itens.length, 0);
+  return ['PENDÊNCIAS DO PROJETO (' + n + ')', ...secoes.flatMap(x => ['', x.titulo, ...x.itens.map(i => '• ' + i)])].join('\n');
+}
+function pendDesenharLista() {
+  const alvo = document.getElementById('ag-pend-lista');
+  if (!alvo) return;
+  const { secoes, baixas } = pendPartes(pendProjetoBruto);
+  pendVisiveis = secoes.flatMap(x => x.itens); pendBaixas = baixas.slice().reverse();
+  let k = 0;
+  alvo.innerHTML = `<div class="pb-total">${pendVisiveis.length ? pendVisiveis.length + ' em aberto' : 'Nada em aberto 🎉'} · só você vê</div>`
+    + secoes.map(x => `<div class="pb-sec">${escapeHtml(x.titulo)}</div>` + x.itens.map(i => `<div class="pb-item"><span>${escapeHtml(i)}</span><button type="button" class="pb-ok" onclick="pendDarBaixa(${k++})">✓ Resolvido</button></div>`).join('')).join('')
+    + (pendBaixas.length ? `<details class="pb-feitas"><summary>Resolvidas (${pendBaixas.length})</summary>` + pendBaixas.map((b, j) => `<div class="pb-item feita"><span>${formatDate(b.data)} · ${escapeHtml(b.item)}</span><button type="button" class="pb-volta" onclick="pendDesfazerBaixa(${j})">Desfazer</button></div>`).join('') + '</details>' : '');
+}
+async function pendGravarBaixa(item, desfazer) {
+  if (pendGravando || !item) return;
+  pendGravando = true;
+  try {
+    await lerPendProjeto();   // parte da versão mais nova (outra aba pode ter mexido)
+    if (!pendProjetoBruto) { alert('Não consegui ler a lista de pendências. Tente de novo.'); return; }
+    const { lista, baixas } = pendPartes(pendProjetoBruto);
+    const novas = baixas.filter(b => b.item !== item);
+    if (!desfazer) novas.push({ data: todayStr(), item });
+    const texto = lista + (novas.length ? '\n' + PEND_RESOLVIDAS + '\n' + novas.map(b => b.data + '\t' + b.item).join('\n') : '');
+    const { data, error } = await sb.from('pendencias_projeto').update({ texto, atualizado_em: new Date().toISOString() }).eq('id', 1).select('id');
+    if (error || !data || !data.length) { alert('Não consegui gravar a baixa: ' + (error ? error.message : 'sem permissão')); return; }
+    pendProjetoBruto = texto;
+    pendProjeto = pendTexto(pendPartes(texto).secoes);
+    pendDesenharLista();
+    if (activeTab === 'calendario') render();
+  } finally { pendGravando = false; }
+}
+function pendDarBaixa(k) { return pendGravarBaixa(pendVisiveis[k], false); }
+function pendDesfazerBaixa(j) { return pendGravarBaixa(pendBaixas[j] && pendBaixas[j].item, true); }
 async function lerPendProjeto() {
   const r = await sb.from('pendencias_projeto').select('texto').eq('id', 1).limit(1);
-  pendProjeto = !r.error && r.data && r.data[0] ? r.data[0].texto || '' : '';
+  pendProjetoBruto = !r.error && r.data && r.data[0] ? (r.data[0].texto || '').replace(/\r/g, '') : '';
+  pendProjeto = pendProjetoBruto ? pendTexto(pendPartes(pendProjetoBruto).secoes) : '';
 }
 async function tipoLembrete() {
   const achado = TIPOS_AGENDAMENTO.find(t => /^lembrete/i.test(t.nome || ''));
@@ -14240,5 +14293,17 @@ async function ocImpCriar() {
   document.getElementById('ocimp-st').textContent = ''; document.getElementById('ocimp-criar').disabled = true; document.getElementById('ocimp-criar').style.display = 'none'; document.getElementById('ocimp-criar').textContent = 'Criar';
 }
 </script>
+<style id="pend-baixa-css">
+  .pend-baixa { max-height: 460px; overflow-y: auto; border: 1px solid var(--border-light); border-radius: 8px; padding: 10px 12px; }
+  .pend-baixa .pb-total { font-size: 12px; opacity: .7; margin-bottom: 4px; }
+  .pend-baixa .pb-sec { font-size: 11px; font-weight: 700; letter-spacing: .05em; margin: 12px 0 2px; opacity: .75; }
+  .pend-baixa .pb-item { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border-light); font-size: 13px; line-height: 1.45; }
+  .pend-baixa .pb-item span { flex: 1; min-width: 0; overflow-wrap: anywhere; text-transform: none; }
+  .pend-baixa button { flex: none; font: inherit; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border-light); background: transparent; color: inherit; cursor: pointer; white-space: nowrap; }
+  .pend-baixa button.pb-ok:hover { border-color: #00C853; color: #00C853; }
+  .pend-baixa .pb-feitas { margin-top: 14px; font-size: 13px; }
+  .pend-baixa .pb-feitas summary { cursor: pointer; font-weight: 600; }
+  .pend-baixa .pb-item.feita span { opacity: .6; text-decoration: line-through; }
+</style>
 </body>
 </html>
