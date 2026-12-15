@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.15.1</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.15.2</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -12926,7 +12926,7 @@ function usoOpHtml(e) {
   const l = e && e.base && e.base.oportunidade_origem && !(e.erros && e.erros.oportunidade_origem) ? e.base.oportunidade_origem : null;
   if (!l) return '<div class="uso-sub">Origem das oportunidades ainda não lida (publique a função tickets-erp e atualize a leitura).</div>';
   if (!l.length) return '<div class="uso-sub">Nenhuma oportunidade.</div>';
-  const nome = o => o === 'Cluster' ? 'Geradas por cluster (automáticas)' : o === 'Criada à mão' ? 'Criadas à mão (sem processo automático)' : 'Processo: ' + o;
+  const nome = o => o === 'Cluster' ? 'Geradas por clusters (automáticas)' : o === 'Criada à mão' ? 'Geradas manualmente' : 'Processo: ' + o;
   const tot = k => l.reduce((s, x) => s + (Number(x[k]) || 0), 0);
   return '<b>Oportunidades por origem</b><table><tr class="media"><td></td><td>criadas 30d</td><td>fechadas</td><td>ganhas / perdidas</td><td>abertas hoje</td></tr>'
     + l.map(x => '<tr><td>' + escapeHtml(nome(x.origem)) + '</td><td>' + usoFmt(x.criadas30) + '</td><td>' + usoFmt(x.fechadas30) + '</td><td>' + usoFmt(x.ganhas30) + ' / ' + usoFmt(x.perdidas30) + '</td><td>' + usoFmt(x.abertas) + '</td></tr>').join('')
