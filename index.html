@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.15.4</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.15.5</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -14417,6 +14417,9 @@ async function ocImpCriar() {
   function grafico() {
     var W = 800, H = 230, L = 44, R = 12, T = 12, B = 28;
     var fim = Date.now(), ini = fim - JANELA_H * 3600000;
+    var primeiro = linhas.length ? new Date(linhas[0].quando).getTime() : ini;
+    if (primeiro > ini) ini = primeiro - 5 * 60000;
+    var spanH = (fim - ini) / 3600000, passoH = spanH <= 6 ? 1 : spanH <= 12 ? 2 : 3;
     var max = LIMITE_MS;
     linhas.forEach(function (l) { max = Math.max(max, l.conexao_ms || 0, l.sonda_ms || 0); });
     max = Math.ceil(max / 1000) * 1000;
@@ -14429,9 +14432,9 @@ async function ocImpCriar() {
     }
     var h0 = new Date(ini); h0.setMinutes(0, 0, 0); h0 = h0.getTime() + 3600000;
     for (var t = h0; t < fim; t += 3600000) {
-      var d = new Date(t), h = d.getHours();
-      s += '<line x1="' + X(t) + '" x2="' + X(t) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#94A3B8" stroke-opacity="' + (h % 3 === 0 ? '.28' : '.12') + '"/>';
-      if (h % 3 === 0) s += '<text x="' + X(t) + '" y="' + (H - 9) + '" text-anchor="middle" font-size="10.5" fill="currentColor" fill-opacity=".7">' + String(h).padStart(2, '0') + 'h</text>';
+      var d = new Date(t), h = d.getHours(), marca = h % passoH === 0;
+      s += '<line x1="' + X(t) + '" x2="' + X(t) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#94A3B8" stroke-opacity="' + (marca ? '.28' : '.12') + '"/>';
+      if (marca) s += '<text x="' + X(t) + '" y="' + (H - 9) + '" text-anchor="middle" font-size="10.5" fill="currentColor" fill-opacity=".7">' + String(h).padStart(2, '0') + 'h</text>';
     }
     s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(LIMITE_MS) + '" y2="' + Y(LIMITE_MS) + '" stroke="#F59E0B" stroke-dasharray="5 4"/>';
     s += '<text x="' + (W - R) + '" y="' + (Y(LIMITE_MS) - 4) + '" text-anchor="end" font-size="10.5" fill="#F59E0B">limite do aviso (3 s)</text>';
@@ -14462,6 +14465,7 @@ async function ocImpCriar() {
       '<div class="sb-kpi"><b>' + lentas + ' de ' + n + '</b><span>checagens lentas</span></div>' +
       '<div class="sb-kpi"><b>' + falhas + '</b><span>falhas</span></div></div>' +
       '<div class="sb-svgwrap">' + grafico() + '</div>' +
+      '<div class="sb-sub" style="margin:6px 0 0">' + (new Date(linhas[0].quando).getTime() > Date.now() - JANELA_H * 3600000 ? 'Histórico desde ' + hhmm(new Date(linhas[0].quando)) + ' de ' + new Date(linhas[0].quando).toLocaleDateString('pt-BR') + ' · ' : '') + 'até agora (' + hhmm(new Date()) + '). Última checagem às ' + hhmm(new Date(linhas[n - 1].quando)) + '.</div>' +
       '<div class="sb-leg"><span><i style="background:#3B82F6"></i>Tempo para conectar</span><span><i style="background:#8B5CF6"></i>Tempo de uma consulta de teste</span></div>';
   }
   window.sbAbrir = function () { document.getElementById('sb-overlay').classList.add('open'); desenhar(); ler(); };
