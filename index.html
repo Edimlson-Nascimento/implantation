@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.15.3</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.15.4</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -14358,5 +14358,136 @@ async function ocImpCriar() {
   .pend-baixa .pb-feitas summary { cursor: pointer; font-weight: 600; }
   .pend-baixa .pb-item.feita span { opacity: .6; text-decoration: line-through; }
 </style>
+<style id="saude-banco-css">
+  .sb-chip { display: inline-flex; align-items: center; gap: 7px; font: inherit; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-light, rgba(127,127,127,.3)); background: var(--white); color: var(--text-main); cursor: pointer; white-space: nowrap; }
+  .sb-chip:hover { border-color: var(--text-main); }
+  .sb-dot { width: 9px; height: 9px; border-radius: 50%; background: #94A3B8; flex: none; }
+  .sb-chip.ok .sb-dot { background: #00C853; }
+  .sb-chip.lento .sb-dot { background: #F59E0B; }
+  .sb-chip.fora .sb-dot { background: #DC2626; }
+  .sb-chip.velho .sb-dot { background: #94A3B8; }
+  #sb-overlay { position: fixed; inset: 0; background: rgba(2,31,51,.55); z-index: 9500; display: none; align-items: center; justify-content: center; padding: 16px; }
+  #sb-overlay.open { display: flex; }
+  .sb-box { background: var(--white); color: var(--text-main); border-radius: 14px; width: min(860px, 100%); max-height: 92vh; overflow-y: auto; padding: 20px 22px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  .sb-box h3 { margin: 0 0 4px; font-size: 17px; }
+  .sb-box .sb-sub { font-size: 12.5px; opacity: .75; margin-bottom: 12px; line-height: 1.5; }
+  .sb-kpis { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .sb-kpi { flex: 1 1 130px; border: 1px solid var(--border-light, rgba(127,127,127,.3)); border-radius: 10px; padding: 8px 12px; }
+  .sb-kpi b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; }
+  .sb-kpi span { font-size: 11.5px; opacity: .7; }
+  .sb-leg { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; margin: 6px 0 2px; }
+  .sb-leg i { display: inline-block; width: 18px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+  .sb-svgwrap { overflow-x: auto; }
+  .sb-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; font-size: 12px; opacity: .85; }
+</style>
+<script>
+(function () {
+  var JANELA_H = 24, LIMITE_MS = 3000, RELER_MS = 120000, VELHO_MIN = 8;
+  var linhas = [], erroLeitura = null, chip = null;
+  function fmtS(ms) { return ms == null ? '—' : (ms / 1000).toFixed(1).replace('.', ',') + ' s'; }
+  function hhmm(d) { return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
+  function situacao() {
+    if (erroLeitura) return { cls: 'velho', txt: 'Banco: sem leitura', dica: 'Não consegui ler o histórico do sentinela.' };
+    if (!linhas.length) return { cls: 'velho', txt: 'Banco: sem dados', dica: 'O sentinela ainda não gravou nenhuma checagem.' };
+    var u = linhas[linhas.length - 1], quando = new Date(u.quando), min = (Date.now() - quando.getTime()) / 60000;
+    var hora = hhmm(quando);
+    if (min > VELHO_MIN) return { cls: 'velho', txt: 'Banco: sem checagem há ' + Math.round(min) + ' min', dica: 'O sentinela não grava desde ' + hora + '. Pode ser que ele tenha parado.' };
+    var base = 'Última checagem ' + hora + ' · conexão ' + fmtS(u.conexao_ms) + ' · consulta ' + fmtS(u.sonda_ms);
+    if (u.erro) return { cls: 'fora', txt: 'Banco: fora do ar', dica: base + ' · ' + u.erro };
+    if (u.lento) return { cls: 'lento', txt: 'Banco: lento', dica: base };
+    return { cls: 'ok', txt: 'Banco: normal', dica: base };
+  }
+  function pintarChip() {
+    if (!chip) return;
+    var s = situacao();
+    chip.className = 'sb-chip ' + s.cls;
+    chip.innerHTML = '<span class="sb-dot"></span>' + s.txt;
+    chip.title = s.dica + ' — clique para ver as últimas 24 horas.';
+  }
+  async function ler() {
+    try {
+      var desde = new Date(Date.now() - JANELA_H * 3600000).toISOString();
+      var r = await sb.from('sentinela_log').select('quando,conexao_ms,sonda_ms,travadas,conexoes,erro,lento').gte('quando', desde).order('quando', { ascending: true }).limit(1000);
+      if (r.error) throw r.error;
+      linhas = r.data || []; erroLeitura = null;
+    } catch (e) { erroLeitura = e; }
+    pintarChip();
+    if (document.getElementById('sb-overlay').classList.contains('open')) desenhar();
+  }
+  function grafico() {
+    var W = 800, H = 230, L = 44, R = 12, T = 12, B = 28;
+    var fim = Date.now(), ini = fim - JANELA_H * 3600000;
+    var max = LIMITE_MS;
+    linhas.forEach(function (l) { max = Math.max(max, l.conexao_ms || 0, l.sonda_ms || 0); });
+    max = Math.ceil(max / 1000) * 1000;
+    var X = function (t) { return L + (t - ini) / (fim - ini) * (W - L - R); };
+    var Y = function (v) { return T + (1 - v / max) * (H - T - B); };
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="min-width:560px;display:block" role="img" aria-label="Tempo de conexão e de consulta do banco do Intelipulse nas últimas 24 horas">';
+    for (var v = 0; v <= max; v += 1000) {
+      s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#94A3B8" stroke-opacity=".25"/>';
+      s += '<text x="' + (L - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end" font-size="10.5" fill="currentColor" fill-opacity=".7">' + (v / 1000) + ' s</text>';
+    }
+    var h0 = new Date(ini); h0.setMinutes(0, 0, 0); h0 = h0.getTime() + 3600000;
+    for (var t = h0; t < fim; t += 3600000) {
+      var d = new Date(t), h = d.getHours();
+      s += '<line x1="' + X(t) + '" x2="' + X(t) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#94A3B8" stroke-opacity="' + (h % 3 === 0 ? '.28' : '.12') + '"/>';
+      if (h % 3 === 0) s += '<text x="' + X(t) + '" y="' + (H - 9) + '" text-anchor="middle" font-size="10.5" fill="currentColor" fill-opacity=".7">' + String(h).padStart(2, '0') + 'h</text>';
+    }
+    s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(LIMITE_MS) + '" y2="' + Y(LIMITE_MS) + '" stroke="#F59E0B" stroke-dasharray="5 4"/>';
+    s += '<text x="' + (W - R) + '" y="' + (Y(LIMITE_MS) - 4) + '" text-anchor="end" font-size="10.5" fill="#F59E0B">limite do aviso (3 s)</text>';
+    function serie(campo, cor) {
+      var pts = linhas.filter(function (l) { return l[campo] != null; }).map(function (l) { return X(new Date(l.quando).getTime()).toFixed(1) + ',' + Y(l[campo]).toFixed(1); });
+      return pts.length ? '<polyline fill="none" stroke="' + cor + '" stroke-width="1.8" stroke-linejoin="round" points="' + pts.join(' ') + '"/>' : '';
+    }
+    s += serie('conexao_ms', '#3B82F6') + serie('sonda_ms', '#8B5CF6');
+    linhas.forEach(function (l) {
+      if (l.erro) s += '<circle cx="' + X(new Date(l.quando).getTime()) + '" cy="' + T + '" r="5" fill="#DC2626"><title>' + hhmm(new Date(l.quando)) + ' — fora do ar</title></circle>';
+    });
+    return s + '</svg>';
+  }
+  function desenhar() {
+    var corpo = document.getElementById('sb-corpo');
+    if (erroLeitura) { corpo.innerHTML = '<p>Não consegui ler o histórico. Tente de novo em instantes.</p>'; return; }
+    if (!linhas.length) { corpo.innerHTML = '<p>Ainda não há checagens gravadas nas últimas 24 horas.</p>'; return; }
+    var n = linhas.length, lentas = linhas.filter(function (l) { return l.lento; }).length, falhas = linhas.filter(function (l) { return l.erro; }).length;
+    var cx = linhas.map(function (l) { return l.conexao_ms; }).filter(function (v) { return v != null; });
+    var med = cx.length ? cx.slice().sort(function (a, b) { return a - b; })[Math.floor(cx.length / 2)] : null;
+    var pior = linhas.reduce(function (p, l) { return (l.conexao_ms || 0) > (p.conexao_ms || 0) ? l : p; }, linhas[0]);
+    var s = situacao();
+    corpo.innerHTML =
+      '<div class="sb-kpis">' +
+      '<div class="sb-kpi"><b>' + s.txt.replace('Banco: ', '') + '</b><span>agora</span></div>' +
+      '<div class="sb-kpi"><b>' + fmtS(med) + '</b><span>conexão típica (mediana)</span></div>' +
+      '<div class="sb-kpi"><b>' + fmtS(pior.conexao_ms) + '</b><span>pior conexão (' + hhmm(new Date(pior.quando)) + ')</span></div>' +
+      '<div class="sb-kpi"><b>' + lentas + ' de ' + n + '</b><span>checagens lentas</span></div>' +
+      '<div class="sb-kpi"><b>' + falhas + '</b><span>falhas</span></div></div>' +
+      '<div class="sb-svgwrap">' + grafico() + '</div>' +
+      '<div class="sb-leg"><span><i style="background:#3B82F6"></i>Tempo para conectar</span><span><i style="background:#8B5CF6"></i>Tempo de uma consulta de teste</span></div>';
+  }
+  window.sbAbrir = function () { document.getElementById('sb-overlay').classList.add('open'); desenhar(); ler(); };
+  window.sbFechar = function () { document.getElementById('sb-overlay').classList.remove('open'); };
+  function montar() {
+    var ov = document.createElement('div');
+    ov.id = 'sb-overlay';
+    ov.innerHTML = '<div class="sb-box" role="dialog" aria-label="Saúde do banco do Intelipulse"><h3>Saúde do banco do Intelipulse</h3>' +
+      '<div class="sb-sub">Uma checagem a cada 2 minutos, só leitura. Se o painel ou o Intelipulse parecer lento, confira aqui se o banco também está. Quando fica lento por duas checagens seguidas, o aviso vai para o Telegram.</div>' +
+      '<div id="sb-corpo"></div><div class="sb-foot"><span>Atualiza sozinho a cada 2 minutos.</span><button class="btn btn-sm" onclick="sbFechar()">Fechar</button></div></div>';
+    ov.addEventListener('click', function (e) { if (e.target === ov) sbFechar(); });
+    document.body.appendChild(ov);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') sbFechar(); });
+    var ref = document.querySelector('.topbar .btn.btn-sm');
+    chip = document.createElement('button');
+    chip.type = 'button'; chip.className = 'sb-chip velho'; chip.onclick = window.sbAbrir;
+    chip.innerHTML = '<span class="sb-dot"></span>Banco: …';
+    if (ref) ref.insertAdjacentElement('afterend', chip);
+    var shell = document.getElementById('app-shell');
+    function tentar() { if (shell && shell.style.display !== 'none' && !document.hidden) ler(); else pintarChip(); }
+    setInterval(tentar, RELER_MS);
+    setTimeout(tentar, 4000); setTimeout(tentar, 12000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) tentar(); });
+  }
+  montar();
+})();
+</script>
 </body>
 </html>
