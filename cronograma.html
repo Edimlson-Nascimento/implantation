@@ -141,6 +141,54 @@
   .etapa-card-v2 .aviso-bloqueio { margin: 14px 0 4px; }
   @media (max-width: 640px) { .etapa-corpo { padding: 6px 14px 10px; } .etapa-banner { padding: 14px; } .resumo-cli { padding: 18px 16px 14px; } .resumo-cli-num b { font-size: 28px; } }
 
+  /* ── TEMPLATE "Cronograma específico" (visual do plano do Gilson): um cartão por título de grupo ── */
+  .pill.resp-ambos { background: var(--blue-soft); color: var(--blue); }
+  .title-row { position: relative; }
+  #esp-pct-slot { display: none; }
+  body.tpl-esp #esp-pct-slot { display: block; position: absolute; right: 0; top: 0; text-align: right; width: 260px; }
+  .esp-pct b { font-size: 52px; line-height: 1; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .esp-pct b small { font-size: 22px; font-weight: 700; color: var(--slate); margin-left: 2px; letter-spacing: 0; }
+  .esp-pct > span { display: block; margin-top: 5px; font-size: 13px; color: var(--slate); }
+  .esp-pct .esp-bar { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; margin: 10px 0 9px; }
+  .esp-pct .esp-bar i { display: block; height: 100%; background: var(--lime); border-radius: 99px; }
+  .esp-pct em { font-style: normal; font-size: 12.5px; color: var(--slate); }
+  .esp-pct em strong { color: var(--ink); }
+  .esp-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin: 0 0 32px; }
+  .esp-tile { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .esp-tile b { display: block; font-size: 30px; line-height: 1.05; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .esp-tile span { display: flex; align-items: center; gap: 7px; margin-top: 8px; font-size: 12.5px; color: var(--slate); }
+  .esp-tile i { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .esp-umb { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 2px 14px; flex-wrap: wrap; }
+  .esp-umb h2 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
+  .esp-legenda { font-size: 12px; color: var(--slate); }
+  .esp-legenda b { color: #F5B301; font-size: 14px; }
+  .esp-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; margin-bottom: 20px; overflow: hidden; box-shadow: 0 2px 10px rgba(3, 12, 30, .06); }
+  .esp-head { display: flex; align-items: flex-start; gap: 14px; padding: 16px 22px; background: var(--paper); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .esp-av { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; color: #fff; background: #2D3A55; flex-shrink: 0; }
+  .esp-head.andamento .esp-av { background: #2F6FE0; }
+  .esp-head.concluida .esp-av { background: #3F9A2E; }
+  .esp-ti { flex: 1; min-width: 220px; }
+  .esp-ti h3 { margin: 3px 0 0; font-size: 16px; font-weight: 700; }
+  .esp-pre { display: flex; gap: 9px; margin-top: 7px; font-size: 12.5px; line-height: 1.5; color: var(--ink); }
+  .esp-pre b { font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--slate); font-weight: 700; padding-top: 2px; white-space: nowrap; }
+  .esp-pre div { white-space: pre-wrap; }
+  .esp-dur { background: rgba(166, 226, 46, .38); color: var(--ink); border-radius: 99px; padding: 4px 12px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .esp-cnt { border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: 4px 12px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .esp-corpo { padding: 12px 22px 10px; }
+  .esp-vazio { margin: 6px 0 8px; font-size: 13px; color: var(--slate); }
+  table.itens.esp .col-mvp { width: 5%; }
+  table.itens.esp .col-item { width: 33%; }
+  table.itens.esp .col-resp { width: 22%; }
+  table.itens.esp .col-baseline { width: 14%; }
+  table.itens.esp .col-data { width: 14%; }
+  table.itens.esp .col-status { width: 12%; }
+  @media (max-width: 900px) { body.tpl-esp #esp-pct-slot { position: static; text-align: left; width: auto; margin-top: 16px; } }
+  @media (max-width: 640px) { .esp-head { padding: 14px; } .esp-corpo { padding: 8px 14px 8px; } }
+  .tpl-badge { font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: .02em; padding: 5px 12px; border-radius: 100px; background: var(--paper); border: 1px solid var(--line); color: var(--slate); }
+  .tpl-opcao { display: flex; gap: 10px; align-items: flex-start; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; cursor: pointer; font-size: 13.5px; color: var(--ink); }
+  .tpl-opcao input { margin-top: 3px; }
+  .tpl-opcao small { display: block; margin-top: 3px; font-size: 12px; color: var(--slate); line-height: 1.45; }
+
   table.itens { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
   table.itens .col-mvp { width: 4%; text-align: center; }
   table.itens .col-item { width: 23%; }
@@ -422,13 +470,14 @@
   <main>
     <div class="title-row">
       <div class="preview-admin-banner" id="preview-admin-banner" hidden>👁 Modo visualização — é assim que o cliente vê o próprio cronograma (somente leitura, nada aqui é salvo)</div>
-      <div class="eyebrow">Acompanhamento em tempo real</div>
+      <div class="eyebrow" id="eyebrow-cli">Acompanhamento em tempo real</div>
+      <div id="esp-pct-slot"></div>
       <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
         <h1 style="margin:0;">Onde está o seu projeto</h1>
         <span id="progresso-geral-cliente"></span>
         <button class="btn-filtro-mvp" onclick="toggleFiltroMvp()" title="MVP — Produto Mínimo Viável: mostra só os itens marcados como MVP"></button>
       </div>
-      <p>Cada etapa abaixo é um bloco de trabalho da implantação. Clique num status, numa data ou no responsável de qualquer item pra atualizar — a Intelipulse vê a mudança na hora.</p>
+      <p id="sub-cli">Cada etapa abaixo é um bloco de trabalho da implantação. Clique num status, numa data ou no responsável de qualquer item pra atualizar — a Intelipulse vê a mudança na hora.</p>
     </div>
     <div id="avaliacao-wrap"></div>
     <div id="resumo-cliente"></div>
@@ -437,7 +486,7 @@
   </main>
   <footer class="foot">
     <div class="note">Precisa de ajuda? Fale com o time de implantação da Intelipulse.</div>
-    <div class="sync"><span class="led"></span><span id="sync-label">conectado</span><span id="versao-build" style="opacity:.55;margin-left:8px;" title="Versão da página (para conferir se o navegador carregou a mais nova)">· v2026-11-13.1</span></div>
+    <div class="sync"><span class="led"></span><span id="sync-label">conectado</span><span id="versao-build" style="opacity:.55;margin-left:8px;" title="Versão da página (para conferir se o navegador carregou a mais nova)">· v2026-12-17.1</span></div>
   </footer>
 </div>
 
@@ -456,7 +505,11 @@
       <div id="admin-lista-clientes"></div>
       <div class="admin-novo-cliente">
         <input type="text" id="admin-novo-cliente-nome" placeholder="Nome do novo cliente...">
-        <button class="btn-primario full" style="padding:8px;font-size:12.5px;" onclick="withLockAdmin(this, criarCliente)">+ Adicionar cliente (em branco)</button>
+        <select id="admin-novo-cliente-template" title="Template (modelo) do cronograma do novo cliente">
+          <option value="padrao">Cronograma padrão (em branco)</option>
+          <option value="especifico">Cronograma específico (plano pronto)</option>
+        </select>
+        <button class="btn-primario full" style="padding:8px;font-size:12.5px;" onclick="withLockAdmin(this, criarCliente)">+ Adicionar cliente</button>
       </div>
       <div class="admin-novo-cliente">
         <label class="admin-duplicar-label">Ou duplicar um cliente existente</label>
@@ -465,7 +518,7 @@
         <button class="btn-primario full" style="padding:8px;font-size:12.5px;" onclick="withLockAdmin(this, duplicarCliente)">📋 Duplicar cronograma</button>
       </div>
       <div class="admin-novo-cliente" id="admin-config-etapas"><label class="admin-duplicar-label">⚙ Configurações · etapas</label><p class="admin-config-dica">Selecione um cliente para escolher quais etapas aparecem.</p></div>
-      <div class="admin-config-dica" style="margin-top:14px;font-family:'IBM Plex Mono',monospace;font-size:10px;">versão v2026-11-13.1</div>
+      <div class="admin-config-dica" style="margin-top:14px;font-family:'IBM Plex Mono',monospace;font-size:10px;">versão v2026-12-17.1</div>
     </aside>
     <div class="admin-conteudo" id="admin-conteudo">
       <p style="color:var(--slate);">Selecione um cliente na lateral pra ver/editar o cronograma dele.</p>
@@ -482,6 +535,21 @@
     <div style="display:flex;gap:8px;">
       <button class="btn-primario" style="flex:1;background:var(--slate);" onclick="fecharLiberarAvaliacao()">Cancelar</button>
       <button class="btn-primario" style="flex:1;" id="av-admin-confirmar" onclick="withLockAdmin(this, confirmarLiberarAvaliacao)">Liberar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MODAL: alterar template do cronograma (admin) ═══ -->
+<div id="tpl-overlay" class="aviso-overlay" hidden onclick="if(event.target===this) fecharAlterarTemplate()">
+  <div class="aviso-box" style="text-align:left;max-width:460px;">
+    <h3>Alterar template do cronograma</h3>
+    <p id="tpl-texto" style="white-space:normal;margin-bottom:12px;"></p>
+    <label class="tpl-opcao"><input type="radio" name="tpl-escolha" value="padrao" onchange="atualizarAvisoTemplate()"><span><b>Cronograma padrão</b><small>Etapas em cartões coloridos, faixa azul de resumo e coluna Pré-requisitos.</small></span></label>
+    <label class="tpl-opcao"><input type="radio" name="tpl-escolha" value="especifico" onchange="atualizarAvisoTemplate()"><span><b>Cronograma específico</b><small>Visual do plano do Gilson: um cartão por título de grupo, com duração e pré-requisitos no topo, duração total prevista e o responsável "Intelipulse + cliente".</small></span></label>
+    <p id="tpl-aviso" style="white-space:normal;margin:10px 0 14px;font-size:12.5px;"></p>
+    <div style="display:flex;gap:8px;">
+      <button class="btn-primario" style="flex:1;background:var(--slate);" onclick="fecharAlterarTemplate()">Cancelar</button>
+      <button class="btn-primario" style="flex:1;" onclick="withLockAdmin(this, confirmarAlterarTemplate)">Aplicar</button>
     </div>
   </div>
 </div>
@@ -765,6 +833,79 @@ function alternarMvp(id) { const it = itens.find(i => i.id === id); if (it) salv
 
 function rotuloStatus(s) { return s === 'concluido' ? 'Concluído' : (s === 'andamento' ? 'Em andamento' : 'Pendente'); }
 
+/* ── TEMPLATE do cronograma (coluna cronograma_clientes.template): 'padrao' (o de sempre) ou 'especifico' (visual do plano do Gilson) ── */
+function tplDe(c) { return c && c.template === 'especifico' ? 'especifico' : 'padrao'; }
+function nomeTemplate(t) { return t === 'especifico' ? 'Cronograma específico' : 'Cronograma padrão'; }
+function clienteDaTela() { return clienteAtual || clienteSelAdmin; }
+function ehEspecifico() { return tplDe(clienteDaTela()) === 'especifico'; }
+// responsável: 'cliente', 'intelipulse' ou 'ambos' (Intelipulse + cliente). "Ambos" conta como em aberto dos dois lados.
+function comCliente(i) { return i.responsavel === 'cliente' || i.responsavel === 'ambos'; }
+function comIntelipulse(i) { return i.responsavel !== 'cliente'; }
+function respRotulo(i, nomeCli) { return i.responsavel === 'cliente' ? nomeCli : (i.responsavel === 'ambos' ? 'Intelipulse + ' + nomeCli : 'Intelipulse'); }
+// duração de um grupo = texto no "Tempo de Execução Previsto" do título (só vale "7 dias", "1 dia" ou "7")
+function diasDe(txt) { const m = String(txt || '').trim().match(/^(\d+)\s*(dias?|d)?$/i); return m ? parseInt(m[1], 10) : 0; }
+function duracaoTotalDias() { return itensVisiveis().filter(i => i.cabecalho).reduce((t, i) => t + diasDe(i.baseline), 0); }
+
+// Cada título de grupo (cabeçalho) vira um cartão; a etapa que contém os títulos vira o título geral. Etapa sem títulos = um cartão só.
+function gruposEspecifico() {
+  const out = [];
+  etapasVisiveis().forEach(et => {
+    const linhas = itensVisiveis().filter(i => i.etapa_id === et.id).sort((a, b) => a.ordem - b.ordem);
+    if (!linhas.some(i => i.cabecalho)) { out.push({ id: et.id, nome: et.nome, pre: '', duracao: '', umb: '', umbNota: '', bloqueada: !!et.bloqueada, nota: et.nota_bloqueio || '', linhas }); return; }
+    let atual = null, primeiro = true;
+    linhas.forEach(i => {
+      if (i.cabecalho) {
+        atual = { id: i.id, nome: i.nome, pre: i.pre_requisitos || '', duracao: i.baseline || '', umb: primeiro ? et.nome : '', umbNota: primeiro && et.bloqueada ? (et.nota_bloqueio || '') : '', bloqueada: false, nota: '', linhas: [] };
+        primeiro = false; out.push(atual);
+      } else {
+        if (!atual) { atual = { id: et.id, nome: et.nome, pre: '', duracao: '', umb: '', umbNota: '', bloqueada: false, nota: '', linhas: [] }; out.push(atual); }
+        atual.linhas.push(i);
+      }
+    });
+  });
+  return out;
+}
+
+/* Plano base do "Cronograma específico" (o plano do Gilson, sem os itens que eram só do caso da Karne Keijo).
+   Cada grupo é um título (cabeçalho) com duração e pré-requisitos; os itens entram todos Pendentes e como MVP. */
+const PLANO_ESPECIFICO = {
+  etapa: 'Plano de Implantação Intelipulse',
+  grupos: [
+    { titulo: 'Kick Off', duracao: '1 dia', pre: '', itens: [
+      ['Apresentação da equipe do projeto', 'intelipulse'], ['Definição de objetivos e escopo', 'intelipulse'], ['Alinhamento de expectativas com stakeholders', 'intelipulse'],
+      ['Estabelecimento de governança e canais de comunicação', 'intelipulse'], ['Criação da matriz de responsabilidades', 'intelipulse'] ] },
+    { titulo: 'Levantamento de Requisitos', duracao: '2 dias', pre: 'Kick Off concluído.\nDependências: Disponibilidade dos usuários e gestores.', itens: [
+      ['Entrevistas com usuários-chave', 'intelipulse'], ['Workshops de processos atuais', 'intelipulse'], ['Documentação de requisitos funcionais e não funcionais', 'intelipulse'],
+      ['Validação dos requisitos com stakeholders', 'intelipulse'], ['Priorização de requisitos críticos', 'intelipulse'], ['Criação da empresa no Intelipulse', 'intelipulse'] ] },
+    { titulo: 'Setup Integração', duracao: '2 dias', pre: 'Liberação dos serviços desenvolvidos pelo cliente.\nRequisitos levantados e validados.\nDependências: Equipe técnica disponível.', itens: [
+      ['Configuração de ambiente de produção', 'ambos'], ['Disponibilização de ambiente e conectores', 'cliente'], ['Testes unitários de integração', 'intelipulse'] ] },
+    { titulo: 'Carga de Dados', duracao: '2 dias', pre: 'Liberação dos serviços desenvolvidos pelo cliente.', itens: [
+      ['Mapeamento de dados fonte', 'intelipulse'], ['Clientes', 'cliente'], ['Vendedores', 'cliente'], ['Mix Usual + Mix Mercado', 'intelipulse'], ['Devoluções', 'cliente'], ['Títulos', 'cliente'],
+      ['Pedidos e NFs', 'cliente'], ['Categorias', 'cliente'], ['Produtos', 'cliente'], ['Contatos', 'cliente'], ['Contatos Cliente', 'cliente'], ['Carteira de Clientes do Vendedor', 'cliente'],
+      ['Orçamentos', 'cliente'], ['Preço e Estoque', 'cliente'] ] },
+    { titulo: 'Configurar Serviços de Integração', duracao: '2 dias', pre: 'Setup de integração concluído.', itens: [
+      ['Mensagem de cobrança', 'cliente'], ['Execução de carga inicial em ambiente de produção', 'intelipulse'], ['Ativação das rotinas automáticas de sincronização', 'intelipulse'],
+      ['Validação da consistência dos dados', 'intelipulse'] ] },
+    { titulo: 'Parametrização Intelipulse', duracao: '7 dias', pre: 'Carga de dados concluída.\nDependências: Equipe funcional e técnica.', itens: [
+      ['Configuração de perfis de usuários', 'ambos'], ['Definição de workflows e regras de negócio', 'ambos'], ['Parametrização de relatórios e dashboards', 'ambos'], ['Testes de usabilidade', 'ambos'] ] },
+    { titulo: 'Treinamento Intelipulse', duracao: '21 dias', pre: 'Parametrização concluída.\nDependências: Disponibilidade dos usuários.', itens: [
+      ['Treinamento de multiplicadores', 'ambos'], ['Sessões práticas com usuários finais', 'ambos'], ['Avaliação de aprendizado', 'ambos'], ['Registro de feedbacks', 'ambos'] ] },
+    { titulo: 'Go Live', duracao: '7 dias', pre: 'Treinamento concluído.\nDependências: Aprovação da direção, ambiente produtivo validado.', itens: [
+      ['Planejamento da virada de chave', 'ambos'], ['Execução da migração final de dados', 'intelipulse'], ['Monitoramento intensivo das primeiras transações', 'intelipulse'],
+      ['Comunicação oficial de entrada em produção', 'intelipulse'], ['Suporte em tempo real', 'intelipulse'] ] },
+    { titulo: 'Hard Care', duracao: '7 dias', pre: 'Go Live concluído.\nDependências: Equipe de suporte dedicada.', itens: [
+      ['Monitoramento pós-Go-live', 'intelipulse'], ['Correção de incidentes críticos', 'intelipulse'], ['Ajustes finos de parametrização', 'ambos'], ['Reuniões de acompanhamento com usuários', 'ambos'] ] },
+  ]
+};
+function linhasPlanoEspecifico() {
+  const linhas = []; let ordem = 1;
+  PLANO_ESPECIFICO.grupos.forEach(g => {
+    linhas.push({ nome: g.titulo, ordem: ordem++, responsavel: 'intelipulse', baseline: g.duracao, pre_requisitos: g.pre, cabecalho: true, mvp: false, status: 'pendente' });
+    g.itens.forEach(([nome, resp]) => linhas.push({ nome, ordem: ordem++, responsavel: resp, baseline: '', pre_requisitos: '', cabecalho: false, mvp: true, status: 'pendente' }));
+  });
+  return linhas;
+}
+
 // Situação e números de uma etapa (mesma regra do stepper), usados no banner do cartão
 function etapaInfoV2(e) {
   const its = itensVisiveis().filter(i => i.etapa_id === e.id && !i.cabecalho);
@@ -775,20 +916,22 @@ function etapaInfoV2(e) {
   if (its.length && feitos === its.length) { cls = 'concluida'; tag = 'Concluída'; }
   if (e.bloqueada) { cls = 'bloqueada'; tag = 'Bloqueada'; }
   return { cls, tag, feitos, total: its.length, pct: pctConcluido(its),
-    abCli: its.filter(i => i.responsavel === 'cliente' && i.status !== 'concluido').length,
-    abInt: its.filter(i => i.responsavel !== 'cliente' && i.status !== 'concluido').length };
+    abCli: its.filter(i => comCliente(i) && i.status !== 'concluido').length,
+    abInt: its.filter(i => comIntelipulse(i) && i.status !== 'concluido').length };
 }
 
 function renderResumoCliente() {
   const el = document.getElementById('resumo-cliente');
   if (!el) return;
+  if (ehEspecifico()) { renderResumoEsp(el); return; }
+  const slotPct = document.getElementById('esp-pct-slot'); if (slotPct) slotPct.innerHTML = '';
   const its = itensVisiveis().filter(i => !i.cabecalho);
   if (!its.length) { el.innerHTML = ''; return; }
   const n = s => its.filter(i => i.status === s).length;
   const feitos = n('concluido'), andam = n('andamento'), pend = n('pendente'), total = its.length;
   const pct = pctConcluido(its);
-  const abCli = its.filter(i => i.responsavel === 'cliente' && i.status !== 'concluido').length;
-  const abInt = its.filter(i => i.responsavel !== 'cliente' && i.status !== 'concluido').length;
+  const abCli = its.filter(i => comCliente(i) && i.status !== 'concluido').length;
+  const abInt = its.filter(i => comIntelipulse(i) && i.status !== 'concluido').length;
   const et = etapasVisiveis();
   const etFeitas = et.filter(e => etapaInfoV2(e).cls === 'concluida').length;
   const seg = (v, cor) => v ? `<i style="width:${v / total * 100}%;background:${cor}"></i>` : '';
@@ -809,6 +952,21 @@ function renderResumoCliente() {
         <span><em style="background:rgba(255,255,255,.4)"></em>Pendentes<strong>${pend}</strong></span>
       </div>
     </div>`;
+}
+
+// Resumo do "Cronograma específico": % grande no canto (dentro do título), 4 quadros claros embaixo
+function renderResumoEsp(el) {
+  const slot = document.getElementById('esp-pct-slot');
+  const its = itensVisiveis().filter(i => !i.cabecalho);
+  if (!its.length) { el.innerHTML = ''; if (slot) slot.innerHTML = ''; return; }
+  const total = its.length, n = s => its.filter(i => i.status === s).length;
+  const feitos = n('concluido'), andam = n('andamento'), pend = n('pendente');
+  const pct = Math.round(feitos / total * 100);
+  const abCli = its.filter(i => comCliente(i) && i.status !== 'concluido').length;
+  const dur = duracaoTotalDias();
+  if (slot) slot.innerHTML = `<div class="esp-pct"><b>${pct}<small>%</small></b><span>${feitos} de ${total} itens concluídos</span><div class="esp-bar"><i style="width:${pct}%"></i></div>${dur ? `<em>Duração prevista: <strong>${dur} ${dur === 1 ? 'dia' : 'dias'}</strong></em>` : ''}</div>`;
+  const tile = (v, rot, cor) => `<div class="esp-tile"><b>${v}</b><span><i style="background:${cor}"></i>${rot}</span></div>`;
+  el.innerHTML = `<div class="esp-tiles">${tile(feitos, 'Concluídos', 'var(--green)')}${tile(andam, 'Em andamento', 'var(--blue)')}${tile(pend, 'Pendentes', '#EA6A2B')}${tile(abCli, 'Em aberto com ' + escapeHtml(clienteDaTela().nome), 'var(--ink)')}</div>`;
 }
 
 function renderStepper() {
@@ -836,10 +994,11 @@ function renderEtapasCliente() {
   const badgeGeral = document.getElementById('progresso-geral-cliente');
   if (badgeGeral) {
     const pctGeral = pctConcluido(itensVisiveis());
-    badgeGeral.innerHTML = itensVisiveis().length ? `<span class="pct-badge pct-geral ${pctClasse(pctGeral)}">${pctGeral}% concluído</span>` : '';
+    badgeGeral.innerHTML = (itensVisiveis().length && !ehEspecifico()) ? `<span class="pct-badge pct-geral ${pctClasse(pctGeral)}">${pctGeral}% concluído</span>` : '';
   }
   renderResumoCliente();
   if (!etapasVisiveis().length) { wrap.innerHTML = `<div class="etapa-card"><p style="color:var(--slate);margin:0;">${filtroMvp ? 'Nenhum item marcado como MVP ainda.' : 'Nenhuma etapa cadastrada ainda.'}</p></div>`; return; }
+  if (ehEspecifico()) { wrap.innerHTML = cartoesEspHtml(); return; }
   wrap.innerHTML = etapasVisiveis().map((etapa, idxEtapa) => {
     const inf = etapaInfoV2(etapa);
     const linhas = itensVisiveis().filter(i => i.etapa_id === etapa.id).sort((a, b) => a.ordem - b.ordem);
@@ -872,10 +1031,20 @@ function renderEtapasCliente() {
                 <td class="cab-label col-resp">Pré-requisitos</td>
                 <td data-label="Pré-requisitos" class="col-prereq cab-desc" colspan="3"><div class="prereq-txt ${item.pre_requisitos ? '' : 'vazio'}">${item.pre_requisitos ? escapeHtml(item.pre_requisitos) : '—'}</div></td>
               </tr>
-            ` : `
+            ` : linhaItemClienteHtml(item, filhoSet.has(item.id), !temCab)).join('')}
+          </tbody>
+        </table>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function linhaItemClienteHtml(item, filho, comPrereq) {
+  return `
               <tr>
                 <td class="col-mvp" data-label="MVP">${item.mvp ? '<span class="mvp-star" title="MVP">★</span>' : (itemNoMvp(item) ? '<span class="mvp-star parcial" title="Tem sub-itens do MVP">★</span>' : '')}</td>
-                <td class="nome col-item${filhoSet.has(item.id) ? ' filho' : ''}">
+                <td class="nome col-item${filho ? ' filho' : ''}">
                   ${escapeHtml(item.nome)}
                   ${item.escopo ? `
                     <button class="escopo-toggle" onclick="toggleEscopo('${item.id}')">${escopoAberto[item.id] ? '▾ ocultar detalhe' : '▸ ver detalhe'}</button>
@@ -889,7 +1058,7 @@ function renderEtapasCliente() {
                     <div class="mvp-subs" title="Sub-itens do checklist marcados como MVP">${ms.map(s => `<label class="checklist-item"><input type="checkbox" ${s.feito ? 'checked' : ''} disabled><span class="mvp-star mini">★</span><span>${escapeHtml(s.nome)}</span></label>`).join('')}</div>
                   `; })()}
                 </td>
-                <td data-label="Responsável" class="col-resp"><span class="pill resp-${item.responsavel}">${item.responsavel === 'cliente' ? escapeHtml(clienteAtual.nome) : 'Intelipulse'}</span></td>
+                <td data-label="Responsável" class="col-resp"><span class="pill resp-${item.responsavel}">${escapeHtml(respRotulo(item, clienteAtual.nome))}</span></td>
                 ${item.responsavel === 'cliente' && !modoPreviewAdmin ? `
                 <td data-label="Tempo de Execução Previsto" class="tabular col-baseline"><input class="baseline-field ${item.baseline ? '' : 'indefinido'}" value="${escapeHtml(item.baseline || '?')}" onchange="editarBaseline('${item.id}', this)"></td>
                 <td data-label="Prazo de Conclusão" class="tabular col-data"><input class="date-field ${item.data_validacao ? '' : 'empty'}" value="${item.data_validacao ? fmtDateBR(item.data_validacao) : 'dd/mm/aaaa'}" onclick="this.select()" onchange="editarDataValidacao('${item.id}', this)"></td>
@@ -899,18 +1068,49 @@ function renderEtapasCliente() {
                 <td data-label="Prazo de Conclusão" class="tabular col-data"><span class="campo-readonly ${item.data_validacao ? '' : 'empty'}">${item.data_validacao ? fmtDateBR(item.data_validacao) : 'dd/mm/aaaa'}</span></td>
                 <td data-label="Status" class="col-status"><span class="pill status-${item.status}"><span class="dot"></span>${rotuloStatus(item.status)}</span></td>
                 `}
-                ${temCab ? '' : `<td data-label="Pré-requisitos" class="col-prereq"><div class="prereq-txt ${item.pre_requisitos ? '' : 'vazio'}">${item.pre_requisitos ? escapeHtml(item.pre_requisitos) : '—'}</div></td>`}
+                ${!comPrereq ? '' : `<td data-label="Pré-requisitos" class="col-prereq"><div class="prereq-txt ${item.pre_requisitos ? '' : 'vazio'}">${item.pre_requisitos ? escapeHtml(item.pre_requisitos) : '—'}</div></td>`}
               </tr>
-            `).join('')}
-          </tbody>
-        </table>
+  `;
+}
+
+function cartoesEspHtml() {
+  const grupos = gruposEspecifico();
+  if (!grupos.length) return `<div class="etapa-card"><p style="color:var(--slate);margin:0;">${filtroMvp ? 'Nenhum item marcado como MVP ainda.' : 'Nenhuma etapa cadastrada ainda.'}</p></div>`;
+  return grupos.map((g, k) => {
+    const its = g.linhas;
+    const feitos = its.filter(i => i.status === 'concluido').length;
+    const cls = its.length && feitos === its.length ? 'concluida' : (its.some(i => i.status === 'concluido' || i.status === 'andamento') ? 'andamento' : 'pendente');
+    const umb = g.umb ? `<div class="esp-umb"><h2>${escapeHtml(g.umb)}</h2><span class="esp-legenda"><b>★</b> Item do MVP</span></div>${g.umbNota ? `<div class="aviso-bloqueio"><span class="ic">🚫</span><span>${escapeHtml(g.umbNota)}</span></div>` : ''}` : '';
+    return `${umb}
+      <div class="esp-card">
+        <div class="esp-head ${cls}">
+          <div class="esp-av">${cls === 'concluida' ? '✓' : k + 1}</div>
+          <div class="esp-ti">
+            <h3>${escapeHtml(g.nome)}</h3>
+            ${g.pre ? `<div class="esp-pre"><b>Pré-requisitos</b><div>${escapeHtml(g.pre)}</div></div>` : ''}
+          </div>
+          ${g.duracao ? `<span class="esp-dur">${escapeHtml(g.duracao)}</span>` : ''}
+          <span class="esp-cnt">${feitos}/${its.length} concluídos</span>
         </div>
-      </div>
-    `;
+        <div class="esp-corpo">
+          ${g.bloqueada && g.nota ? `<div class="aviso-bloqueio"><span class="ic">🚫</span><span>${escapeHtml(g.nota)}</span></div>` : ''}
+          ${its.length ? `<table class="itens esp">
+            <thead><tr><th class="col-mvp" title="MVP — Produto Mínimo Viável">MVP</th><th class="col-item">Item</th><th class="col-resp">Responsável</th><th class="col-baseline">Tempo de Execução Previsto</th><th class="col-data">Prazo de Conclusão</th><th class="col-status">Status</th></tr></thead>
+            <tbody>${its.map(i => linhaItemClienteHtml(i, false, false)).join('')}</tbody>
+          </table>` : `<p class="esp-vazio">Nenhum item neste grupo ainda.</p>`}
+        </div>
+      </div>`;
   }).join('');
 }
 
-function renderClienteAll() { renderResumoCliente(); renderStepper(); renderEtapasCliente(); atualizarBotoesMvp(); }
+const SUB_CLI_PADRAO = 'Cada etapa abaixo é um bloco de trabalho da implantação. Clique num status, numa data ou no responsável de qualquer item pra atualizar — a Intelipulse vê a mudança na hora.';
+function renderClienteAll() {
+  const esp = ehEspecifico();
+  document.body.classList.toggle('tpl-esp', esp);
+  const ey = document.getElementById('eyebrow-cli'); if (ey) ey.textContent = esp ? 'Acompanhamento da implantação' : 'Acompanhamento em tempo real';
+  const sub = document.getElementById('sub-cli'); if (sub) sub.textContent = esp ? 'Cada etapa abaixo é um bloco de trabalho da implantação. Clique num status ou numa data dos itens do seu lado para atualizar — a Intelipulse vê a mudança na hora.' : SUB_CLI_PADRAO;
+  renderResumoCliente(); renderStepper(); renderEtapasCliente(); atualizarBotoesMvp();
+}
 
 /* ── PDF DO CRONOGRAMA ──
    Reproduz em PDF (A4, texto vetorial) a tela da visão do cliente, no tema que
@@ -923,8 +1123,16 @@ function renderClienteAll() { renderResumoCliente(); renderStepper(); renderEtap
 function gerarPdfCronograma(btn) {
   const cli = clienteAtual || clienteSelAdmin;
   if (!cli) return;
-  const IT = filtroMvp ? itensAtivos().filter(itemNoMvp) : itensAtivos();
-  const ET = filtroMvp ? etapasAtivas().filter(e => IT.some(i => i.etapa_id === e.id)) : etapasAtivas();
+  let IT = filtroMvp ? itensAtivos().filter(itemNoMvp) : itensAtivos();
+  let ET = filtroMvp ? etapasAtivas().filter(e => IT.some(i => i.etapa_id === e.id)) : etapasAtivas();
+  // "Cronograma específico": cada título de grupo vira um cartão (etapa virtual), sem linhas de título
+  const ESP = ehEspecifico();
+  if (ESP) {
+    const gE = gruposEspecifico();
+    ET = gE.map(x => ({ id: 'g:' + x.id, nome: x.nome, pre: x.pre, duracao: x.duracao, umb: x.umb, bloqueada: false, nota_bloqueio: '' }));
+    IT = []; gE.forEach(x => x.linhas.forEach(i => IT.push({ ...i, etapa_id: 'g:' + x.id })));
+  }
+  const DURTOTAL = ESP ? duracaoTotalDias() : 0;
   if (!(window.jspdf && window.jspdf.jsPDF)) {
     mostrarAviso('PDF indisponível', 'Não consegui carregar o gerador de PDF (verifique a internet e recarregue a página).', '⚠️');
     return;
@@ -1010,32 +1218,47 @@ function gerarPdfCronograma(btn) {
     txt(String(cli.nome).toUpperCase(), M + 33 + wRot + 2, 10.5, { fam: 'courier', st: 'bold', size: 7.4, cor: [255, 255, 255], cs: 0.2 });
 
     let y = 28;
-    txt('ACOMPANHAMENTO EM TEMPO REAL', M, y, { fam: 'courier', st: 'bold', size: 7, cor: GREEN, cs: 0.35 });
+    const EYEBROW = ESP ? 'ACOMPANHAMENTO DA IMPLANTAÇÃO' : 'ACOMPANHAMENTO EM TEMPO REAL';
+    txt(EYEBROW, M, y, { fam: 'courier', st: 'bold', size: 7, cor: GREEN, cs: 0.35 });
     if (filtroMvp) {
-      const wE = larg('ACOMPANHAMENTO EM TEMPO REAL', 'courier', 'bold', 7) + 28 * 0.35;
+      const wE = larg(EYEBROW, 'courier', 'bold', 7) + EYEBROW.length * 0.35;
       const wP = pill(M + wE + 5, y - 4.3, 'MVP · PRODUTO MÍNIMO VIÁVEL', [253, 240, 200], [130, 85, 0], { size: 6.8, h: 5.2 });
       estrela(M + wE + 5 + wP + 4, y - 1.7, 2);
     }
     y += 9;
     txt('Onde está o seu projeto', M, y, { st: 'bold', size: 19, cor: INK });
-    if (IT.length) {
+    if (IT.length && !ESP) {
       const [pbg, pfg] = pctCores(pctGeral);
       pill(M + larg('Onde está o seu projeto', 'helvetica', 'bold', 19) + 4, y - 5.2, pctGeral + '% concluído', pbg, pfg, { size: 8, h: 6.6 });
     }
     y += 6;
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9.3);
-    const desc = doc.splitTextToSize('Cada etapa abaixo é um bloco de trabalho da implantação. Acompanhe o status, o tempo de execução previsto e o prazo de conclusão de cada item — a Intelipulse atualiza o cronograma em tempo real.', 128);
+    const desc = doc.splitTextToSize(ESP ? 'Cada etapa abaixo é um bloco de trabalho da implantação.' : 'Cada etapa abaixo é um bloco de trabalho da implantação. Acompanhe o status, o tempo de execução previsto e o prazo de conclusão de cada item — a Intelipulse atualiza o cronograma em tempo real.', ESP ? 110 : 128);
     doc.setTextColor(...SLATE); doc.text(desc, M, y);
+    if (ESP && IT.length) {   // % grande no canto direito, barra e duração total prevista
+      const nF = IT.filter(i => i.status === 'concluido').length;
+      txt(pctGeral + '%', W - M, 38, { st: 'bold', size: 30, al: 'right' });
+      txt(nF + ' de ' + IT.length + ' itens concluídos', W - M, 43.6, { size: 8.2, cor: SLATE, al: 'right' });
+      const bw = 62, bx = W - M - bw;
+      doc.setFillColor(...LINE); doc.roundedRect(bx, 46, bw, 1.6, 0.8, 0.8, 'F');
+      if (pctGeral > 0) { doc.setFillColor(...LIME); doc.roundedRect(bx, 46, Math.max(bw * pctGeral / 100, 1.6), 1.6, 0.8, 0.8, 'F'); }
+      if (DURTOTAL) {
+        const dTxt = DURTOTAL + (DURTOTAL === 1 ? ' dia' : ' dias');
+        txt(dTxt, W - M, 52.2, { st: 'bold', size: 8.2, al: 'right' });
+        txt('Duração prevista: ', W - M - larg(dTxt, 'helvetica', 'bold', 8.2), 52.2, { size: 8.2, cor: SLATE, al: 'right' });
+      }
+    }
     y += desc.length * 4.6 + 6;
+    if (ESP) y += 4;
 
     // faixa de resumo (mesma linguagem da tela): números grandes + barra de progresso
-    {
+    if (!ESP) {
       const itsC = IT.filter(i => !i.cabecalho), totG = itsC.length;
       if (totG) {
         const nC = s => itsC.filter(i => i.status === s).length;
         const feitosG = nC('concluido'), andG = nC('andamento'), pendG = nC('pendente');
-        const abCliG = itsC.filter(i => i.responsavel === 'cliente' && i.status !== 'concluido').length;
-        const abIntG = itsC.filter(i => i.responsavel !== 'cliente' && i.status !== 'concluido').length;
+        const abCliG = itsC.filter(i => comCliente(i) && i.status !== 'concluido').length;
+        const abIntG = itsC.filter(i => comIntelipulse(i) && i.status !== 'concluido').length;
         const etFeitasG = ET.filter(e => { const li = itsC.filter(i => i.etapa_id === e.id); return !e.bloqueada && li.length && li.every(i => i.status === 'concluido'); }).length;
         const SH = 32;
         doc.setFillColor(8, 40, 82); doc.roundedRect(M, y, CW, SH, 3.5, 3.5, 'F');
@@ -1069,15 +1292,31 @@ function gerarPdfCronograma(btn) {
       }
     }
 
+    // quatro quadros claros (Cronograma específico)
+    if (ESP && IT.length) {
+      const nC = st => IT.filter(i => i.status === st).length;
+      const abC2 = IT.filter(i => comCliente(i) && i.status !== 'concluido').length;
+      const gap = 4, tw = (CW - 3 * gap) / 4, th = 17;
+      [[nC('concluido'), 'Concluídos', GREEN], [nC('andamento'), 'Em andamento', BLUE], [nC('pendente'), 'Pendentes', [234, 106, 43]], [abC2, 'Em aberto com ' + cli.nome, INK]].forEach(([v, l, c], k) => {
+        const x0 = M + k * (tw + gap);
+        doc.setFillColor(...SURFACE); doc.setDrawColor(...LINE); doc.setLineWidth(0.25); doc.roundedRect(x0, y, tw, th, 3, 3, 'FD');
+        txt(String(v), x0 + 4.5, y + 8.2, { st: 'bold', size: 15 });
+        doc.setFillColor(...c); doc.circle(x0 + 5.3, y + 12.9, 0.85, 'F');
+        txt(cortar(l, tw - 10, 'helvetica', 'normal', 6.8), x0 + 7.4, y + 13.5, { size: 6.8, cor: SLATE });
+      });
+      y += th + 8;
+    }
+
     // ── medidas das tabelas ──
     const innerW = CW - 2 * PAD;
-    const cabEtapas = new Set(ET.filter(e => IT.some(i => i.etapa_id === e.id && i.cabecalho)).map(e => e.id));
+    const cabEtapas = ESP ? new Set(ET.map(e => e.id)) : new Set(ET.filter(e => IT.some(i => i.etapa_id === e.id && i.cabecalho)).map(e => e.id));
     const FR_N = [7, 36, 26, 20, 21, 31, 33].map(w => w * innerW / 174);
     const FR_C = [7, 62, 28, 24, 24, 29, 0].map(w => w * innerW / 174);   // etapa com títulos de grupo: sem coluna Pré-requisitos
+    const FR_E = [7, 52, 44, 20, 20, 31, 0].map(w => w * innerW / 174);   // Cronograma específico: 6 colunas (os pré-requisitos ficam no topo do cartão)
     let fr = FR_N, colX = [], wTitulo = 0, wPreCab = 0;
     const GAPCAB = 3, BH = 14;
     const setCols = etapa => {
-      fr = cabEtapas.has(etapa.id) ? FR_C : FR_N;
+      fr = ESP ? FR_E : (cabEtapas.has(etapa.id) ? FR_C : FR_N);
       colX = [M + PAD]; fr.forEach((w, i) => colX.push(colX[i] + w));
       wTitulo = fr[1] - 6; wPreCab = fr[3] + fr[4] + fr[5] - 5;
     };
@@ -1107,7 +1346,15 @@ function gerarPdfCronograma(btn) {
       const pl = item.pre_requisitos && !cabEtapas.has(item.etapa_id) ? doc.splitTextToSize(item.pre_requisitos, fr[6] - 4).length : 0;
       return Math.max(5.6, pl * 3.7, nl * LH + (temCheck ? 1.6 + CHK_H : 0) + extra) + 2 * PADL;
     };
+    const PRE_W = innerW - 10 - 24 - 2;
+    const espHdr = (etapa, cont) => {   // altura do topo do cartão (título + pré-requisitos)
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
+      const pl = (!cont && etapa.pre) ? etapa.pre.split('\n').reduce((t, ln) => t + doc.splitTextToSize(ln, PRE_W).length, 0) : 0;
+      return pl ? 12.4 + pl * 3.7 : 12.5;
+    };
+    const UMB = 11;   // título geral acima do primeiro cartão do plano
     const alturaCab = (etapa, cont) => {
+      if (ESP) return espHdr(etapa, cont) + 7;
       let h = BH + 3.5 - PAD + 12.4;         // banner + linha dos rótulos das colunas (até 3 linhas)
       if (!cont && etapa.bloqueada && etapa.nota_bloqueio) {
         doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
@@ -1126,14 +1373,15 @@ function gerarPdfCronograma(btn) {
       do {
         const cab = alturaCab(etapa, cont);
         const primeira = rows[i] ? rows[i].h : 8;
-        if (yy + PAD + cab + primeira + PAD > LIM && yy > TOPO) { paginas.push([]); yy = TOPO; }
-        const seg = { etapa, cont, y: yy, cab, rows: [], total: linhas.length };
+        const u = (!cont && etapa.umb) ? UMB : 0;
+        if (yy + u + PAD + cab + primeira + PAD > LIM && yy > TOPO) { paginas.push([]); yy = TOPO; }
+        const seg = { etapa, cont, y: yy, u, cab, rows: [], total: linhas.length };
         let h = PAD + cab;
-        while (i < rows.length && yy + h + rows[i].h + PAD <= LIM) { seg.rows.push(rows[i]); h += rows[i].h; i++; }
+        while (i < rows.length && yy + u + h + rows[i].h + PAD <= LIM) { seg.rows.push(rows[i]); h += rows[i].h; i++; }
         if (!seg.rows.length && i < rows.length) { seg.rows.push(rows[i]); h += rows[i].h; i++; }
         seg.h = h + PAD; seg.ultimo = i >= rows.length;
         paginas[paginas.length - 1].push(seg);
-        yy += seg.h + 6; cont = true;
+        yy += seg.u + seg.h + 6; cont = true;
         if (i < rows.length) { paginas.push([]); yy = TOPO; }
       } while (i < rows.length);
     });
@@ -1143,11 +1391,18 @@ function gerarPdfCronograma(btn) {
       if (pi > 0) { doc.addPage(); fundo(); }
       segs.forEach(seg => {
         const { etapa } = seg;
+        const y0 = seg.y + seg.u;
+        if (seg.u) {   // título geral do plano + legenda do MVP
+          txt(etapa.umb, M, seg.y + 7, { st: 'bold', size: 13, cor: INK });
+          const wLeg = larg('Item do MVP', 'helvetica', 'normal', 7.8);
+          txt('Item do MVP', W - M, seg.y + 7, { size: 7.8, cor: SLATE, al: 'right' });
+          estrela(W - M - wLeg - 3, seg.y + 5.8, 1.7);
+        }
         setCols(etapa);
         const todas = IT.filter(i => i.etapa_id === etapa.id && !i.cabecalho);
         const feitos = todas.filter(i => i.status === 'concluido').length, pct = pctConcluido(todas);
         doc.setFillColor(...SURFACE); doc.setDrawColor(...LINE); doc.setLineWidth(0.25);
-        doc.roundedRect(M, seg.y, CW, seg.h, 3.5, 3.5, 'FD');
+        doc.roundedRect(M, y0, CW, seg.h, 3.5, 3.5, 'FD');
         // banner colorido pela situação da etapa
         let clsE = 'pendente', tagE = 'Pendente';
         if (todas.some(i => i.status === 'concluido' || i.status === 'andamento')) { clsE = 'andamento'; tagE = 'Em andamento'; }
@@ -1155,16 +1410,41 @@ function gerarPdfCronograma(btn) {
         if (etapa.bloqueada) { clsE = 'bloqueada'; tagE = 'Bloqueada'; }
         const BC = { concluida: [22, 140, 70], andamento: [37, 99, 224], pendente: [56, 70, 105], bloqueada: [190, 45, 35] }[clsE];
         const claro = (f) => BC.map(c => Math.round(c + (255 - c) * f));
-        doc.setFillColor(...BC); doc.roundedRect(M, seg.y, CW, BH, 3.5, 3.5, 'F'); doc.rect(M, seg.y + 3.5, CW, BH - 3.5, 'F');
-        const acx = M + PAD + 3.8, acy = seg.y + BH / 2;
+        if (ESP) {   // topo do cartão do "Cronograma específico": fundo claro, avatar, título, chips e pré-requisitos
+          const hdrE = espHdr(etapa, seg.cont);
+          doc.setFillColor(...PAPER); doc.roundedRect(M, y0, CW, hdrE, 3.5, 3.5, 'F'); doc.rect(M, y0 + 3.5, CW, hdrE - 3.5, 'F');
+          doc.setDrawColor(...LINE); doc.setLineWidth(0.25); doc.line(M, y0 + hdrE, M + CW, y0 + hdrE);
+          const AVC = { concluida: [63, 154, 46], andamento: [47, 111, 224], pendente: [45, 58, 85] }[clsE] || [45, 58, 85];
+          doc.setFillColor(...AVC); doc.circle(M + PAD + 3.6, y0 + 7, 3.4, 'F');
+          if (clsE === 'concluida') { doc.setDrawColor(255, 255, 255); doc.setLineWidth(0.6); doc.line(M + PAD + 2.1, y0 + 7.1, M + PAD + 3.1, y0 + 8.3); doc.line(M + PAD + 3.1, y0 + 8.3, M + PAD + 5.2, y0 + 5.8); }
+          else txt(String(ET.indexOf(etapa) + 1), M + PAD + 3.6, y0 + 8.2, { st: 'bold', size: 8, cor: [255, 255, 255], al: 'center' });
+          const nx = M + PAD + 10;
+          txt(etapa.nome, nx, y0 + 7.6, { st: 'bold', size: 11.5, cor: INK });
+          if (seg.cont) txt('(continuação)', nx + larg(etapa.nome, 'helvetica', 'bold', 11.5) + 2, y0 + 7.6, { size: 7.5, cor: SLATE });
+          let xr = M + CW - PAD;
+          const cnt = feitos + '/' + todas.length + ' concluídos', wCnt = larg(cnt, 'courier', 'bold', 6.8) + 6;
+          doc.setFillColor(...SURFACE); doc.setDrawColor(...LINE); doc.setLineWidth(0.25); doc.roundedRect(xr - wCnt, y0 + 4.3, wCnt, 5.4, 2.7, 2.7, 'FD');
+          txt(cnt, xr - wCnt + 3, y0 + 4.3 + 2.7 + 6.8 * 0.1235, { fam: 'courier', st: 'bold', size: 6.8, cor: INK });
+          xr -= wCnt + 2;
+          if (etapa.duracao) { const wDu = larg(etapa.duracao, 'courier', 'bold', 6.8) + 6; pill(xr - wDu, y0 + 4.3, etapa.duracao, escuro ? [48, 64, 20] : [221, 240, 168], INK, { size: 6.8, h: 5.4 }); }
+          if (!seg.cont && etapa.pre) {
+            let py = y0 + 13.4;
+            txt('PRÉ-REQUISITOS', nx, py, { fam: 'courier', st: 'bold', size: 5.8, cor: SLATE, cs: 0.2 });
+            const px = nx + 24;
+            doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...INK);
+            etapa.pre.split('\n').forEach(ln => doc.splitTextToSize(ln, PRE_W).forEach(sl => { doc.text(sl, px, py); py += 3.7; }));
+          }
+        } else {
+        doc.setFillColor(...BC); doc.roundedRect(M, y0, CW, BH, 3.5, 3.5, 'F'); doc.rect(M, y0 + 3.5, CW, BH - 3.5, 'F');
+        const acx = M + PAD + 3.8, acy = y0 + BH / 2;
         doc.setFillColor(...claro(0.18)); doc.setDrawColor(...claro(0.7)); doc.setLineWidth(0.45); doc.circle(acx, acy, 3.8, 'FD');
         if (clsE === 'concluida') { doc.setDrawColor(255, 255, 255); doc.setLineWidth(0.6); doc.line(acx - 1.5, acy + 0.1, acx - 0.5, acy + 1.3); doc.line(acx - 0.5, acy + 1.3, acx + 1.6, acy - 1.2); }
         else txt(String(ET.indexOf(etapa) + 1), acx, acy + 1.2, { st: 'bold', size: 8.5, cor: [255, 255, 255], al: 'center' });
         const nx = M + PAD + 10;
-        txt(etapa.nome, nx, seg.y + 6, { st: 'bold', size: 11.5, cor: [255, 255, 255] });
-        if (seg.cont) txt('(continuação)', nx + larg(etapa.nome, 'helvetica', 'bold', 11.5) + 2, seg.y + 6, { size: 7.5, cor: claro(0.75) });
-        const abC = todas.filter(i => i.responsavel === 'cliente' && i.status !== 'concluido').length, abI = todas.filter(i => i.responsavel !== 'cliente' && i.status !== 'concluido').length;
-        txt(feitos + ' de ' + todas.length + ' itens concluídos' + ((abC || abI) ? ' · em aberto: ' + abC + ' do cliente, ' + abI + ' da Intelipulse' : ''), nx, seg.y + 10.6, { size: 7.4, cor: claro(0.82) });
+        txt(etapa.nome, nx, y0 + 6, { st: 'bold', size: 11.5, cor: [255, 255, 255] });
+        if (seg.cont) txt('(continuação)', nx + larg(etapa.nome, 'helvetica', 'bold', 11.5) + 2, y0 + 6, { size: 7.5, cor: claro(0.75) });
+        const abC = todas.filter(i => comCliente(i) && i.status !== 'concluido').length, abI = todas.filter(i => comIntelipulse(i) && i.status !== 'concluido').length;
+        txt(feitos + ' de ' + todas.length + ' itens concluídos' + ((abC || abI) ? ' · em aberto: ' + abC + ' do cliente, ' + abI + ' da Intelipulse' : ''), nx, y0 + 10.6, { size: 7.4, cor: claro(0.82) });
         let xr = M + CW - PAD;
         if (todas.length) {
           const rcx = xr - 4.6, rr = 4.2;
@@ -1176,7 +1456,8 @@ function gerarPdfCronograma(btn) {
         }
         const wChip = larg(tagE, 'courier', 'bold', 6.8) + 6;
         pill(xr - wChip, acy - 2.7, tagE, claro(0.22), [255, 255, 255], { size: 6.8, h: 5.4 });
-        let cy2 = seg.y + BH + 3.5;
+        }
+        let cy2 = ESP ? y0 + espHdr(etapa, seg.cont) + 2 : y0 + BH + 3.5;
         if (!seg.cont && etapa.bloqueada && etapa.nota_bloqueio) {
           doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
           const nl = doc.splitTextToSize(etapa.nota_bloqueio, innerW - 14), bh = nl.length * 3.8 + 6.5;
@@ -1231,12 +1512,13 @@ function gerarPdfCronograma(btn) {
             });
           }
           // responsável
-          const cor = item.responsavel === 'cliente' ? RESP_CLI : { bg: GREEN_SOFT, fg: GREEN };
-          const nomeResp = cortar(item.responsavel === 'cliente' ? cli.nome : 'Intelipulse', fr[2] - 8, 'courier', 'bold', 7.2);
+          const cor = item.responsavel === 'cliente' ? RESP_CLI : (item.responsavel === 'ambos' ? { bg: BLUE_SOFT, fg: BLUE } : { bg: GREEN_SOFT, fg: GREEN });
+          const nomeResp = cortar(respRotulo(item, cli.nome), fr[2] - 8, 'courier', 'bold', 7.2);
           pill(colX[2] + 2.6, top - 0.4, nomeResp, cor.bg, cor.fg);
           // baseline e data
           const vazioB = !item.baseline, vazioD = !item.data_validacao;
-          txt(item.baseline || '?', colX[3] + 2.6, top + 3.2, { fam: 'courier', st: vazioB ? 'italic' : 'normal', size: 7.8, cor: SLATE });
+          { doc.setFont('courier', 'normal'); doc.setFontSize(7.8); const bl = doc.splitTextToSize(item.baseline || '?', fr[3] - 3).slice(0, 2);
+            bl.forEach((ln, k) => txt(ln, colX[3] + 2.6, top + 3.2 + k * 3.4, { fam: 'courier', st: vazioB ? 'italic' : 'normal', size: 7.8, cor: SLATE })); }
           txt(item.data_validacao ? fmtDateBR(item.data_validacao) : 'dd/mm/aaaa', colX[4] + 2.6, top + 3.2, { fam: 'courier', st: vazioD ? 'italic' : 'normal', size: 7.8, cor: SLATE });
           // status
           const s = ST[item.status] || ST.pendente;
@@ -1291,6 +1573,7 @@ function abrirVisaoClientePreview() {
 function voltarPraAdmin() {
   modoPreviewAdmin = false;
   clienteAtual = null;
+  document.body.classList.remove('tpl-esp');
   document.getElementById('app').hidden = true;
   document.getElementById('admin-app').hidden = false;
   document.getElementById('preview-admin-banner').hidden = true;
@@ -1420,9 +1703,15 @@ async function criarCliente() {
   const input = document.getElementById('admin-novo-cliente-nome');
   const nome = input.value.trim();
   if (!nome) return;
-  const { data, error } = await sb.from('cronograma_clientes').insert({ nome }).select().single();
-  if (error) { alert('Erro ao criar cliente: ' + error.message); return; }
+  const tpl = (document.getElementById('admin-novo-cliente-template') || {}).value === 'especifico' ? 'especifico' : 'padrao';
+  const { data, error } = await sb.from('cronograma_clientes').insert({ nome, ...(tpl === 'especifico' ? { template: 'especifico' } : {}) }).select().single();
+  if (error) { alert('Erro ao criar cliente: ' + (/template/i.test(error.message) ? AVISO_MIGRACAO_TEMPLATE + '\n\n' : '') + error.message); return; }
   input.value = '';
+  let avisoPlano = '';
+  if (tpl === 'especifico') {
+    try { await carregarPlanoEspecifico(data.id); avisoPlano = 'com o plano base do Cronograma específico'; }
+    catch (e) { avisoPlano = 'em branco (não consegui carregar o plano base: ' + (e.message || e) + ')'; }
+  }
   todosClientes.push(data);
   todosClientes.sort((a,b) => a.nome.localeCompare(b.nome));
   renderListaClientesAdmin();
@@ -1434,8 +1723,55 @@ async function criarCliente() {
   } catch (e) {
     mensagemLogin = `Não consegui criar o login automaticamente (${e.message}). Crie manualmente: Authentication → Add user com o e-mail "${nomeParaEmail(nome)}", e vincule o UID gerado (coluna user_id em cronograma_clientes).`;
   }
-  mostrarAviso('Cliente criado', `Cliente "${nome}" criado em branco.\n\n${mensagemLogin}`, '✨');
+  mostrarAviso('Cliente criado', `Cliente "${nome}" criado ${avisoPlano || 'em branco'}.\n\n${mensagemLogin}`, '✨');
   await selecionarClienteAdmin(data.id);
+}
+
+// Cria as linhas do plano base do "Cronograma específico" (uma etapa + títulos de grupo + itens) para um cliente
+async function carregarPlanoEspecifico(clienteId) {
+  const { data: et, error } = await sb.from('cronograma_etapas').insert({ cliente_id: clienteId, nome: PLANO_ESPECIFICO.etapa, ordem: 1 }).select().single();
+  if (error) throw error;
+  const { error: e2 } = await sb.from('cronograma_itens').insert(linhasPlanoEspecifico().map(l => ({ ...l, etapa_id: et.id })));
+  if (e2) { await sb.from('cronograma_etapas').delete().eq('id', et.id); throw e2; }
+}
+
+const AVISO_MIGRACAO_TEMPLATE = 'Parece que o SQL do template ainda não foi rodado no Supabase. Rode o arquivo migracao-cronograma-template.sql no SQL Editor do projeto implantation e tente de novo.';
+
+function abrirAlterarTemplate() {
+  if (!clienteSelAdmin) return;
+  const atual = tplDe(clienteSelAdmin);
+  document.getElementById('tpl-texto').textContent = `Cliente: ${clienteSelAdmin.nome}. Template atual: ${nomeTemplate(atual)}.`;
+  document.querySelectorAll('input[name="tpl-escolha"]').forEach(r => { r.checked = r.value === atual; });
+  atualizarAvisoTemplate();
+  document.getElementById('tpl-overlay').hidden = false;
+}
+function fecharAlterarTemplate() { document.getElementById('tpl-overlay').hidden = true; }
+function atualizarAvisoTemplate() {
+  const novo = (document.querySelector('input[name="tpl-escolha"]:checked') || {}).value;
+  const el = document.getElementById('tpl-aviso');
+  if (!novo || !clienteSelAdmin) { el.textContent = ''; return; }
+  if (novo === tplDe(clienteSelAdmin)) { el.textContent = 'Este já é o template atual.'; return; }
+  const itensReais = itens.length;
+  el.textContent = (novo === 'especifico' && !itensReais)
+    ? 'Este cliente ainda não tem etapas: o plano base do Cronograma específico (9 grupos, 49 itens, todos pendentes) será carregado.'
+    : 'Muda só a aparência (tela do cliente e PDF). As etapas e os itens atuais não são alterados' + (novo === 'especifico' ? '; cada título de grupo (▤) vira um cartão.' : '.');
+}
+async function confirmarAlterarTemplate() {
+  const novo = (document.querySelector('input[name="tpl-escolha"]:checked') || {}).value;
+  const c = clienteSelAdmin;
+  if (!c || !novo) return;
+  if (novo === tplDe(c)) { fecharAlterarTemplate(); return; }
+  const { error } = await sb.from('cronograma_clientes').update({ template: novo }).eq('id', c.id);
+  if (error) { mostrarAviso('Não consegui alterar o template', (/template/i.test(error.message) ? AVISO_MIGRACAO_TEMPLATE + '\n\n' : '') + error.message, '⚠️'); return; }
+  c.template = novo;
+  let extra = '';
+  if (novo === 'especifico' && !etapas.length) {
+    try { await carregarPlanoEspecifico(c.id); await carregarDadosCliente(c.id); extra = '\n\nO plano base foi carregado.'; }
+    catch (e) { extra = '\n\nO template mudou, mas não consegui carregar o plano base: ' + (e.message || e) + (/responsavel|check/i.test(e.message || '') ? '\n\n' + AVISO_MIGRACAO_TEMPLATE : ''); }
+  }
+  fecharAlterarTemplate();
+  renderAdminConteudo();
+  mostrarAviso('Template alterado', `${c.nome} agora usa o ${nomeTemplate(novo)}.${extra}`, '🔁');
 }
 
 async function selecionarClienteAdmin(clienteId) {
@@ -1469,8 +1805,10 @@ function renderAdminConteudo() {
       <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
         <h2 style="margin:0;">${escapeHtml(clienteSelAdmin.nome)}</h2>
         <span class="pct-badge pct-geral ${pctClasse(pctGeral)}">${pctGeral}% concluído</span>
+        <span class="tpl-badge" title="Template (modelo) deste cronograma">${nomeTemplate(tplDe(clienteSelAdmin))}</span>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="admin-mini-btn" onclick="abrirAlterarTemplate()" title="Trocar o template (modelo) deste cronograma">🔁 Alterar template</button>
         <button class="btn-filtro-mvp" onclick="toggleFiltroMvp()" title="MVP — Produto Mínimo Viável: mostra só os itens marcados como MVP"></button>
         <button class="admin-mini-btn" onclick="gerarPdfCronograma(this)">📄 Baixar PDF</button>
         <button class="admin-mini-btn" onclick="abrirVisaoClientePreview()">👁 Visão do Cliente</button>
@@ -1560,7 +1898,11 @@ function renderEtapasAdmin() {
                   <input type="text" style="font-weight:700;" value="${escapeHtml(item.nome)}" onchange="salvarCampoItem('${item.id}','nome', this.value)" onkeydown="if(event.key==='Enter') this.blur()">
                   <button class="admin-detalhe-toggle" title="Voltar a ser um item comum (com responsável, tempo, prazo e status)" onclick="salvarCampoItem('${item.id}','cabecalho', false)">▤ voltar a ser item</button>
                 </td>
-                <td colspan="4" class="admin-cab-info">▤ Título do grupo — os itens abaixo dele (até o próximo título) herdam estes pré-requisitos.</td>
+                ${tplDe(clienteSelAdmin) === 'especifico' ? `
+                <td class="admin-cab-info">Duração do grupo →</td>
+                <td class="col-baseline"><input type="text" placeholder="Ex.: 7 dias" value="${escapeHtml(item.baseline || '')}" onchange="salvarCampoItem('${item.id}','baseline', this.value)" onkeydown="if(event.key==='Enter') this.blur()"></td>
+                <td colspan="2" class="admin-cab-info">▤ Título do grupo — vira um cartão com a duração e os pré-requisitos no topo.</td>` : `
+                <td colspan="4" class="admin-cab-info">▤ Título do grupo — os itens abaixo dele (até o próximo título) herdam estes pré-requisitos.</td>`}
                 <td class="col-prereq"><textarea rows="2" placeholder="Pré-requisitos do grupo..." onchange="salvarCampoItem('${item.id}','pre_requisitos', this.value)">${escapeHtml(item.pre_requisitos || '')}</textarea></td>
                 <td class="col-acao"><button class="admin-mini-btn perigo" onclick="excluirItem('${item.id}')">🗑</button></td>
               </tr>`;
@@ -1577,6 +1919,7 @@ function renderEtapasAdmin() {
                   <select onchange="salvarCampoItem('${item.id}','responsavel', this.value)">
                     <option value="cliente" ${item.responsavel === 'cliente' ? 'selected' : ''}>${escapeHtml(clienteSelAdmin.nome)}</option>
                     <option value="intelipulse" ${item.responsavel === 'intelipulse' ? 'selected' : ''}>Intelipulse</option>
+                    <option value="ambos" ${item.responsavel === 'ambos' ? 'selected' : ''}>Intelipulse + ${escapeHtml(clienteSelAdmin.nome)}</option>
                   </select>
                 </td>
                 <td class="col-baseline"><input type="text" placeholder="Data ou dias" value="${escapeHtml(item.baseline || '')}" onchange="salvarCampoItem('${item.id}','baseline', this.value)" onkeydown="if(event.key==='Enter') this.blur()"></td>
