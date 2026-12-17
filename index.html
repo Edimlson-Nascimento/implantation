@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.16.1</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.17.1</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -11757,7 +11757,7 @@ function ocAgrupar(lista) {
     return ((cx && parseInt(cx.codigo, 10)) || 9999) - ((cy && parseInt(cy.codigo, 10)) || 9999) || x.localeCompare(y);
   }).map(k => [k, grupos.get(k).slice().sort((a, b) => ((ocResolvida(a)) - (ocResolvida(b))) || (ocPrioridade(b) - ocPrioridade(a)) || String(a.criadoEm).localeCompare(String(b.criadoEm)))]);
 }
-function ocTextoRelatorio(lista) {
+function ocTextoRelatorio(lista, semResp) {
   let txt = '📋 Ocorrências — Digitação de pedido — ' + formatDate(todayStr()) + '\n';
   ocAgrupar(lista).forEach(([nome, arr]) => {
     const c = ocClienteObj(nome), abc = arr.filter(a => !ocResolvida(a)).length;
@@ -11768,7 +11768,7 @@ function ocTextoRelatorio(lista) {
       if (a.ocPendencia && !res) etq.push('pendência');
       if (res) etq.push('resolvido');
       const tk = String(a.ocTicket || '').trim();
-      txt += '• ' + ocResumoDe(a) + (a.ocOrigem ? ' — responsável: ' + a.ocOrigem : '') + (etq.length ? ' [' + etq.join(', ') + ']' : '') + ' — ' + (tk ? 'ticket ' + ocTkRotulo(tk) : 'sem ticket') + '\n';
+      txt += '• ' + ocResumoDe(a) + (a.ocOrigem && !semResp ? ' — responsável: ' + a.ocOrigem : '') + (etq.length ? ' [' + etq.join(', ') + ']' : '') + ' — ' + (tk ? 'ticket ' + ocTkRotulo(tk) : 'sem ticket') + '\n';
       if (String(a.ocObs || '').trim()) txt += '   Observação: ' + String(a.ocObs).trim().replace(/\s*\n\s*/g, ' ') + '\n';
     });
   });
@@ -11839,6 +11839,9 @@ function ocCopiarTickets() {
     el.addEventListener('mousedown', ev => { if (ev.target === el) ocCopiaFechar(); });
     el.innerHTML = '<div class="modal-box" style="max-width:420px;"><h2>Copiar para mensagem</h2>'
       + '<div class="oc-rel-dica">Quais ocorrências você quer copiar? (vale o filtro que está na tela)</div>'
+      + '<div style="display:flex;gap:16px;flex-wrap:wrap;margin:10px 0 2px;font-size:13px;">'
+      + '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="radio" name="oc-copia-para" value="interno" checked> Para uso interno (com o responsável)</label>'
+      + '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="radio" name="oc-copia-para" value="cliente"> Para o cliente (sem o responsável)</label></div>'
       + '<div style="display:flex;flex-direction:column;gap:8px;margin:12px 0;">'
       + '<button class="btn" onclick="withLock(this, () => ocCopiarPorTicket(\'todos\'))">📋 Todas</button>'
       + '<button class="btn" onclick="withLock(this, () => ocCopiarPorTicket(\'aberto\'))">🟠 Só com ticket aberto</button>'
@@ -11861,7 +11864,8 @@ async function ocCopiarPorTicket(modo) {
     return;
   }
   ocCopiaFechar();
-  const texto = ocTextoRelatorio(lista);
+  const para = document.querySelector('input[name="oc-copia-para"]:checked');
+  const texto = ocTextoRelatorio(lista, !!para && para.value === 'cliente');
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(() => alert('Texto copiado (' + lista.length + ' ocorrência' + (lista.length > 1 ? 's' : '') + ')! Já pode colar no WhatsApp ou e-mail.'), () => promptFallbackCopy(texto));
   else promptFallbackCopy(texto);
 }
