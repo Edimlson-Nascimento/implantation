@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.21.3</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.21.4</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -4338,7 +4338,7 @@ function ticketResponsavelNome(t) {
 // Ticket do módulo Digitação de pedido = título que COMEÇA com "Digitação de Pedido(s)" (sem diferenciar acento nem maiúsculas)
 function ticketEhDigitacaoPedido(t) {
   const n = String(t.titulo || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
-  return /^digitac(ao|oes)\s+de\s+pedido/.test(n);
+  return /^(\[[^\]]*\]\s*)*digitac(ao|oes)\s+de\s+pedido/.test(n);
 }
 function abrirTicketsCliente(clienteId, lembrete, apenasPv) {
   const c = state.clients.find(x => x.id === clienteId);
@@ -14335,7 +14335,7 @@ function ocImpAbrir() {
     ov = document.createElement('div'); ov.id = 'ocimp-over'; ov.className = 'ocimp-over';
     ov.innerHTML = '<div class="ocimp-modal" role="dialog" aria-label="Importar tickets">'
       + '<div class="ocimp-topo"><h3>Importar tickets de Digitação de Pedidos</h3><button class="btn btn-sm" onclick="ocImpFechar()">✕</button></div>'
-      + '<p class="ocimp-info">Traz os tickets do Intelipulse cujo título começa com “Digitação de Pedidos -”. O assunto vira o <b>Resumo</b>, a descrição vem do ticket, o responsável do ticket vai para o quadro da ocorrência (com <b>Pendência</b> marcada) e a atividade entra em <b>A Fazer</b>. Nada é criado antes de você confirmar.</p>'
+      + '<p class="ocimp-info">Traz os tickets do Intelipulse cujo título começa com “Digitação de Pedidos -” (pode ter uma etiqueta antes, como [BUG] ou [Melhoria]). O assunto vira o <b>Resumo</b>, a descrição vem do ticket, o responsável do ticket vai para o quadro da ocorrência (com <b>Pendência</b> marcada) e a atividade entra em <b>A Fazer</b>. Nada é criado antes de você confirmar.</p>'
       + '<div class="ocimp-barra"><input id="ocimp-num" inputmode="numeric" placeholder="Nº do ticket (vazio = todos os novos)" onkeydown="if(event.key===\'Enter\') ocImpBuscar()"><button class="btn btn-sm btn-primary" onclick="ocImpBuscar()">Buscar</button></div>'
       + '<div class="ocimp-corpo" id="ocimp-corpo"><div class="ocimp-msg">Digite o número de um ticket para testar, ou deixe vazio e clique em Buscar para ver todos os que ainda não estão em Ocorrências.</div></div>'
       + '<div class="ocimp-rodape"><span class="ocimp-st" id="ocimp-st"></span><button class="btn btn-sm" onclick="ocImpFechar()">Fechar</button><button class="btn btn-sm btn-primary" id="ocimp-criar" onclick="ocImpCriar()" disabled>Criar</button></div></div>';
