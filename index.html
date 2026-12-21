@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.21.1</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.21.2</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -13554,6 +13554,11 @@ function relcDados(c, d) {
   const wf = ab('workflow_tk'), op = ab('oportunidade_tk');
   const planos = n('agenda', 'planos'), t30 = n('agenda', 'tickets30'), af = n('agenda', 'fechados_pessoa');
   const m90 = n('mural', 'd90'), cva = n('clusters', 'validos'), cpro = n('clusters', 'proprios'), ccad = n('clusters', 'cadastrados');
+  // satisfação, orçamentos, oportunidades em aberto e agendas vencidas (função tickets-erp v29; com a função antiga ficam null e nada aparece)
+  const nR = n('nps', 'respondidas90'), nE = n('nps', 'enviadas90'), nPr = n('nps', 'promotores'), nDe = n('nps', 'detratores'), npsV = nR > 0 ? Math.round((nPr - nDe) / nR * 100) : null;
+  const q30 = n('orcamentos', 'd30'), qPed = n('orcamentos', 'virou_pedido30'), qVal = n('orcamentos', 'valor30');
+  const oGan = n('oportunidade_res', 'ganhas') || 0, oPer = n('oportunidade_res', 'perdidas') || 0, oAb = n('oportunidade_aberta', 'abertas'), oIdade = n('oportunidade_aberta', 'idade_media'), o90 = n('oportunidade_aberta', 'acima_90');
+  const aAb = n('agenda', 'abertas'), aVen = n('agenda', 'vencidas'), aTaxa = t30 > 0 && af !== null ? Math.round(af / t30 * 100) : null;
 
   // ── o que já está sendo usado ──
   if (pct !== null && st('contatos') === 'U') usa.push('Base bem estruturada: ' + pct + '% dos clientes com contato associado.');
@@ -13568,6 +13573,9 @@ function relcDados(c, d) {
   if (af > 0 && st('agenda') === 'U') usa.push('Agendas em uso: ' + relcPl(af, 'concluída', 'concluídas') + ' pela equipe em 30 dias.');
   if (env > 0) usa.push(relcPl(env, 'campanha enviada', 'campanhas enviadas') + ' em 90 dias.');
   if (st('grupos') === 'U') usa.push('Chat interno em uso pela equipe.');
+  if (npsV !== null) usa.push('Satisfação dos clientes (NPS): ' + npsV + ', com ' + relcPl(nR, 'resposta', 'respostas') + ' em 90 dias (' + relcPl(nPr, 'promotor', 'promotores') + ').');
+  if (q30 > 0) usa.push('Orçamentos: ' + f(q30) + ' em 30 dias, ' + f(qPed || 0) + ' já ' + (qPed === 1 ? 'virou pedido' : 'viraram pedido') + ' (' + Math.round((qPed || 0) / q30 * 100) + '%)' + (qVal > 0 ? ', somando R$ ' + f(Math.round(qVal)) : '') + '.');
+  if (oGan + oPer > 0) usa.push('Oportunidades concluídas em 30 dias: ' + relcPl(oGan, 'ganha', 'ganhas') + ' e ' + relcPl(oPer, 'perdida', 'perdidas') + '.');
 
   // ── pontos de atenção ──
   if (conv && st('conversa') !== 'U') {
@@ -13594,6 +13602,9 @@ function relcDados(c, d) {
   if (cva !== null && ccad > cva) atencao.push(relcPl(ccad - cva, 'cluster vazio ou desabilitado', 'clusters vazios ou desabilitados') + '.');
   else if (cva === 0 && !ccad) atencao.push('Nenhum cluster de clientes criado.');
   if (st('grupos') === 'N') atencao.push('Chat interno ainda não utilizado.');
+  if (nE > 0 && !nR) atencao.push('A pesquisa de satisfação (NPS) foi enviada a ' + relcPl(nE, 'cliente', 'clientes') + ' em 90 dias, mas ainda sem respostas.');
+  if (aVen > 0) atencao.push(relcPl(aVen, 'agenda vencida', 'agendas vencidas') + ' ainda em aberto' + (aTaxa !== null && aTaxa < 50 ? '; só ' + aTaxa + '% das ' + f(t30) + ' agendas geradas em 30 dias foram concluídas.' : '.'));
+  if (oAb > 0 && o90 > 0) atencao.push(relcPl(oAb, 'oportunidade em aberto', 'oportunidades em aberto') + ', ' + f(o90) + (o90 === 1 ? ' há' : ' há') + ' mais de 90 dias (média de ' + f(oIdade) + ' dias abertas).');
   if (k && k.fora > 0) atencao.push(relcPl(k.fora, 'canal de atendimento fora do ar', 'canais de atendimento fora do ar') + '.');
 
   // ── até 4 números ──
@@ -13601,6 +13612,8 @@ function relcDados(c, d) {
   const card = (valor, l1, l2) => { if (cards.length < 4) cards.push({ valor, l1, l2: l2 || '' }); };
   if (rel.atendimentos > 0) card(f(rel.atendimentos), 'atendimentos', f(rel.encerrados) + ' encerrados');
   if (rel.msgs && rel.msgs.enviadas + rel.msgs.recebidas > 0) card(f(rel.msgs.enviadas + rel.msgs.recebidas), 'mensagens', f(rel.msgs.recebidas) + ' recebidas · ' + f(rel.msgs.enviadas) + ' enviadas');
+  if (npsV !== null) card(String(npsV), 'NPS', f(nR) + ' respostas em 90 dias');
+  if (q30 > 0) card(f(q30), 'orçamentos', Math.round((qPed || 0) / q30 * 100) + '% viraram pedido');
   if (pct > 0) card(pct + '%', 'clientes com contato', f(cc) + ' de ' + f(cl));
   if (rel.msgs && rel.msgs.templates > 0) card(f(rel.msgs.templates), 'templates', 'disparados');
   if (!rel.msgs && um && um.total > 0 && !d.msgsParcial) card(f(um.total), 'mensagens enviadas', 'pela equipe em 30 dias');
@@ -13644,8 +13657,10 @@ function relcDados(c, d) {
   if (iniciar.length) passos.push('Iniciar o uso ' + relcLista(iniciar.slice(0, 4)));
   if (k && k.fora > 0) passos.push('Reconectar os canais de atendimento que estão fora do ar');
   if (passos.length < 3 && st('contatos') === 'N') passos.push('Completar os contatos no cadastro dos clientes');
+  if (passos.length < 4 && st('nps') === 'N') passos.push('Ativar a pesquisa de satisfação (NPS) ao final dos atendimentos');
+  if (passos.length < 4 && (aVen > 0 || o90 > 0)) passos.push('Revisar as agendas vencidas e as oportunidades antigas em aberto');
   passos.push('Acompanhar os indicadores de atendimento e satisfação de forma recorrente');
-  return { nomeEmp, implantado, cards, periodo: periodo ? periodo.charAt(0).toUpperCase() + periodo.slice(1) + '.' : '', usa, atencao, conclusao, passos: passos.map((p, i) => p + (i === passos.length - 1 ? '.' : ';')), fora };
+  return { nomeEmp, implantado, cards, periodo: periodo ? periodo.charAt(0).toUpperCase() + periodo.slice(1) + '.' : '', usa: usa.slice(0, 7), atencao: atencao.slice(0, 7), conclusao, passos: passos.map((p, i) => p + (i === passos.length - 1 ? '.' : ';')), fora };
 }
 function relcFolhaHtml(r) {
   const ed = (tag, cls, txt) => '<' + tag + ' class="' + cls + '" contenteditable="plaintext-only" spellcheck="true">' + escapeHtml(txt) + '</' + tag + '>';
