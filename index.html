@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.24.7</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.24.8</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -14856,6 +14856,14 @@ async function novDesfazer(id) {
   .camp-caixa div { margin-top: 3px; }
   .camp-resumo { display: inline-block; margin-left: 10px; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: rgba(220,38,38,.16); border: 1px solid #DC2626; white-space: nowrap; }
   .camp-resumo.ok { background: rgba(0,200,83,.14); border-color: #00C853; }
+  .camp-caixa { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+  .camp-caixa .camp-corpo { flex: 0 1 920px; min-width: 0; margin: 0; }
+  .camp-caixa .camp-acao { display: flex; align-items: center; gap: 10px; margin: 0; }
+  .camp-btn { font-weight: 800; white-space: nowrap; }
+  .camp-ok { font-size: 12.5px; font-weight: 800; color: var(--gray-text); white-space: nowrap; }
+  .camp-desfazer { border: 0; background: none; padding: 0; font: inherit; font-size: 12px; text-decoration: underline; color: var(--gray-text); cursor: pointer; }
+  .camp-caixa.risco.ciente { --camp-cor: #64748B; background: rgba(127,127,127,.08); }
+  .camp-resumo.ciente { background: rgba(127,127,127,.14); border-color: #64748B; }
   .camp-nota { font-size: 12px; color: var(--gray-text); margin: 0 0 8px; }
   #camp-toast { bottom: 110px; border-color: var(--red); }
 </style>
@@ -14918,17 +14926,43 @@ function campCalcular(f, agora) {
 }
 const campDoCliente = emp => camp.dados.get(Number(emp)) || [];
 const campRisco = emp => campDoCliente(emp).filter(x => x.sobra > 0);
+// "Ciente": tira a campanha do aviso do topo e do canto (não muda a conta). Vale por pessoa, em qualquer computador; se a validade mudar, avisa de novo.
+const campChave = () => 'camp_ciente:' + (currentPessoaNome || '');
+const campCiente = x => !!camp.ciente && camp.ciente[x.id] === (x.validade || '');
+const campPendentes = emp => campRisco(emp).filter(x => !campCiente(x));
+async function campLerCiente() {
+  try {
+    const { data, error } = await sb.from('configuracoes').select('valor').eq('chave', campChave()).maybeSingle();
+    if (!error) camp.ciente = JSON.parse((data && data.valor) || '{}') || {};
+  } catch (e) { /* sem a leitura, avisa como se ninguém tivesse marcado */ }
+}
+async function campMarcar(ids, ligar) {
+  await campLerCiente();   // junta com o que foi marcado em outro computador
+  const marcas = Object.assign({}, camp.ciente);
+  const todas = [...camp.dados.values()].flat();
+  String(ids).split(',').forEach(id => {
+    const x = todas.find(c => String(c.id) === id);
+    if (ligar && x) marcas[id] = x.validade || ''; else delete marcas[id];
+  });
+  camp.ciente = marcas;
+  const toast = document.getElementById('camp-toast'); if (toast) toast.classList.remove('open');
+  campEscolha.clear();   // volta ao padrão: fechado se não sobrou nada sem ciente
+  campPintar();
+  const { error } = await sb.from('configuracoes').upsert({ chave: campChave(), valor: JSON.stringify(marcas), atualizado_por: currentPessoaNome, atualizado_em: new Date().toISOString() }, { onConflict: 'chave' });
+  if (error) alert('Marquei só nesta tela: não consegui guardar o "Ciente". ' + error.message);
+}
 function campAlertas() {
   const vistas = new Set();   // dois cadastros na mesma empresa do ERP não repetem o aviso
-  return state.clients.filter(c => c.fase === 'implantacao').flatMap(c => campRisco(campEmpresaDe(c)).map(x => ({ c, x }))).filter(a => !vistas.has(a.x.id) && vistas.add(a.x.id));
+  return state.clients.filter(c => c.fase === 'implantacao').flatMap(c => campPendentes(campEmpresaDe(c)).map(x => ({ c, x }))).filter(a => !vistas.has(a.x.id) && vistas.add(a.x.id));
 }
 // abrir/retrair o quadro: a escolha da pessoa vale enquanto a página está aberta; sem escolha, abre só quando há campanha em risco
 const campEscolha = new Map();
-const campAberto = emp => campEscolha.has(Number(emp)) ? campEscolha.get(Number(emp)) : campRisco(emp).length > 0;
+const campAberto = emp => campEscolha.has(Number(emp)) ? campEscolha.get(Number(emp)) : campPendentes(emp).length > 0;
 function campAlternar(emp) { campEscolha.set(Number(emp), !campAberto(emp)); usoRender(); }
 function campGatilhoHtml(emp, nome, bolinha, texto) {
-  const aberto = campAberto(emp), n = campRisco(emp).length, total = campDoCliente(emp).length;
+  const aberto = campAberto(emp), n = campPendentes(emp).length, cientes = campRisco(emp).length - n, total = campDoCliente(emp).length;
   const resumo = aberto ? '' : n ? ' <span class="camp-resumo">⚠ ' + n + (n === 1 ? ' campanha não termina a tempo' : ' campanhas não terminam a tempo') + '</span>'
+    : cientes ? ' <span class="camp-resumo ciente">✓ ciente: ' + cientes + (cientes === 1 ? ' não termina a tempo' : ' não terminam a tempo') + '</span>'
     : ' <span class="camp-resumo ok">' + total + (total === 1 ? ' em envio, termina a tempo' : ' em envio, terminam a tempo') + '</span>';
   return '<tr class="uso-msgs-gatilho' + (aberto ? ' aberto' : '') + '" onclick="campAlternar(' + Number(emp) + ')" title="Clique para ' + (aberto ? 'retrair' : 'abrir') + ' a previsão de envio"><td>' + nome + ' <span class="uso-seta">' + (aberto ? '▾' : '▸') + '</span></td><td>' + bolinha + '</td><td>' + escapeHtml(texto) + resumo + '</td></tr>'
     + (aberto ? campLinhaHtml(emp) : '');
@@ -14952,7 +14986,11 @@ function campLinhaHtml(emp) {
       }
       if (saida) msg += '<div>💡 ' + saida + '</div>';
     }
-    return '<div class="camp-caixa' + (risco ? ' risco' : '') + '"><b>' + escapeHtml(x.nome) + '</b><div>' + campNum(x.na_fila) + ' na fila' + (x.validade ? ' · validade ' + campQuando(x.validade) : ' · sem validade') + ' · ' + escapeHtml(x.canal) + '</div><div>' + msg + '</div></div>';
+    const ciente = risco && campCiente(x);
+    const acao = !risco ? '' : ciente
+      ? '<div class="camp-acao"><span class="camp-ok">✓ Ciente</span><button type="button" class="camp-desfazer" onclick="campMarcar(\'' + x.id + '\', false)">desfazer</button></div>'
+      : '<div class="camp-acao"><button type="button" class="btn btn-sm camp-btn" title="Não avisar mais sobre esta campanha" onclick="campMarcar(\'' + x.id + '\', true)">✓ Ciente</button></div>';
+    return '<div class="camp-caixa' + (risco ? ' risco' : '') + (ciente ? ' ciente' : '') + '"><div class="camp-corpo"><b>' + escapeHtml(x.nome) + '</b><div>' + campNum(x.na_fila) + ' na fila' + (x.validade ? ' · validade ' + campQuando(x.validade) : ' · sem validade') + ' · ' + escapeHtml(x.canal) + '</div><div>' + msg + '</div></div>' + acao + '</div>';
   }).join('');
   const x = lista[0];
   const nota = 'Conta das ' + new Date(camp.em).toTimeString().slice(0, 5) + ': ' + (x.estimada ? 'velocidade estimada de ' : 'velocidade medida de ') + campNum(x.velocidade) + ' mensagens por hora, das 8h às 18h, sem feriado nem fim de semana'
@@ -14970,6 +15008,7 @@ async function campBuscar() {
     const j = await usoChamar('modo=campanhas&empresas=' + empresas.join(','), session.access_token);
     if (!j.campanhas_fila) { camp.antiga = true; return; }
     camp.dados = campCalcular(j.campanhas_fila, campAgora()); camp.em = Date.now(); camp.erro = '';
+    await campLerCiente();
     campPintar();
   } catch (e) { camp.erro = (e && e.message) || String(e); }
   finally { camp.lendo = false; camp.em = camp.em || Date.now(); }
@@ -14986,7 +15025,7 @@ function campPintar() {
     let t = document.getElementById('camp-toast');
     if (!t) { t = document.createElement('div'); t.id = 'camp-toast'; t.className = 'nov-toast'; t.setAttribute('aria-live', 'polite'); document.body.appendChild(t); }
     const txt = novas.map(a => a.c.nome + ': “' + a.x.nome + '” não termina a tempo').join(' · ');
-    t.innerHTML = '<span>📣 ' + escapeHtml(txt) + '</span><button type="button" class="btn btn-sm btn-primary" onclick="campAbrir()">Ver</button><button type="button" class="btn btn-sm" onclick="this.parentNode.classList.remove(\'open\')">✕</button>';
+    t.innerHTML = '<span>📣 ' + escapeHtml(txt) + '</span><button type="button" class="btn btn-sm btn-primary" onclick="campAbrir()">Ver</button><button type="button" class="btn btn-sm" onclick="campMarcar(\'' + novas.map(a => a.x.id).join(',') + '\', true)">✓ Ciente</button><button type="button" class="btn btn-sm" onclick="this.parentNode.classList.remove(\'open\')">✕</button>';
     t.classList.add('open');
     if (window.Notification && Notification.permission === 'granted') { try { new Notification('Gestão de Implantação', { body: txt }); } catch (e) {} }
     novas.forEach(a => camp.avisadas.add(a.x.id));
