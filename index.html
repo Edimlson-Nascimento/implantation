@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.24.5</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.24.6</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -2747,7 +2747,7 @@ async function loadState() {
       label: a.label, coluna: a.coluna, cancelado: a.cancelado, resolucao: a.resolucao || '', participantes: a.participantes || [],
       concluidoEm: a.concluido_em, ordem: a.ordem, criadoEm: a.created_at, prazo: a.prazo || null,
       sprintSemana: a.sprint_semana || null, impedidoDesde: a.impedido_desde || null, impedidoTotalMin: a.impedido_total_min || 0, impedidoMotivo: a.impedido_motivo || '',
-      ocPv: !!a.ocorrencia_pv, ocOrigem: a.ocorrencia_origem || '', ocTicket: a.ocorrencia_ticket || '', ocPendencia: !!a.ocorrencia_pendencia, ocResumo: a.ocorrencia_resumo || '', ocObs: a.ocorrencia_observacao || '', ocResolvido: a.ocorrencia_resolvida == null ? undefined : !!a.ocorrencia_resolvida, ocResolvidoEm: a.ocorrencia_resolvida_em || '', ocNegado: !!a.ocorrencia_negado, ocNegadoEm: a.ocorrencia_negado_em || '',
+      ocPv: !!a.ocorrencia_pv, ocOrigem: a.ocorrencia_origem || '', ocTicket: a.ocorrencia_ticket || '', ocPendencia: !!a.ocorrencia_pendencia, ocResumo: a.ocorrencia_resumo || '', ocObs: a.ocorrencia_observacao || '', ocResolvido: a.ocorrencia_resolvida == null ? undefined : !!a.ocorrencia_resolvida, ocResolvidoEm: a.ocorrencia_resolvida_em || '', ocNegado: !!a.ocorrencia_negado, ocNegadoEm: a.ocorrencia_negado_em || '', ocValidacao: !!a.ocorrencia_validacao,
       imagens: imgs.filter(i => i.atividade_id === a.id).map(i => ({ id: i.id, url: i.url, path: i.path }))
     }));
   }
@@ -7419,6 +7419,7 @@ async function saveAtividade(silent) {
   const ocPendencia = ocMarcado ? document.getElementById('at-oc-pend').checked : false;
   const ocResumo = ocMarcado ? document.getElementById('at-oc-resumo').value.trim() : '';
   if (ocMarcado || (anterior && anterior.ocPv)) Object.assign(payload, { ocorrencia_pv: ocMarcado, ocorrencia_origem: ocOrigem, ocorrencia_ticket: ocTicket, ocorrencia_pendencia: ocPendencia });
+  if (ocPendencia && anterior && anterior.ocValidacao) payload.ocorrencia_validacao = false;   // marcou Pendência: sai da Validação cliente
   if (ocResumo || (anterior && anterior.ocResumo)) payload.ocorrencia_resumo = ocResumo;   // coluna nova: só vai quando há o que gravar
   if (coluna === 'concluida') {
     payload.concluido_em = concluidoEmInput || ((anterior && anterior.coluna === 'concluida' && anterior.concluidoEm) ? anterior.concluidoEm : todayStr());
@@ -7447,6 +7448,7 @@ async function saveAtividade(silent) {
     const { error } = await sb.from('atividades').update(payload).eq('id', editingAtividadeId);
     if (error) { alert('Erro ao salvar atividade: ' + error.message + dicaColunasAtividade(error.message)); return; }
     Object.assign(anterior, { responsavel, criadoPor, titulo, clienteNome, label: editingAtividadeLabel, coluna, resolucao, participantes, concluidoEm: payload.concluido_em, prazo, sprintSemana, impedidoDesde, impedidoTotalMin, impedidoMotivo, ocPv: ocMarcado, ocOrigem, ocTicket, ocPendencia, ocResumo });
+    if (payload.ocorrencia_validacao === false) anterior.ocValidacao = false;
     if (novoCriadoEm) anterior.criadoEm = novoCriadoEm;
     atividadeSalva = anterior;
   }
@@ -11218,7 +11220,7 @@ async function pendAplicarStatus(c, p, status, motivo, geral) {
   .vd-oc-cli .vd-chip.ok { background: #15803D; color: #fff; }
   .bk-eq-kpi.oc-total { margin-left: auto; text-align: right; }
   .bk-eq-kpi.oc-total b { color: #fff; }
-  .vd-oc { --st: #14B8A6; display: grid; grid-template-columns: 62px minmax(240px, 1fr) auto 160px 150px 34px; gap: 14px; align-items: center; padding: 12px 16px 12px 14px; border-left: 5px solid var(--st); border-bottom: 1px solid rgba(127,127,127,.16); }
+  .vd-oc { --st: #14B8A6; display: grid; grid-template-columns: 62px minmax(240px, 1fr) 250px 160px 150px 34px; gap: 14px; align-items: center; padding: 12px 16px 12px 14px; border-left: 5px solid var(--st); border-bottom: 1px solid rgba(127,127,127,.16); }
   .vd-oc:last-child { border-bottom: 0; }
   .vd-oc:hover { background: rgba(127,127,127,.07); }
   .vd-oc.res { opacity: .68; }
@@ -11233,12 +11235,18 @@ async function pendAplicarStatus(c, p, status, motivo, geral) {
   .vd-obs { margin-top: 6px; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--gray-text); }
   .vd-obs input { flex: 1; min-width: 0; font: inherit; font-size: 12.5px; padding: 5px 10px; border-radius: 8px; border: 1px solid transparent; background: rgba(127,127,127,.1); color: var(--text-main); }
   .vd-obs input:focus { outline: none; border-color: var(--green-mid); }
-  .vd-flags { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-  .vd-flag { --f: #94A3B8; font: inherit; font-size: 12px; font-weight: 700; padding: 6px 11px; border-radius: 999px; cursor: pointer; border: 1px solid var(--border-light); background: transparent; color: var(--gray-text); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
-  .vd-flag i { width: 8px; height: 8px; border-radius: 50%; border: 2px solid currentColor; box-sizing: border-box; }
-  .vd-flag.on { background: color-mix(in srgb, var(--f) 20%, transparent); border-color: var(--f); color: color-mix(in srgb, var(--f) 70%, var(--text-main)); }
-  .vd-flag.on i { background: var(--f); border-color: var(--f); }
-  .vd-flag:disabled { opacity: .45; cursor: default; }
+  .vd-sit { display: flex; align-items: center; gap: 6px; width: 100%; box-sizing: border-box; min-height: 34px; padding: 4px 10px 4px 6px; border-radius: 10px; border: 1px solid var(--border-light); background: transparent; cursor: pointer; font: inherit; }
+  .vd-sit:hover, .vd-sit[aria-expanded="true"] { border-color: var(--green-mid); }
+  .vd-tag { --f: #94A3B8; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; border: 1px solid var(--f); background: color-mix(in srgb, var(--f) 20%, transparent); color: color-mix(in srgb, var(--f) 70%, var(--text-main)); }
+  .vd-seta { margin-left: auto; color: var(--gray-text); font-size: 17px; line-height: 1; }
+  #oc-sit-menu { position: fixed; z-index: 3000; min-width: 220px; padding: 6px; display: flex; flex-direction: column; background: var(--white); border: 1px solid var(--border-light); border-radius: 12px; box-shadow: 0 14px 34px rgba(0,0,0,.35); }
+  #oc-sit-menu[hidden] { display: none; }
+  #oc-sit-menu button { --f: #94A3B8; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text-main); font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
+  #oc-sit-menu button:hover, #oc-sit-menu button:focus-visible { background: rgba(127,127,127,.16); }
+  #oc-sit-menu i { width: 13px; height: 13px; flex: none; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--f); }
+  #oc-sit-menu button.caixa i { border-radius: 3px; }
+  #oc-sit-menu button[aria-checked="true"] i { background: var(--f); box-shadow: inset 0 0 0 2px var(--white); }
+  #oc-sit-menu hr { border: 0; border-top: 1px solid var(--border-light); margin: 5px 4px; }
   .vd-quem { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .vd-av { --p: #64748B; width: 28px; height: 28px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: #fff; background: var(--p); }
   .vd-quem select, .vd-tk input { width: 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: 12.5px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border-light); background: var(--white); color: var(--text-main); }
@@ -11250,7 +11258,7 @@ async function pendAplicarStatus(c, p, status, motivo, geral) {
     .vd-oc .vd-dia { grid-column: 1; grid-row: 1; }
     .vd-oc .vd-meio { grid-column: 2 / 4; grid-row: 1; }
     .vd-oc .oc-del { grid-column: 4; grid-row: 1; }
-    .vd-oc .vd-flags { grid-column: 2 / -1; }
+    .vd-oc .vd-sit { grid-column: 2 / -1; max-width: 300px; }
     .vd-oc .vd-quem { grid-column: 2; }
     .vd-oc .vd-tk { grid-column: 3; }
   }
@@ -11290,6 +11298,7 @@ async function pendAplicarStatus(c, p, status, motivo, geral) {
   .oce-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
   .oce-pill.vm { background: #FEE2E2; color: #B91C1C; } .oce-pill.am { background: #FEF3C7; color: #B45309; } .oce-pill.vd { background: #DCFCE7; color: #15803D; }
   .oce-pill.ng { background: #F3E8FF; color: #7E22CE; }
+  .oce-pill.az { background: #DBEAFE; color: #1D4ED8; }
   .oce-no { color: #94A3B8; } .oce-sem { color: #7C3AED; font-size: 12px; font-style: italic; }
   .oce-fech { color: #15803D; font-weight: 700; white-space: nowrap; }
   .oce-rodape { margin-top: 6px; font-size: 11px; color: #94A3B8; text-align: right; }
@@ -11303,7 +11312,7 @@ async function pendAplicarStatus(c, p, status, motivo, geral) {
    Resolvido = marca PRÓPRIA da ocorrência (ocorrencia_resolvida/_em), independente da coluna da atividade (desde 2026-11-16); Prioridade = etiqueta vermelha/laranja; Pendência e Responsável (origem) são os campos novos. */
 const OC_ORIGENS = ['Edimilson', 'Gilson', 'Emilio', 'Ryan', 'Cliente'];   // (2026-11-20) valores antigos já gravados continuam aparecendo na linha e no filtro
 let pvAba = 'andamento';
-let ocFiltro = { modo: 'hoje', data: '', ini: '', fim: '', cliente: '', origem: '', ticket: '', busca: '' };
+let ocFiltro = { modo: 'hoje', data: '', ini: '', fim: '', cliente: '', origem: '', sit: '', ticket: '', busca: '' };
 let atOcManual = false, ocResolvendoId = null;
 // Resolvida = marca própria da ocorrência. Se a coluna ainda não existe no banco (SQL não rodado), cai no comportamento antigo (coluna Concluído).
 function ocResolvida(a) { return a.ocResolvido === undefined ? a.coluna === 'concluida' : !!a.ocResolvido; }
@@ -11315,6 +11324,7 @@ function ocEncerradaEm(a) { return ocNegada(a) ? (a.ocNegadoEm || '') : ocResolv
 
 function dicaColunasAtividade(msg) {
   msg = msg || '';
+  if (/ocorrencia_validacao/i.test(msg)) return '\n\nFalta criar a coluna da Validação cliente. Rode o arquivo migracao-ocorrencia-validacao.sql no SQL Editor do Supabase (projeto implantation).';
   if (/ocorrencia_/i.test(msg)) return '\n\nFalta criar as colunas das ocorrências. Rode o arquivo migracao-ocorrencias-pv.sql no SQL Editor do Supabase (projeto implantation).';
   if (/prazo|sprint_semana|impedido/i.test(msg)) return '\n\nFalta criar colunas novas no banco. Rode o SQL das colunas de atividades (prazo, sprint_semana, impedido_desde, impedido_total_min, impedido_motivo) que está no supabase-schema.sql.';
   return '';
@@ -11409,6 +11419,7 @@ function ocListaFiltrada() {
   return ocTodas().filter(a => termos.length ? ocPassaBusca(a, termos) : ocPassaPeriodo(a))
     .filter(a => !ocFiltro.cliente || a.clienteNome === ocFiltro.cliente)
     .filter(a => !ocFiltro.origem || (a.ocOrigem || '') === ocFiltro.origem)
+    .filter(a => !ocFiltro.sit || (ocFiltro.sit === 'prioridade' ? ocPrioridade(a) : ocSit(a) === ocFiltro.sit))
     .filter(a => !ocFiltro.ticket || (ocFiltro.ticket === 'com') === !!String(a.ocTicket || '').trim());
 }
 function ocFiltroSet(campo, valor) {
@@ -11454,8 +11465,18 @@ function ocTkTodosFechados(a) {
   const nums = String(a.ocTicket || '').match(/\d{1,9}/g) || [];
   return nums.length > 0 && nums.every(n => (ocTkStatus.get(n) || {}).grupo === 'fechado');
 }
+// Status: Prioridade é uma marca à parte; a situação é uma só (negado > resolvido > validação > pendência > em aberto)
+const OC_SITS = [['aberto', 'Em aberto', '#94A3B8'], ['pendencia', 'Pendência', '#F59E0B'], ['validacao', 'Validação cliente', '#3B82F6'], ['resolvido', 'Resolvido', '#22C55E'], ['negado', 'Negado', '#A855F7']];
+function ocSit(a) { return ocNegada(a) ? 'negado' : ocResolvida(a) ? 'resolvido' : a.ocValidacao ? 'validacao' : a.ocPendencia ? 'pendencia' : 'aberto'; }
+function ocSitInfo(s) { return OC_SITS.find(x => x[0] === s) || OC_SITS[0]; }
+function ocSitBotaoHtml(a) {
+  const s = ocSitInfo(ocSit(a)), id = escapeHtml(a.id);
+  const tag = (txt, cor) => '<span class="vd-tag" style="--f:' + cor + '">' + txt + '</span>';
+  return '<button type="button" class="vd-sit" data-id="' + id + '" aria-haspopup="menu" aria-expanded="false" title="Status: clique para mudar" onclick="ocMenuAbrir(\'' + id + '\')">'
+    + (ocPrioridade(a) ? tag('Prioridade', '#EF4444') : '') + tag(s[1], s[2]) + '<span class="vd-seta" aria-hidden="true">▾</span></button>';
+}
 function ocLinhaHtml(a) {
-  const res = ocEncerrada(a), rsv = ocResolvida(a), neg = ocNegada(a), pri = ocPrioridade(a), pend = !!a.ocPendencia && !res;
+  const res = ocEncerrada(a), neg = ocNegada(a), pri = ocPrioridade(a);
   const cri = a.criadoEm ? dataLocalISO(a.criadoEm) : '';
   const dias = a.criadoEm ? diasDesde(a.criadoEm) : 0;
   const idade = neg ? 'negada' : res ? 'resolvida' : (dias === 0 ? 'hoje' : 'há ' + dias + 'd');
@@ -11464,17 +11485,11 @@ function ocLinhaHtml(a) {
   const id = escapeHtml(a.id);
   const lista = (a.ocOrigem && !OC_ORIGENS.includes(a.ocOrigem)) ? OC_ORIGENS.concat([a.ocOrigem]) : OC_ORIGENS;
   const opcoes = '<option value="">—</option>' + lista.map(o => '<option value="' + escapeHtml(o) + '"' + (a.ocOrigem === o ? ' selected' : '') + '>' + escapeHtml(o) + '</option>').join('');
-  const flag = (on, txt, cf, acao, titulo, off) => '<button type="button" class="vd-flag' + (on ? ' on' : '') + '" style="--f:' + cf + '" aria-pressed="' + on + '" title="' + titulo + '"' + (off ? ' disabled' : '') + ' onclick="' + acao + '"><i></i>' + txt + '</button>';
   return '<div class="vd-oc' + (res ? ' res' : '') + '" style="--st:' + cor + '">'
     + '<div class="vd-dia" title="' + dica + '"><b>' + (cri ? formatDate(cri).slice(0, 5) : '—') + '</b><span>' + idade + '</span></div>'
     + '<div class="vd-meio"><div class="vd-tit-l"><span class="vd-tit" onclick="openAtividadeModal(\'' + id + '\')" title="' + escapeHtml(String(a.titulo || '').slice(0, 700)) + '">' + escapeHtml(ocResumoDe(a)) + '</span><span class="vd-dono">' + escapeHtml(a.responsavel || '') + '</span></div>'
       + '<div class="vd-obs"><span>Observação</span><input type="text" value="' + escapeHtml(a.ocObs || '') + '" placeholder="Ex.: aguardando o retorno da validação do cliente" onchange="ocSetObs(\'' + id + '\', this.value)" onkeydown="if(event.key===\'Enter\') this.blur()"></div></div>'
-    + '<div class="vd-flags">'
-      + flag(pri, 'Prioridade', '#EF4444', 'ocPrior(\'' + id + '\', ' + (!pri) + ')', 'Prioridade (marca a etiqueta Alta Urgência)')
-      + flag(pend, 'Pendência', '#F59E0B', 'ocPend(\'' + id + '\', ' + (!pend) + ')', 'Pendência', res)
-      + flag(rsv, 'Resolvido', '#22C55E', 'ocResolverClick(\'' + id + '\')', rsv ? 'Resolvida — clique para reabrir' : 'Marcar como resolvida')
-      + flag(neg, 'Negado', '#A855F7', 'ocNegarClick(\'' + id + '\')', neg ? 'Solicitação negada — clique para reabrir' : 'Solicitação negada (ex.: melhoria recusada), mesmo que o ticket tenha sido fechado')
-    + '</div>'
+    + ocSitBotaoHtml(a)
     + '<div class="vd-quem"><span class="vd-av" style="--p:' + (VD_PESSOA[a.ocOrigem] || '#64748B') + '">' + escapeHtml((a.ocOrigem || '—').charAt(0)) + '</span><select aria-label="Responsável" title="Responsável" onchange="ocSetOrigem(\'' + id + '\', this.value)">' + opcoes + '</select></div>'
     + '<div class="vd-tk"><input type="text" aria-label="Ticket" class="' + (ocTkRotulo(a.ocTicket) !== String(a.ocTicket || '') ? 'tk-fechado' : '') + '" value="' + escapeHtml(ocTkRotulo(a.ocTicket)) + '" data-raw="' + escapeHtml(a.ocTicket || '') + '" data-disp="' + escapeHtml(ocTkRotulo(a.ocTicket)) + '" placeholder="sem ticket" onfocus="ocTkFoco(this)" onblur="ocTkBlur(this)" onchange="ocSetTicket(\'' + id + '\', this.value)" onkeydown="if(event.key===\'Enter\') this.blur()"></div>'
     + '<button type="button" class="oc-del" onclick="ocExcluir(\'' + id + '\')" title="Excluir esta ocorrência" aria-label="Excluir esta ocorrência"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v6M14 10v6"/></svg></button></div>';
@@ -11511,6 +11526,7 @@ function ocPartes() {
   quem.push(['Sem responsável', abertas.filter(a => !a.ocOrigem).length, '#64748B']);
   const resumo = !todas.length ? '' : vdFaixa(vdKpi(abertas.length, 'em aberto', 'destaque') + vdKpi(new Set(abertas.map(a => a.clienteNome)).size, 'clientes')
     + vdKpi(abertas.filter(ocPrioridade).length, 'com prioridade') + vdKpi(abertas.filter(a => !String(a.ocTicket || '').trim()).length, 'sem ticket')
+    + (abertas.some(a => ocSit(a) === 'validacao') ? vdKpi(abertas.filter(a => ocSit(a) === 'validacao').length, 'validação cliente', '', '#93C5FD') : '')
     + (ocTkStatus.size ? vdKpi(abertas.filter(ocTkTodosFechados).length, 'ticket fechado no Intelipulse', '', '#4ADE80') : '')
     + vdKpi(velha + 'd', 'a mais antiga', '', '#FDBA74') + vdKpi(lista.length, 'ocorrências na tela', 'oc-total'), quem);
   let corpo;
@@ -11557,9 +11573,8 @@ async function ocExcluir(id) {
 function ocPrior(id, ligar) {
   const a = atividades.find(x => x.id === id); if (!a) return;
   const label = ligar ? (ocPrioridade(a) ? a.label : 'orange') : null;
-  ocGravar(id, { label }, { label });
+  return ocGravar(id, { label }, { label });
 }
-function ocPend(id, ligar) { ocGravar(id, { ocorrencia_pendencia: ligar }, { ocPendencia: ligar }); }
 function ocSetOrigem(id, v) { ocGravar(id, { ocorrencia_origem: v }, { ocOrigem: v }); }
 // ── Situação do ticket no ERP: "2228 - Fechado" (2026-11-27) ──
 // O número digitado é o sis15_id do ERP. A função tickets-erp (modo ticket_status) devolve a situação: ticket fechado/resolvido aparece
@@ -11635,26 +11650,56 @@ function ocSetTicket(id, v) {
   ocGravar(id, { ocorrencia_ticket: v }, { ocTicket: v });
 }
 
-// Resolvido = marca própria da ocorrência (não mexe na coluna nem na resolução da atividade)
-function ocResolverClick(id) {
-  const a = atividades.find(x => x.id === id); if (!a) return;
-  const ligar = !ocResolvida(a), hoje = todayStr();
-  const campos = { ocorrencia_resolvida: ligar, ocorrencia_resolvida_em: ligar ? hoje : null };
-  const local = { ocResolvido: ligar, ocResolvidoEm: ligar ? hoje : '' };
-  if (ligar && a.ocPendencia) { campos.ocorrencia_pendencia = false; local.ocPendencia = false; }   // resolvida: não fica mais pendente
-  if (ligar && ocNegada(a)) { campos.ocorrencia_negado = false; campos.ocorrencia_negado_em = null; local.ocNegado = false; local.ocNegadoEm = ''; }   // resolver desliga o Negado
+// Troca a situação. Resolvido/Negado são marcas próprias da ocorrência (não mexem na coluna nem na resolução da atividade).
+// Só envia o que muda: assim o resto continua funcionando antes de rodar migracao-ocorrencia-validacao.sql.
+function ocMudarSituacao(id, s) {
+  const a = atividades.find(x => x.id === id); if (!a || ocSit(a) === s) return;
+  const hoje = todayStr(), campos = {}, local = {};
+  if (!!a.ocPendencia !== (s === 'pendencia')) { campos.ocorrencia_pendencia = local.ocPendencia = s === 'pendencia'; }
+  if (!!a.ocValidacao !== (s === 'validacao')) { campos.ocorrencia_validacao = local.ocValidacao = s === 'validacao'; }
+  const res = s === 'resolvido', neg = s === 'negado';
+  if (ocResolvida(a) !== res && (res || a.ocResolvido !== undefined)) { campos.ocorrencia_resolvida = local.ocResolvido = res; campos.ocorrencia_resolvida_em = res ? hoje : null; local.ocResolvidoEm = res ? hoje : ''; }
+  if (ocNegada(a) !== neg) { campos.ocorrencia_negado = local.ocNegado = neg; campos.ocorrencia_negado_em = neg ? hoje : null; local.ocNegadoEm = neg ? hoje : ''; }
   ocGravar(id, campos, local);
 }
-// Negado = a solicitação foi negada. Encerra a ocorrência sem marcar como resolvida (desliga Resolvido e Pendência).
-function ocNegarClick(id) {
-  const a = atividades.find(x => x.id === id); if (!a) return;
-  const ligar = !ocNegada(a), hoje = todayStr();
-  const campos = { ocorrencia_negado: ligar, ocorrencia_negado_em: ligar ? hoje : null };
-  const local = { ocNegado: ligar, ocNegadoEm: ligar ? hoje : '' };
-  if (ligar && a.ocPendencia) { campos.ocorrencia_pendencia = false; local.ocPendencia = false; }
-  if (ligar && ocResolvida(a) && a.ocResolvido !== undefined) { campos.ocorrencia_resolvida = false; campos.ocorrencia_resolvida_em = null; local.ocResolvido = false; local.ocResolvidoEm = ''; }
-  ocGravar(id, campos, local);
+// Menu do Status: um só para a tela toda, preso ao <body> (dentro do cartão do cliente ele seria cortado)
+let ocMenuId = null;
+function ocMenuEl() {
+  let m = document.getElementById('oc-sit-menu');
+  if (m) return m;
+  m = document.createElement('div'); m.id = 'oc-sit-menu'; m.setAttribute('role', 'menu'); m.hidden = true;
+  document.body.appendChild(m);
+  document.addEventListener('mousedown', e => { if (!m.hidden && !m.contains(e.target) && !(e.target.closest && e.target.closest('.vd-sit'))) ocMenuFechar(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !m.hidden) ocMenuFechar(); });
+  window.addEventListener('scroll', e => { if (!m.hidden && !m.contains(e.target)) ocMenuFechar(); }, true);
+  window.addEventListener('resize', () => ocMenuFechar());
+  return m;
 }
+function ocMenuFechar() {
+  const m = document.getElementById('oc-sit-menu'); if (m) m.hidden = true;
+  document.querySelectorAll('.vd-sit[aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+  ocMenuId = null;
+}
+function ocMenuAbrir(id) {
+  if (ocMenuId === id) return ocMenuFechar();
+  ocMenuFechar(); ocMenuId = id; ocMenuPintar();
+}
+function ocMenuPintar() {
+  const m = ocMenuEl(), a = atividades.find(x => x.id === ocMenuId);
+  const btn = [...document.querySelectorAll('#pv-conteudo .vd-sit')].find(b => b.dataset.id === String(ocMenuId));
+  if (!a || !btn) return ocMenuFechar();
+  const id = escapeHtml(a.id), atual = ocSit(a), pri = ocPrioridade(a);
+  const item = (tipo, on, txt, cor, acao) => '<button type="button" role="' + tipo + '" aria-checked="' + on + '" class="' + (tipo === 'menuitemcheckbox' ? 'caixa' : '') + '" style="--f:' + cor + '" onclick="' + acao + '"><i></i>' + txt + '</button>';
+  m.innerHTML = item('menuitemcheckbox', pri, 'Prioridade', '#EF4444', 'ocMenuPrior(\'' + id + '\', ' + (!pri) + ')') + '<hr>'
+    + OC_SITS.map(([v, n, cor]) => item('menuitemradio', v === atual, n, cor, 'ocMenuEscolher(\'' + id + '\', \'' + v + '\')')).join('');
+  m.hidden = false; btn.setAttribute('aria-expanded', 'true');
+  const r = btn.getBoundingClientRect(), w = m.offsetWidth, alt = m.offsetHeight;
+  m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
+  m.style.top = (r.bottom + 6 + alt > window.innerHeight - 8 ? Math.max(8, r.top - alt - 6) : r.bottom + 6) + 'px';
+}
+// marcar a prioridade deixa o menu aberto, para escolher também a situação (a linha pode mudar de lugar: o menu acompanha)
+async function ocMenuPrior(id, ligar) { await ocPrior(id, ligar); if (ocMenuId === id) ocMenuPintar(); }
+function ocMenuEscolher(id, s) { ocMenuFechar(); ocMudarSituacao(id, s); }
 
 // ── criar e copiar ──
 function ocNova() {
@@ -11672,6 +11717,7 @@ function ocFiltroTexto() {
   const partes = [base];
   if (ocFiltro.cliente) partes.push(ocFiltro.cliente);
   if (ocFiltro.origem) partes.push('Responsável: ' + ocFiltro.origem);
+  if (ocFiltro.sit) partes.push('Status: ' + (ocFiltro.sit === 'prioridade' ? 'Com prioridade' : ocSitInfo(ocFiltro.sit)[1]));
   if (ocFiltro.ticket === 'com') partes.push('Só com ticket');
   if (ocFiltro.ticket === 'sem') partes.push('Só sem ticket');
   return partes.join(' · ');
@@ -11703,20 +11749,20 @@ function ocExportHtml(lista) {
   const agora = new Date();
   let h = '<div class="oce"><div class="oce-topo"><div><div class="oce-tit">Ocorrências da Digitação de pedido</div><div class="oce-sub">' + escapeHtml(ocFiltroTexto()) + '</div></div>'
     + '<div class="oce-data">Referente a ' + formatDate(todayStr()) + '</div></div>'
-    + '<div class="oce-chips">' + chip(lista.length, lista.length === 1 ? 'ocorrência' : 'ocorrências') + chip(ab.length, 'em aberto', 'am') + chip(nRes, nRes === 1 ? 'resolvida' : 'resolvidas', 'vd') + (nNeg ? chip(nNeg, nNeg === 1 ? 'negada' : 'negadas', 'rx') : '')
+    + '<div class="oce-chips">' + chip(lista.length, lista.length === 1 ? 'ocorrência' : 'ocorrências') + chip(ab.length, 'em aberto', 'am') + (ab.some(a => ocSit(a) === 'validacao') ? chip(ab.filter(a => ocSit(a) === 'validacao').length, 'validação cliente', 'az') : '') + chip(nRes, nRes === 1 ? 'resolvida' : 'resolvidas', 'vd') + (nNeg ? chip(nNeg, nNeg === 1 ? 'negada' : 'negadas', 'rx') : '')
     + chip(nPri, 'prioridade', nPri ? 'vm' : '') + chip(lista.length - nSem, 'com ticket', 'az') + chip(nSem, 'sem ticket', nSem ? 'rx' : '') + '</div>';
   chaves.forEach(k => {
     const arr = grupos.get(k).slice().sort((a, b) => ((ocEncerrada(a)) - (ocEncerrada(b))) || (ocPrioridade(b) - ocPrioridade(a)) || String(a.criadoEm).localeCompare(String(b.criadoEm)));
     const c = ocClienteObj(k), abc = arr.filter(a => !ocEncerrada(a)).length;
     h += '<div class="oce-cli"><div class="oce-cli-topo"><b>' + escapeHtml(k) + '</b>' + (c && c.codigo ? '<small>#' + escapeHtml(c.codigo) + '</small>' : '') + '<span>' + abc + ' em aberto · ' + arr.length + ' no total</span></div>'
-      + '<table><colgroup><col style="width:56px"><col><col style="width:92px"><col style="width:92px"><col style="width:92px"><col style="width:130px"><col style="width:128px"></colgroup><thead><tr><th>Data</th><th>Ocorrência</th><th class="c">Prioridade</th><th class="c">Pendência</th><th class="c">Resolvido</th><th>Responsável</th><th>Ticket</th></tr></thead><tbody>'
+      + '<table><colgroup><col style="width:56px"><col><col style="width:92px"><col style="width:140px"><col style="width:130px"><col style="width:128px"></colgroup><thead><tr><th>Data</th><th>Ocorrência</th><th class="c">Prioridade</th><th class="c">Status</th><th>Responsável</th><th>Ticket</th></tr></thead><tbody>'
       + arr.map(a => {
-        const res = ocEncerrada(a), neg = ocNegada(a), cri = a.criadoEm ? dataLocalISO(a.criadoEm) : '';
+        const res = ocEncerrada(a), cri = a.criadoEm ? dataLocalISO(a.criadoEm) : '';
         const pill = (on, txt, cls) => on ? '<span class="oce-pill ' + cls + '">' + txt + '</span>' : '<span class="oce-no">—</span>';
         const tk = String(a.ocTicket || '').trim();
         return '<tr class="' + (res ? 'res' : '') + '"><td class="d">' + (cri ? formatDate(cri).slice(0, 5) : '—') + '</td>'
           + '<td class="o"><b>' + escapeHtml(ocResumoDe(a)) + '</b>' + ocObsHtml(a) + '</td>'
-          + '<td class="c">' + pill(ocPrioridade(a), 'Prioridade', 'vm') + '</td><td class="c">' + pill(!!a.ocPendencia && !res, 'Pendência', 'am') + '</td><td class="c">' + (neg ? pill(true, 'Negado', 'ng') : pill(res, 'Resolvido', 'vd')) + '</td>'
+          + '<td class="c">' + pill(ocPrioridade(a), 'Prioridade', 'vm') + '</td><td class="c">' + pill(ocSit(a) !== 'aberto', ocSitInfo(ocSit(a))[1], { pendencia: 'am', validacao: 'az', resolvido: 'vd', negado: 'ng' }[ocSit(a)]) + '</td>'
           + '<td>' + (a.ocOrigem ? escapeHtml(a.ocOrigem) : '<span class="oce-no">—</span>') + '</td>'
           + '<td>' + (tk ? '<b>' + ocTkHtml(tk) + '</b>' : '<span class="oce-sem">sem ticket</span>') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
@@ -11765,6 +11811,7 @@ function ocFiltrosCamposHtml() {
     + (ocFiltro.modo === 'periodo' ? '<span class="oc-de">de</span><input type="date" value="' + escapeHtml(ocFiltro.ini) + '" max="' + todayStr() + '" onchange="ocFiltroSet(\'ini\', this.value)"><span class="oc-de">até</span><input type="date" value="' + escapeHtml(ocFiltro.fim) + '" max="' + todayStr() + '" onchange="ocFiltroSet(\'fim\', this.value)">' : '')
     + '<select onchange="ocFiltroSet(\'cliente\', this.value)" title="Cliente"><option value="">Todos os clientes</option>' + clientes.map(c => '<option value="' + escapeHtml(c) + '"' + (ocFiltro.cliente === c ? ' selected' : '') + '>' + escapeHtml(c) + '</option>').join('') + '</select>'
     + '<select onchange="ocFiltroSet(\'origem\', this.value)" title="Responsável"><option value="">Responsável: todos</option>' + OC_ORIGENS.concat([...new Set(ocTodas().map(a => a.ocOrigem).filter(v => v && !OC_ORIGENS.includes(v)))]).map(o => '<option value="' + escapeHtml(o) + '"' + (ocFiltro.origem === o ? ' selected' : '') + '>' + escapeHtml(o) + '</option>').join('') + '</select>'
+    + '<select onchange="ocFiltroSet(\'sit\', this.value)" title="Status"><option value="">Status: todos</option>' + [['prioridade', 'Com prioridade']].concat(OC_SITS).map(([v, n]) => '<option value="' + v + '"' + (ocFiltro.sit === v ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>'
     + '<select onchange="ocFiltroSet(\'ticket\', this.value)" title="Ticket"><option value="">Ticket: todos</option><option value="com"' + (ocFiltro.ticket === 'com' ? ' selected' : '') + '>Só com ticket</option><option value="sem"' + (ocFiltro.ticket === 'sem' ? ' selected' : '') + '>Só sem ticket</option></select>'
     + '<input type="search" class="oc-busca" value="' + escapeHtml(ocFiltro.busca) + '" placeholder="🔍 Pesquisar ocorrência…" title="Digite parte do texto, o número do ticket ou o cliente" aria-label="Pesquisar ocorrência" autocomplete="off" oninput="ocBuscar(this.value)">';
 }
@@ -11784,8 +11831,7 @@ function ocTextoRelatorio(lista, semResp) {
     arr.forEach(a => {
       const res = ocEncerrada(a), etq = [];
       if (ocPrioridade(a)) etq.push('PRIORIDADE');
-      if (a.ocPendencia && !res) etq.push('pendência');
-      if (ocNegada(a)) etq.push('negado'); else if (res) etq.push('resolvido');
+      if (ocSit(a) !== 'aberto') etq.push(ocSitInfo(ocSit(a))[1].toLowerCase());
       const tk = String(a.ocTicket || '').trim();
       txt += '• ' + ocResumoDe(a) + (a.ocOrigem && !semResp ? ' — responsável: ' + a.ocOrigem : '') + (etq.length ? ' [' + etq.join(', ') + ']' : '') + ' — ' + (tk ? 'ticket ' + ocTkRotulo(tk) : 'sem ticket') + '\n';
       if (String(a.ocObs || '').trim()) txt += '   Observação: ' + String(a.ocObs).trim().replace(/\s*\n\s*/g, ' ') + '\n';
