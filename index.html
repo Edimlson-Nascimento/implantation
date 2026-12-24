@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.24.3</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.24.4</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -14412,7 +14412,7 @@ function ocImpMotivoHtml() {
   const n = ocImp.numero, p = ocImp.procurado;
   const cr = n ? ocImp.criticas.find(x => String(x.numero) === String(n)) : null;
   if (cr && cr.motivo === 'descricao')
-    return '<div class="ocimp-msg erro">O ticket #' + ocImpEsc(n) + ' fala em pedido, mas o <b>título não é “Digitação de Pedidos -”</b>. Por isso não foi importado. Veja a crítica abaixo.</div>';
+    return '<div class="ocimp-msg erro">O ticket #' + ocImpEsc(n) + ' fala em pedido ou orçamento, mas o <b>título não é “Digitação de Pedidos -”</b>. Por isso não foi importado. Veja a crítica abaixo.</div>';
   if (cr && cr.motivo === 'titulo')
     return '<div class="ocimp-msg erro">O ticket #' + ocImpEsc(n) + ' foi encontrado, mas o <b>título está fora do padrão</b>: “' + ocImpEsc(p ? p.resumo : '') + '”. Por isso não pode ser importado. Veja a crítica abaixo.</div>';
   if (n && ocImp.jaExistem) return '<div class="ocimp-msg">O ticket #' + ocImpEsc(n) + ' já está em Ocorrências.</div>';
@@ -14424,7 +14424,7 @@ function ocImpMotivoHtml() {
 function ocImpCriticasHtml() {
   const c = ocImp.criticas || []; if (!c.length) return '';
   return '<div class="ocimp-crit"><b>⚠ Crítica da importação: ' + c.length + ' ticket(s) para você olhar</b><span>Estes não foram importados. Se for o caso, corrija no Intelipulse e importe de novo.</span>'
-    + c.map(x => '<div class="ocimp-crit-it"><b>#' + ocImpEsc(x.numero) + '</b> ' + ocImpEsc(x.resumo) + '<small>' + (x.motivo === 'titulo' ? 'Título fora do padrão' : x.motivo === 'descricao' ? 'Fala em pedido, título fora do padrão' : 'Cliente não encontrado') + ' · ' + (x.cliente ? ocImpEsc(x.cliente) : 'empresa ' + ocImpEsc(x.empresa_id)) + ' · ' + ocImpEsc(x.status) + (x.responsavel ? ' · ' + ocImpEsc(x.responsavel) : '') + '</small>' + (x.trecho ? '<small>“' + ocImpEsc(x.trecho) + '”</small>' : '') + '<em>' + ocImpEsc(x.sugestao) + '</em></div>').join('') + '</div>';
+    + c.map(x => '<div class="ocimp-crit-it"><b>#' + ocImpEsc(x.numero) + '</b> ' + ocImpEsc(x.resumo) + '<small>' + (x.motivo === 'titulo' ? 'Título fora do padrão' : x.motivo === 'descricao' ? 'Fala em pedido ou orçamento, título fora do padrão' : 'Cliente não encontrado') + ' · ' + (x.cliente ? ocImpEsc(x.cliente) : 'empresa ' + ocImpEsc(x.empresa_id)) + ' · ' + ocImpEsc(x.status) + (x.responsavel ? ' · ' + ocImpEsc(x.responsavel) : '') + '</small>' + (x.trecho ? '<small>“' + ocImpEsc(x.trecho) + '”</small>' : '') + '<em>' + ocImpEsc(x.sugestao) + '</em></div>').join('') + '</div>';
 }
 function ocImpMarcados() { return [...document.querySelectorAll('#ocimp-corpo input[data-i]:checked')].map(el => ocImp.itens[Number(el.dataset.i)]).filter(Boolean); }
 function ocImpContar() {
@@ -14687,7 +14687,7 @@ function novCard(x) {
   let perg = '', det = '', acoes = '';
   if (x.tipo === 'possivel') {
     perg = 'Título “' + novEsc(x.titulo || '') + '”. Crio a ocorrência?';
-    det = (d.trecho ? '“' + novEsc(d.trecho) + '”' : 'O título fala em pedido, mas não é “Digitação de Pedidos -”.') + (d.situacao ? ' · situação: ' + novEsc(d.situacao) : '');
+    det = (d.trecho ? '“' + novEsc(d.trecho) + '”' : 'O título fala em pedido ou orçamento, mas não é “Digitação de Pedidos -”.') + (d.situacao ? ' · situação: ' + novEsc(d.situacao) : '');
     if (!x.cliente_nome) det += ' · cliente não encontrado no painel';
     acoes = (x.cliente_nome ? bt('Sim, criar', 'sim', true) : '') + bt('Não se aplica', 'nao');
   } else if (x.tipo === 'responsavel') {
