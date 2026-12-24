@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.24.6</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.24.7</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -13395,6 +13395,8 @@ function usoRender() {
         : x[0] === 'oportunidade'
         ? '<tr class="uso-msgs-gatilho' + (usoOpAberto ? ' aberto' : '') + '" onclick="usoOpAlternar()" title="Clique para ver as oportunidades por origem"><td>' + USO_NOMES[x[0]] + ' <span class="uso-seta">' + (usoOpAberto ? '▾' : '▸') + '</span></td><td>' + usoDotHtml(r[x[0]][0], USO_ROT[r[x[0]][0]]) + '</td><td>' + escapeHtml(r[x[0]][1]) + '</td></tr>'
           + (usoOpAberto ? '<tr class="uso-msgs-linha"><td colspan="3"><div class="uso-msgs-painel">' + usoOpHtml(sel.e) + '</div></td></tr>' : '')
+        : x[0] === 'campanhas' && campDoCliente(sel.emp).length
+        ? campGatilhoHtml(sel.emp, USO_NOMES[x[0]], usoDotHtml(r[x[0]][0], USO_ROT[r[x[0]][0]]), r[x[0]][1])
         : '<tr><td>' + USO_NOMES[x[0]] + '</td><td>' + usoDotHtml(r[x[0]][0], USO_ROT[r[x[0]][0]]) + '</td><td>' + escapeHtml(r[x[0]][1]) + '</td></tr>' + (x[0] === 'campanhas' ? campLinhaHtml(sel.emp) : '')).join('') + '</table>';
       const faltam = USO_COLS.filter(x => r[x[0]][0] === 'N').map(x => USO_NOMES[x[0]].toLowerCase());
       const t = sel.e, seg = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
@@ -14852,6 +14854,8 @@ async function novDesfazer(id) {
   .camp-caixa.risco { --camp-cor: #DC2626; background: rgba(220,38,38,.08); }
   .camp-caixa b { font-size: 13.5px; }
   .camp-caixa div { margin-top: 3px; }
+  .camp-resumo { display: inline-block; margin-left: 10px; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: rgba(220,38,38,.16); border: 1px solid #DC2626; white-space: nowrap; }
+  .camp-resumo.ok { background: rgba(0,200,83,.14); border-color: #00C853; }
   .camp-nota { font-size: 12px; color: var(--gray-text); margin: 0 0 8px; }
   #camp-toast { bottom: 110px; border-color: var(--red); }
 </style>
@@ -14918,6 +14922,17 @@ function campAlertas() {
   const vistas = new Set();   // dois cadastros na mesma empresa do ERP não repetem o aviso
   return state.clients.filter(c => c.fase === 'implantacao').flatMap(c => campRisco(campEmpresaDe(c)).map(x => ({ c, x }))).filter(a => !vistas.has(a.x.id) && vistas.add(a.x.id));
 }
+// abrir/retrair o quadro: a escolha da pessoa vale enquanto a página está aberta; sem escolha, abre só quando há campanha em risco
+const campEscolha = new Map();
+const campAberto = emp => campEscolha.has(Number(emp)) ? campEscolha.get(Number(emp)) : campRisco(emp).length > 0;
+function campAlternar(emp) { campEscolha.set(Number(emp), !campAberto(emp)); usoRender(); }
+function campGatilhoHtml(emp, nome, bolinha, texto) {
+  const aberto = campAberto(emp), n = campRisco(emp).length, total = campDoCliente(emp).length;
+  const resumo = aberto ? '' : n ? ' <span class="camp-resumo">⚠ ' + n + (n === 1 ? ' campanha não termina a tempo' : ' campanhas não terminam a tempo') + '</span>'
+    : ' <span class="camp-resumo ok">' + total + (total === 1 ? ' em envio, termina a tempo' : ' em envio, terminam a tempo') + '</span>';
+  return '<tr class="uso-msgs-gatilho' + (aberto ? ' aberto' : '') + '" onclick="campAlternar(' + Number(emp) + ')" title="Clique para ' + (aberto ? 'retrair' : 'abrir') + ' a previsão de envio"><td>' + nome + ' <span class="uso-seta">' + (aberto ? '▾' : '▸') + '</span></td><td>' + bolinha + '</td><td>' + escapeHtml(texto) + resumo + '</td></tr>'
+    + (aberto ? campLinhaHtml(emp) : '');
+}
 // detalhe do Pulso, abaixo da linha Campanhas
 function campLinhaHtml(emp) {
   if (camp.antiga) return '<tr class="uso-msgs-linha"><td colspan="3"><div class="camp-nota">Previsão de envio das campanhas: publique a versão atual da função tickets-erp.</div></td></tr>';
@@ -14981,6 +14996,7 @@ function campPintar() {
 function campAbrir() {
   const a = campAlertas()[0]; const t = document.getElementById('camp-toast'); if (t) t.classList.remove('open');
   if (!a) return;
+  campEscolha.delete(Number(campEmpresaDe(a.c)));
   setTab('pendencias'); usoSetVisao(true); usoEscolher(a.c.id);
 }
 (function () {
