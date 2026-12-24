@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.24.4</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.24.5</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -13331,7 +13331,7 @@ function usoRender() {
     if (emp == null) { celulas = '<td colspan="' + USO_TAB.length + '" style="text-align:left"><span class="uso-sub">sem vínculo com o ERP (escolha a empresa no cadastro do cliente)</span></td>'; sub = ''; }
     else if (e && e.estado === 'erro') { celulas = '<td colspan="' + USO_TAB.length + '" style="text-align:left"><span class="uso-sub" style="color:var(--red)">' + escapeHtml(e.msg) + '</span></td>'; sub = ''; }
     else if (!r) { celulas = '<td colspan="' + USO_TAB.length + '" style="text-align:left"><span class="uso-sub">lendo…</span></td>'; sub = ''; }
-    else { celulas = USO_TAB.map(x => '<td>' + usoDotHtml(r[x[0]][0], USO_NOMES[x[0]] + ' — ' + USO_ROT[r[x[0]][0]] + ': ' + r[x[0]][1]) + '</td>').join(''); const k = usoContagem(r); sub = k.U + ' usa · ' + k.P + ' parte · ' + k.N + ' não'; }
+    else { celulas = USO_TAB.map(x => '<td>' + usoDotHtml(r[x[0]][0], USO_NOMES[x[0]] + ' — ' + USO_ROT[r[x[0]][0]] + ': ' + r[x[0]][1]) + (x[0] === 'campanhas' && campRisco(emp).length ? ' <span title="Há campanha que não termina a tempo">⚠</span>' : '') + '</td>').join(''); const k = usoContagem(r); sub = k.U + ' usa · ' + k.P + ' parte · ' + k.N + ' não'; }
     return '<tr class="uso-row ' + (c.id === usoSel ? 'uso-sel' : '') + '" onclick="usoEscolher(\'' + c.id + '\')"><td><span class="uso-nome">' + escapeHtml(c.nome) + '</span><span class="uso-sub">#' + escapeHtml(c.codigo || '') + (sub ? ' · ' + sub : '') + '</span></td>' + celulas + '</tr>';
   }).join('');
   const sel = linhas.find(x => x.c.id === usoSel);
@@ -13349,7 +13349,7 @@ function usoRender() {
         : x[0] === 'oportunidade'
         ? '<tr class="uso-msgs-gatilho' + (usoOpAberto ? ' aberto' : '') + '" onclick="usoOpAlternar()" title="Clique para ver as oportunidades por origem"><td>' + USO_NOMES[x[0]] + ' <span class="uso-seta">' + (usoOpAberto ? '▾' : '▸') + '</span></td><td>' + usoDotHtml(r[x[0]][0], USO_ROT[r[x[0]][0]]) + '</td><td>' + escapeHtml(r[x[0]][1]) + '</td></tr>'
           + (usoOpAberto ? '<tr class="uso-msgs-linha"><td colspan="3"><div class="uso-msgs-painel">' + usoOpHtml(sel.e) + '</div></td></tr>' : '')
-        : '<tr><td>' + USO_NOMES[x[0]] + '</td><td>' + usoDotHtml(r[x[0]][0], USO_ROT[r[x[0]][0]]) + '</td><td>' + escapeHtml(r[x[0]][1]) + '</td></tr>').join('') + '</table>';
+        : '<tr><td>' + USO_NOMES[x[0]] + '</td><td>' + usoDotHtml(r[x[0]][0], USO_ROT[r[x[0]][0]]) + '</td><td>' + escapeHtml(r[x[0]][1]) + '</td></tr>' + (x[0] === 'campanhas' ? campLinhaHtml(sel.emp) : '')).join('') + '</table>';
       const faltam = USO_COLS.filter(x => r[x[0]][0] === 'N').map(x => USO_NOMES[x[0]].toLowerCase());
       const t = sel.e, seg = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
       if (t && t.msTotal) det += '<div class="uso-sub" style="margin-top:8px">Lido às ' + new Date(t.em).toTimeString().slice(0, 5) + ' em ' + seg(t.msTotal) + ' (dados ' + seg(t.msBlocos) + ', conversa ' + seg(t.msTotal - t.msBlocos) + ')' + (t.falhou ? ' · a última atualização falhou: ' + escapeHtml(t.falhou) : '') + '</div>';
@@ -14798,6 +14798,155 @@ async function novDesfazer(id) {
   setTimeout(tentar, 4000); setTimeout(tentar, 12000);
   setInterval(tentar, 5 * 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - nov.lidoEm > 60000) tentar(); });
+})();
+</script>
+<style id="camp-css">
+  .camp-chip { display: inline-flex; align-items: center; gap: 7px; font: inherit; font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--red); background: rgba(220,38,38,.14); color: var(--text-main); cursor: pointer; white-space: nowrap; }
+  .camp-caixa { margin: 4px 0 8px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border-light); border-left: 4px solid var(--camp-cor, #00C853); font-size: 13px; text-align: left; overflow-wrap: anywhere; }
+  .camp-caixa.risco { --camp-cor: #DC2626; background: rgba(220,38,38,.08); }
+  .camp-caixa b { font-size: 13.5px; }
+  .camp-caixa div { margin-top: 3px; }
+  .camp-nota { font-size: 12px; color: var(--gray-text); margin: 0 0 8px; }
+  #camp-toast { bottom: 110px; border-color: var(--red); }
+</style>
+<script>
+/* ── Campanhas com fila: o envio termina antes da validade? (função tickets-erp, modo campanhas; a conta é feita aqui) ── */
+// Simula o envio da fila de campanhas de um canal, na velocidade medida, dentro das janelas (horário do canal; sem sábado, domingo e feriado, salvo se o canal envia agendadas no fim de semana).
+// Datas "locais" no formato AAAA-MM-DDTHH:MM, como o banco grava. Devolve, por campanha: quando termina e quantas saem depois da validade.
+function campSimular(canal, agora) {
+  const p = s => { const m = String(s).match(/^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)/); return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); };
+  const feriados = new Set(canal.feriados || []), vel = canal.velocidade > 0 ? canal.velocidade : 0;
+  const fila = canal.campanhas.map(c => ({ ...c, resta: c.na_fila, depois: 0, ini: p(c.agendada || agora), lim: c.validade ? p(c.validade) : Infinity, fim: null })).sort((a, b) => a.ini - b.ini);
+  let t = p(agora);
+  for (let passos = 0; vel && passos < 24 * 4 * 120 && fila.some(c => c.resta > 0); passos++) {   // passos de 15 min, até 120 dias
+    const d = new Date(t), dia = d.toISOString().slice(0, 10), dow = d.getUTCDay() || 7, hm = d.toISOString().slice(11, 16);
+    const util = canal.fds || (dow <= 5 && !feriados.has(dia));
+    const aberto = util && (canal.turnos || []).some(x => x.dia === dow && hm >= x.ini && hm < x.fim);
+    if (aberto) {
+      let cabe = vel / 4;
+      for (const c of fila) {
+        if (cabe <= 0) break;
+        if (c.resta <= 0 || c.ini > t) continue;
+        const n = Math.min(c.resta, cabe); c.resta -= n; cabe -= n;
+        if (t >= c.lim) c.depois += n;
+        if (c.resta <= 0) c.fim = new Date(t + 15 * 60000).toISOString().slice(0, 16);
+      }
+    }
+    t += 15 * 60000;
+  }
+  return fila.map(c => ({ id: c.id, nome: c.nome, na_fila: c.na_fila, validade: c.validade, agendada: c.agendada, termina: c.fim, sobra: Math.round(c.depois + Math.max(0, c.resta)) }));
+}
+let camp = { dados: new Map(), em: 0, lendo: false, antiga: false, erro: '', avisadas: new Set() };
+const campEmpresaDe = c => Number(c.erpEmpresaId || (/^\d+$/.test(String(c.codigo || '').trim()) ? c.codigo : 0)) || 0;
+const campQuando = s => s ? String(s).slice(8, 10) + '/' + String(s).slice(5, 7) + ' às ' + String(s).slice(11, 16) : '';
+const campNum = n => Number(n || 0).toLocaleString('pt-BR');
+function campAgora() { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+// monta, por empresa, a previsão de cada campanha; a fila é por canal (um envio por vez)
+function campCalcular(f, agora) {
+  const vel = new Map((f.velocidades || []).map(v => [String(v.canal_id), Number(v.velocidade)]));
+  const fds = new Map((f.fds || []).map(x => [String(x.canal_id), x.fds === true]));
+  const porCanal = new Map();
+  (f.campanhas || []).forEach(c => { const k = String(c.canal_id); if (!porCanal.has(k)) porCanal.set(k, []); porCanal.get(k).push(c); });
+  const out = new Map();
+  porCanal.forEach((lista, canalId) => {
+    const linhas = (f.canais || []).filter(x => String(x.canal_id) === canalId);
+    let turnos = linhas.filter(x => x.dia).map(x => ({ dia: Number(x.dia), ini: x.ini > '08:00' ? x.ini : '08:00', fim: x.fim < '18:00' ? x.fim : '18:00' }));
+    if (!turnos.length) turnos = [1, 2, 3, 4, 5, 6, 7].map(dia => ({ dia, ini: '08:00', fim: '18:00' }));
+    const emp = Number(lista[0].empresa_id), velocidade = vel.get(canalId) || 200;
+    const canal = { velocidade, turnos, fds: fds.get(canalId) === true, feriados: (f.feriados || []).filter(x => Number(x.empresa_id) === emp).map(x => x.dia), campanhas: lista };
+    const res = campSimular(canal, agora), comFds = canal.fds ? res : campSimular(Object.assign({}, canal, { fds: true }), agora);
+    res.forEach(r => {
+      const c = lista.find(x => x.id === r.id), outra = comFds.find(x => x.id === r.id);
+      // e se ela estivesse sozinha no canal (as outras canceladas)?
+      const so = lista.length > 1 ? campSimular(Object.assign({}, canal, { campanhas: [c] }), agora)[0] : r;
+      const soFds = campSimular(Object.assign({}, canal, { fds: true, campanhas: [c] }), agora)[0];
+      if (!out.has(emp)) out.set(emp, []);
+      out.get(emp).push(Object.assign({}, r, { canal: (linhas[0] && linhas[0].nome) || 'canal ' + canalId, velocidade, estimada: !vel.has(canalId), fdsLido: fds.has(canalId), fdsLigado: canal.fds, sobraComFds: outra ? outra.sobra : r.sobra, sobraSozinha: so.sobra, sobraSozinhaFds: soFds.sobra }));
+    });
+  });
+  return out;
+}
+const campDoCliente = emp => camp.dados.get(Number(emp)) || [];
+const campRisco = emp => campDoCliente(emp).filter(x => x.sobra > 0);
+function campAlertas() {
+  const vistas = new Set();   // dois cadastros na mesma empresa do ERP não repetem o aviso
+  return state.clients.filter(c => c.fase === 'implantacao').flatMap(c => campRisco(campEmpresaDe(c)).map(x => ({ c, x }))).filter(a => !vistas.has(a.x.id) && vistas.add(a.x.id));
+}
+// detalhe do Pulso, abaixo da linha Campanhas
+function campLinhaHtml(emp) {
+  if (camp.antiga) return '<tr class="uso-msgs-linha"><td colspan="3"><div class="camp-nota">Previsão de envio das campanhas: publique a versão atual da função tickets-erp.</div></td></tr>';
+  const lista = campDoCliente(emp);
+  if (!lista.length) return '';
+  const caixas = lista.map(x => {
+    const risco = x.sobra > 0, vencida = x.validade && x.validade < campAgora();
+    let msg = !risco ? '✅ Termina a tempo, em ' + campQuando(x.termina) + '.'
+      : '⚠ <b>Não termina a tempo:</b> ' + (vencida ? 'a validade já passou e ' : '') + 'cerca de ' + campNum(x.sobra) + ' mensagens ' + (vencida ? 'ainda estão na fila.' : 'sairiam depois da validade.') + (x.termina ? ' A fila só acaba em ' + campQuando(x.termina) + '.' : '');
+    if (risco && !vencida) {
+      let saida = '';
+      if (!x.fdsLigado && x.sobraComFds === 0) saida = 'Com o envio de fim de semana ligado no canal, daria tempo.';
+      else if (x.sobraSozinha === 0) saida = 'Se as outras campanhas deste canal saírem da fila, dá tempo.';
+      else {
+        if (x.sobraSozinha < x.sobra) saida = 'Sem as outras campanhas deste canal na fila, sobrariam cerca de ' + campNum(x.sobraSozinha) + '.';
+        if (!x.fdsLigado && x.sobraSozinhaFds === 0) saida += (saida ? ' Fazendo isso e ligando' : 'Sozinha no canal e com') + ' o envio de fim de semana' + (saida ? ' no canal' : ' ligado') + ', daria tempo.';
+      }
+      if (saida) msg += '<div>💡 ' + saida + '</div>';
+    }
+    return '<div class="camp-caixa' + (risco ? ' risco' : '') + '"><b>' + escapeHtml(x.nome) + '</b><div>' + campNum(x.na_fila) + ' na fila' + (x.validade ? ' · validade ' + campQuando(x.validade) : ' · sem validade') + ' · ' + escapeHtml(x.canal) + '</div><div>' + msg + '</div></div>';
+  }).join('');
+  const x = lista[0];
+  const nota = 'Conta das ' + new Date(camp.em).toTimeString().slice(0, 5) + ': ' + (x.estimada ? 'velocidade estimada de ' : 'velocidade medida de ') + campNum(x.velocidade) + ' mensagens por hora, das 8h às 18h, sem feriado nem fim de semana'
+    + (x.fdsLigado ? ' (este canal envia no fim de semana)' : x.fdsLido ? '' : ' (não consigo ler se o canal envia no fim de semana: considerei desligado)') + '. Campanhas do mesmo canal entram na mesma fila, pela data agendada.';
+  return '<tr class="uso-msgs-linha"><td colspan="3">' + caixas + '<div class="camp-nota">' + escapeHtml(nota) + '</div></td></tr>';
+}
+async function campBuscar() {
+  if (camp.lendo || camp.antiga || typeof currentPessoaNome === 'undefined' || !currentPessoaNome) return;
+  const empresas = [...new Set(state.clients.filter(c => c.fase === 'implantacao').map(campEmpresaDe).filter(n => n > 1))];
+  if (!empresas.length) return;
+  camp.lendo = true;
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return;
+    const j = await usoChamar('modo=campanhas&empresas=' + empresas.join(','), session.access_token);
+    if (!j.campanhas_fila) { camp.antiga = true; return; }
+    camp.dados = campCalcular(j.campanhas_fila, campAgora()); camp.em = Date.now(); camp.erro = '';
+    campPintar();
+  } catch (e) { camp.erro = (e && e.message) || String(e); }
+  finally { camp.lendo = false; camp.em = camp.em || Date.now(); }
+}
+function campPintar() {
+  const lista = campAlertas(), chip = document.getElementById('camp-chip');
+  if (chip) {
+    chip.style.display = lista.length ? '' : 'none';
+    chip.textContent = '📣 ' + lista.length + (lista.length === 1 ? ' campanha não termina a tempo' : ' campanhas não terminam a tempo');
+    chip.title = lista.map(a => a.c.nome + ': ' + a.x.nome + ' (cerca de ' + campNum(a.x.sobra) + ' depois da validade)').join('\n');
+  }
+  const novas = lista.filter(a => !camp.avisadas.has(a.x.id));
+  if (novas.length) {
+    let t = document.getElementById('camp-toast');
+    if (!t) { t = document.createElement('div'); t.id = 'camp-toast'; t.className = 'nov-toast'; t.setAttribute('aria-live', 'polite'); document.body.appendChild(t); }
+    const txt = novas.map(a => a.c.nome + ': “' + a.x.nome + '” não termina a tempo').join(' · ');
+    t.innerHTML = '<span>📣 ' + escapeHtml(txt) + '</span><button type="button" class="btn btn-sm btn-primary" onclick="campAbrir()">Ver</button><button type="button" class="btn btn-sm" onclick="this.parentNode.classList.remove(\'open\')">✕</button>';
+    t.classList.add('open');
+    if (window.Notification && Notification.permission === 'granted') { try { new Notification('Gestão de Implantação', { body: txt }); } catch (e) {} }
+    novas.forEach(a => camp.avisadas.add(a.x.id));
+  }
+  if (typeof activeTab !== 'undefined' && activeTab === 'pendencias' && typeof usoVisao !== 'undefined' && usoVisao) usoRender();
+}
+function campAbrir() {
+  const a = campAlertas()[0]; const t = document.getElementById('camp-toast'); if (t) t.classList.remove('open');
+  if (!a) return;
+  setTab('pendencias'); usoSetVisao(true); usoEscolher(a.c.id);
+}
+(function () {
+  const ref = document.querySelector('.topbar .btn.btn-sm');
+  const chip = document.createElement('button');
+  chip.type = 'button'; chip.id = 'camp-chip'; chip.className = 'camp-chip'; chip.style.display = 'none'; chip.onclick = campAbrir;
+  if (ref) ref.insertAdjacentElement('afterend', chip);
+  const shell = document.getElementById('app-shell');
+  const tentar = () => { if (shell && shell.style.display !== 'none' && !document.hidden && Date.now() - camp.em > 60000) campBuscar(); };
+  setTimeout(tentar, 6000); setTimeout(tentar, 15000);
+  setInterval(tentar, 30 * 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - camp.em > 10 * 60000) tentar(); });
 })();
 </script>
 </body>
