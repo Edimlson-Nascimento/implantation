@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.24.2</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.24.3</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -1518,7 +1518,7 @@
       <button class="nav-item" id="tab-pendencias" onclick="setTab('pendencias')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l2 2 4-4M5 4h14v16H5z"/></svg>Pendências <span class="badge-count" id="pendencias-count" title="Clientes ainda não contatados hoje">0</span></button>
       <button class="nav-item active" id="tab-atividades" onclick="setTab('atividades')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v6h-4z"/></svg>Atividades</button>
       <button class="nav-item" id="tab-backlog" onclick="setTab('backlog')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h9"/></svg>Backlog</button>
-      <button class="nav-item" id="tab-pedidovenda" onclick="setTab('pedidovenda')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/></svg>Digitação de pedido</button>
+      <button class="nav-item" id="tab-pedidovenda" onclick="setTab('pedidovenda')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/></svg>Digitação de pedido <span class="badge-count alerta" id="nov-count" title="Novidades das Ocorrências esperando resposta" style="display:none">0</span></button>
       <button class="nav-item" id="tab-buscar" onclick="setTab('buscar')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar</button>
       <button class="nav-item" id="tab-desempenho" style="display:none" onclick="setTab('desempenho')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l5-5 4 3 7-8M15 7h5v5"/></svg>Desempenho</button>
     </nav>
@@ -10712,6 +10712,7 @@ function renderPedidoVenda() {
   if (!el) return;
   if (pvAba === 'ocorrencias') { el.innerHTML = pvAbasHtml() + ocTelaHtml(); return; }
   if (pvAba === 'guia') { guiaRender(el); return; }
+  if (pvAba === 'novidades') { el.innerHTML = pvAbasHtml() + novTelaHtml(); return; }
   if (pvAba === 'pedidos') { el.innerHTML = pvAbasHtml() + pdVisaoHtml() + (pdVisao === 'adocao' ? adTelaHtml() : pdTelaHtml()); return; }
   if (pvDados === null) {
     if (!pvCarregando) pvCarregar();
@@ -11367,6 +11368,7 @@ function pvAbasHtml() {
   return '<div class="pv-abas">'
     + '<button type="button" class="pv-aba' + (pvAba === 'andamento' ? ' on' : '') + '" onclick="pvSetAba(\'andamento\')">Andamento do módulo</button>'
     + '<button type="button" class="pv-aba' + (pvAba === 'ocorrencias' ? ' on' : '') + '" onclick="pvSetAba(\'ocorrencias\')">Ocorrências' + (n ? '<span class="pv-aba-n">' + n + '</span>' : '') + '</button>'
+    + '<button type="button" class="pv-aba' + (pvAba === 'novidades' ? ' on' : '') + '" onclick="pvSetAba(\'novidades\')">Novidades<span class="pv-aba-n" id="nov-aba-n"' + (nov.pend.length ? '' : ' style="display:none"') + '>' + nov.pend.length + '</span></button>'
     + '<button type="button" class="pv-aba' + (pvAba === 'pedidos' ? ' on' : '') + '" onclick="pvSetAba(\'pedidos\')">Pedidos</button>'
     + '<button type="button" class="pv-aba' + (pvAba === 'guia' ? ' on' : '') + '" onclick="pvSetAba(\'guia\')">Guia</button></div>';
 }
@@ -14598,6 +14600,204 @@ async function ocImpCriar() {
     document.addEventListener('visibilitychange', function () { if (!document.hidden) tentar(); });
   }
   montar();
+})();
+</script>
+<style id="nov-css">
+  .nov-chip { display: inline-flex; align-items: center; gap: 7px; font: inherit; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-light); background: var(--white); color: var(--text-main); cursor: pointer; white-space: nowrap; }
+  .nov-chip:hover { border-color: var(--text-main); }
+  .nov-chip b { background: #F59E0B; color: #1F1300; border-radius: 999px; padding: 0 8px; font-size: 12px; }
+  .nov-chip.alerta { background: rgba(245,158,11,.16); border-color: #F59E0B; }
+  .nov-chip.falhou { border-color: var(--red); color: var(--red); }
+  .nov-estado { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 0 0 14px; font-size: 13px; color: var(--gray-text); }
+  .nov-estado .erro { color: var(--red); font-weight: 600; }
+  .nov-card { background: var(--white); border: 1px solid var(--border-light); border-left: 4px solid var(--nov-cor, #3B82F6); border-radius: 12px; padding: 12px 16px; margin: 0 0 10px; }
+  .nov-card .nov-tipo { font-size: 12px; font-weight: 700; color: var(--gray-text); }
+  .nov-card .nov-perg { font-size: 15px; font-weight: 700; margin: 2px 0 4px; overflow-wrap: anywhere; }
+  .nov-card .nov-det { font-size: 13px; color: var(--gray-text); margin: 0 0 6px; overflow-wrap: anywhere; }
+  .nov-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .nov-titulo { font-size: 14px; margin: 22px 0 8px; }
+  .nov-linha { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 8px 2px; border-top: 1px solid var(--border-light); font-size: 13px; }
+  .nov-linha span:first-child { margin-right: auto; overflow-wrap: anywhere; min-width: 0; }
+  .nov-linha small { color: var(--gray-text); }
+  .nov-toast { position: fixed; right: 20px; bottom: 20px; z-index: 1400; display: none; gap: 12px; align-items: center; max-width: 380px; padding: 14px 16px; border-radius: 14px; background: var(--white); color: var(--text-main); border: 2px solid #F59E0B; font-size: 13.5px; }
+  .nov-toast.open { display: flex; }
+</style>
+<script>
+/* ── Novidades das Ocorrências: o que a busca automática criou e o que ela quer perguntar (tabelas do migracao-novidades.sql) ── */
+let nov = { pend: [], criadas: [], feitas: [], log: null, semTabela: false, erro: '', carregou: false, lidoEm: 0, ocupado: false, vistos: new Set() };
+const NOV_TIPOS = { possivel: ['Pode ser ocorrência', '#3B82F6'], responsavel: ['Responsável mudou', '#8B5CF6'], fechado: ['Ticket encerrado no Intelipulse', '#F59E0B'], cliente: ['Cliente não encontrado', '#DC2626'] };
+const novEsc = v => escapeHtml(String(v === null || v === undefined ? '' : v));   // o número do ticket chega como número
+const novHora = iso => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+async function novLer() {
+  nov.lidoEm = Date.now();
+  const t = () => sb.from('ocorrencia_novidades').select('*');
+  const [p, c, f, l] = await Promise.all([
+    t().eq('status', 'pendente').order('criado_em', { ascending: false }).limit(200),
+    t().eq('status', 'info').order('criado_em', { ascending: false }).limit(10),
+    t().in('status', ['aprovado', 'recusado']).order('decidido_em', { ascending: false }).limit(20),
+    sb.from('ocorrencia_busca_log').select('*').order('quando', { ascending: false }).limit(1)]);
+  const erro = p.error || c.error || f.error || l.error;
+  if (erro) {
+    nov.semTabela = /does not exist|schema cache|Could not find/i.test(erro.message); nov.erro = erro.message;
+    novPintar(); return;
+  }
+  nov.semTabela = false; nov.erro = '';
+  nov.pend = p.data || []; nov.criadas = c.data || []; nov.feitas = f.data || []; nov.log = (l.data || [])[0] || null;
+  const novos = nov.pend.filter(x => !nov.vistos.has(x.id));
+  if (novos.length) novAvisar(nov.carregou ? novos.length : nov.pend.length, nov.carregou);
+  nov.pend.forEach(x => nov.vistos.add(x.id));
+  nov.carregou = true;
+  novPintar();
+}
+function novAvisar(n, chegouAgora) {
+  const txt = n + (n === 1 ? ' novidade' : ' novidades') + ' nas Ocorrências esperando sua resposta';
+  let t = document.getElementById('nov-toast');
+  if (!t) { t = document.createElement('div'); t.id = 'nov-toast'; t.className = 'nov-toast'; t.setAttribute('aria-live', 'polite'); document.body.appendChild(t); }
+  t.innerHTML = '<span>🔔 ' + txt + '</span><button type="button" class="btn btn-sm btn-primary" onclick="novAbrir()">Ver</button><button type="button" class="btn btn-sm" onclick="novFecharAviso()">✕</button>';
+  t.classList.add('open');
+  clearTimeout(t._some); t._some = setTimeout(novFecharAviso, 20000);
+  if (chegouAgora && window.Notification && Notification.permission === 'granted') { try { new Notification('Gestão de Implantação', { body: txt }); } catch (e) {} }
+}
+function novFecharAviso() { const t = document.getElementById('nov-toast'); if (t) t.classList.remove('open'); }
+// atualiza sino, número do menu e da aba, sem redesenhar o que a pessoa está digitando
+function novPintar() {
+  const n = nov.pend.length, falhou = nov.log && !nov.log.ok;
+  const chip = document.getElementById('nov-chip');
+  if (chip) {
+    chip.style.display = nov.semTabela || !nov.carregou ? 'none' : '';
+    chip.className = 'nov-chip' + (n ? ' alerta' : '') + (falhou ? ' falhou' : '');
+    chip.innerHTML = '🔔 ' + (n ? '<b>' + n + '</b> ' + (n === 1 ? 'novidade' : 'novidades') : (falhou ? 'Busca falhou' : 'Sem novidades'));
+  }
+  const menu = document.getElementById('nov-count');
+  if (menu) { menu.textContent = n; menu.style.display = n ? '' : 'none'; }
+  const aba = document.getElementById('nov-aba-n');
+  if (aba) { aba.textContent = n; aba.style.display = n ? '' : 'none'; }
+  if (typeof activeTab !== 'undefined' && activeTab === 'pedidovenda' && pvAba === 'novidades') renderPedidoVenda();
+}
+async function novAbrir() {
+  novFecharAviso();
+  if (typeof refreshDados === 'function') await refreshDados();   // as ocorrências criadas sozinhas entram na memória
+  setTab('pedidovenda'); pvSetAba('novidades'); novLer();
+}
+
+function novCard(x) {
+  const d = x.detalhe || {}, tipo = NOV_TIPOS[x.tipo] || ['Novidade', '#3B82F6'];
+  const bt = (rotulo, decisao, forte) => '<button type="button" class="btn btn-sm' + (forte ? ' btn-primary' : '') + '" onclick="novResponder(\'' + x.id + '\',\'' + decisao + '\')"' + (nov.ocupado ? ' disabled' : '') + '>' + rotulo + '</button>';
+  let perg = '', det = '', acoes = '';
+  if (x.tipo === 'possivel') {
+    perg = 'Título “' + novEsc(x.titulo || '') + '”. Crio a ocorrência?';
+    det = (d.trecho ? '“' + novEsc(d.trecho) + '”' : 'O título fala em pedido, mas não é “Digitação de Pedidos -”.') + (d.situacao ? ' · situação: ' + novEsc(d.situacao) : '');
+    if (!x.cliente_nome) det += ' · cliente não encontrado no painel';
+    acoes = (x.cliente_nome ? bt('Sim, criar', 'sim', true) : '') + bt('Não se aplica', 'nao');
+  } else if (x.tipo === 'responsavel') {
+    perg = 'De ' + novEsc(d.de || '—') + ' para ' + novEsc(d.para || '') + '. Atualizo?';
+    det = novEsc(x.titulo || '');
+    acoes = bt('Aprovar', 'aprovar', true) + bt('Manter ' + novEsc(d.de || 'como está'), 'manter');
+  } else if (x.tipo === 'fechado') {
+    perg = 'Como encerro a ocorrência “' + novEsc(x.titulo || '') + '”?';
+    det = novEsc(d.situacao || '');
+    acoes = bt('Resolvido', 'resolvido', true) + bt('Negado', 'negado') + bt('Deixar aberta', 'deixar');
+  } else {
+    perg = 'Não achei no painel o cliente do ticket “' + novEsc(x.titulo || '') + '”.';
+    det = 'Empresa ' + novEsc(d.empresa_id) + ' do ERP: preencha o “ID da empresa no ERP” no cadastro do cliente e use Importar tickets.';
+    acoes = bt('Ciente', 'ciente', true);
+  }
+  return '<div class="nov-card" style="--nov-cor:' + tipo[1] + '"><div class="nov-tipo">' + tipo[0] + ' · #' + novEsc(x.numero) + (x.cliente_nome ? ' · ' + novEsc(x.cliente_nome) : '') + '</div>'
+    + '<div class="nov-perg">' + perg + '</div><div class="nov-det">' + det + '</div><div class="nov-acoes">' + acoes + '</div></div>';
+}
+const NOV_DECISOES = { sim: 'criada a ocorrência', nao: 'não se aplica', aprovar: 'responsável atualizado', manter: 'responsável mantido', resolvido: 'marcada como Resolvida', negado: 'marcada como Negada', deixar: 'deixada aberta', ciente: 'ciente' };
+function novTelaHtml() {
+  if (nov.semTabela) return '<div class="pv-vazio">Falta criar as tabelas das Novidades: rode o arquivo <b>migracao-novidades.sql</b> no SQL Editor do Supabase (projeto implantation).</div>';
+  if (!nov.carregou) { if (Date.now() - nov.lidoEm > 5000) novLer(); return '<div class="pv-vazio">' + (nov.erro ? novEsc(nov.erro) : 'Carregando…') + '</div>'; }
+  const l = nov.log, velha = l && Date.now() - new Date(l.quando).getTime() > 45 * 60000 && new Date().getDay() % 6 !== 0 && new Date().getHours() >= 9 && new Date().getHours() < 18;
+  let h = '<div class="nov-estado"><span>' + (l ? 'Última busca: ' + novHora(l.quando) : 'A busca automática ainda não rodou.') + ' · a cada 30 min, de segunda a sexta, das 8h às 18h</span>'
+    + (l && !l.ok ? '<span class="erro">A última busca falhou: ' + novEsc(l.erro || '') + '</span>' : (velha ? '<span class="erro">A busca automática parou de rodar.</span>' : ''))
+    + '<button type="button" class="btn btn-sm" onclick="novLer()">Atualizar</button></div>';
+  h += nov.pend.length ? nov.pend.map(novCard).join('') : '<div class="pv-vazio">Nada esperando resposta.</div>';
+  if (nov.criadas.length) h += '<h4 class="nov-titulo">Criadas sozinhas</h4>' + nov.criadas.map(x => '<div class="nov-linha"><span>#' + novEsc(x.numero) + ' · ' + novEsc(x.cliente_nome || '') + ' · ' + novEsc(x.titulo || '') + '</span><small>' + novHora(x.criado_em) + '</small></div>').join('');
+  if (nov.feitas.length) h += '<h4 class="nov-titulo">Já respondidas</h4>' + nov.feitas.map(x => '<div class="nov-linha"><span>#' + novEsc(x.numero) + ' · ' + novEsc(x.titulo || '') + ' — <b>' + novEsc(NOV_DECISOES[x.decisao] || x.decisao || '') + '</b></span><small>' + novEsc(x.decidido_por || '') + ' · ' + (x.decidido_em ? novHora(x.decidido_em) : '') + '</small><button type="button" class="btn btn-sm" onclick="novDesfazer(\'' + x.id + '\')">Voltar a perguntar</button></div>').join('');
+  return h;
+}
+
+// grava na atividade o que foi respondido e devolve o que havia antes (para o "Voltar a perguntar")
+async function novAplicar(x, decisao) {
+  const d = x.detalhe || {}, hoje = todayStr();
+  if (x.tipo === 'possivel' && decisao === 'sim') {
+    const n = String(x.numero), c = d.criar || {};
+    const ex = await sb.from('atividades').select('id,ocorrencia_ticket').eq('ocorrencia_pv', true).ilike('ocorrencia_ticket', '%' + n + '%');
+    if (ex.error) throw ex.error;
+    if ((ex.data || []).some(a => (String(a.ocorrencia_ticket).match(/\d+/g) || []).includes(n))) return { jaExistia: true };
+    const m = await sb.from('atividades').select('ordem').order('ordem', { ascending: false, nullsFirst: false }).limit(1);
+    const r = await sb.from('atividades').insert({
+      responsavel: 'Edimilson', criado_por: 'Edimilson', titulo: c.descricao || c.assunto || x.titulo, cliente_nome: x.cliente_nome, label: null, coluna: 'afazer', resolucao: '', participantes: [],
+      concluido_em: null, ordem: Number((m.data && m.data[0] && m.data[0].ordem) || 0) + 1, created_at: new Date(dataLocalISO(c.criado_em || x.criado_em) + 'T12:00:00').toISOString(),
+      ocorrencia_pv: true, ocorrencia_origem: c.origem || '', ocorrencia_ticket: n, ocorrencia_pendencia: true, ocorrencia_resumo: c.assunto || x.titulo }).select('id').single();
+    if (r.error) throw r.error;
+    return { atividade_id: r.data.id };
+  }
+  let campos = null;
+  if (x.tipo === 'responsavel' && decisao === 'aprovar') campos = { ocorrencia_origem: d.para };
+  if (x.tipo === 'fechado' && decisao === 'resolvido') campos = { ocorrencia_resolvida: true, ocorrencia_resolvida_em: hoje, ocorrencia_pendencia: false, ocorrencia_negado: false, ocorrencia_negado_em: null };
+  if (x.tipo === 'fechado' && decisao === 'negado') campos = { ocorrencia_negado: true, ocorrencia_negado_em: hoje, ocorrencia_pendencia: false, ocorrencia_resolvida: false, ocorrencia_resolvida_em: null };
+  if (!campos) return {};
+  const at = await sb.from('atividades').select(Object.keys(campos).join(',')).eq('id', x.atividade_id).maybeSingle();
+  if (at.error) throw at.error;
+  if (!at.data) throw new Error('A ocorrência não existe mais.');
+  const r = await sb.from('atividades').update(campos).eq('id', x.atividade_id);
+  if (r.error) throw r.error;
+  return { antes: at.data };
+}
+async function novResponder(id, decisao) {
+  const x = nov.pend.find(y => y.id === id); if (!x || nov.ocupado) return;
+  nov.ocupado = true; novPintar();
+  try {
+    // primeiro "pega" a pergunta: se outra pessoa já respondeu, nada é feito
+    const pego = await sb.from('ocorrencia_novidades').update({ status: ['nao', 'manter', 'deixar'].includes(decisao) ? 'recusado' : 'aprovado', decisao, decidido_por: currentPessoaNome, decidido_em: new Date().toISOString() }).eq('id', id).eq('status', 'pendente').select('id');
+    if (pego.error) throw pego.error;
+    if (!pego.data || !pego.data.length) alert('Essa novidade já foi respondida por outra pessoa.');
+    else {
+      let feito;
+      try { feito = await novAplicar(x, decisao); }
+      catch (e) { await sb.from('ocorrencia_novidades').update({ status: 'pendente', decisao: null, decidido_por: null, decidido_em: null }).eq('id', id); throw e; }
+      if (feito.atividade_id || feito.antes) {
+        const g = await sb.from('ocorrencia_novidades').update({ atividade_id: feito.atividade_id || x.atividade_id, detalhe: Object.assign({}, x.detalhe, { antes: feito.antes || null }) }).eq('id', id);
+        if (g.error) throw g.error;
+        await refreshDados();
+      }
+      if (feito.jaExistia) alert('Já existe uma ocorrência com o ticket #' + x.numero + '. Nada foi criado.');
+    }
+  } catch (e) { alert('Não consegui gravar: ' + e.message); }
+  nov.ocupado = false; await novLer();
+}
+async function novDesfazer(id) {
+  const x = nov.feitas.find(y => y.id === id); if (!x || nov.ocupado) return;
+  const d = x.detalhe || {}, apaga = x.tipo === 'possivel' && x.decisao === 'sim' && x.atividade_id;
+  if (!confirm(apaga ? 'Voltar a perguntar sobre o ticket #' + x.numero + '?\n\nA ocorrência criada por essa resposta será EXCLUÍDA (também do quadro de Atividades).' : 'Voltar a perguntar sobre o ticket #' + x.numero + '?' + (d.antes ? '\n\nA ocorrência volta ao que era antes da resposta.' : ''))) return;
+  nov.ocupado = true; novPintar();
+  try {
+    let r = null;
+    if (apaga) r = await sb.from('atividades').delete().eq('id', x.atividade_id);
+    else if (d.antes) r = await sb.from('atividades').update(d.antes).eq('id', x.atividade_id);
+    if (r && r.error) throw r.error;
+    const g = await sb.from('ocorrencia_novidades').update({ status: 'pendente', decisao: null, decidido_por: null, decidido_em: null }).eq('id', id);
+    if (g.error) throw g.error;
+    nov.vistos.add(id);   // voltou por escolha da própria pessoa: não precisa avisar
+    if (r) await refreshDados();
+  } catch (e) { alert('Não consegui desfazer: ' + e.message); }
+  nov.ocupado = false; await novLer();
+}
+
+(function () {
+  const ref = document.querySelector('.topbar .btn.btn-sm');
+  const chip = document.createElement('button');
+  chip.type = 'button'; chip.id = 'nov-chip'; chip.className = 'nov-chip'; chip.style.display = 'none'; chip.onclick = novAbrir;
+  if (ref) ref.insertAdjacentElement('afterend', chip);
+  const shell = document.getElementById('app-shell');
+  const tentar = () => { if (shell && shell.style.display !== 'none' && typeof currentPessoaNome !== 'undefined' && currentPessoaNome && !nov.ocupado && Date.now() - nov.lidoEm > 4000) novLer(); };
+  setTimeout(tentar, 4000); setTimeout(tentar, 12000);
+  setInterval(tentar, 5 * 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - nov.lidoEm > 60000) tentar(); });
 })();
 </script>
 </body>
