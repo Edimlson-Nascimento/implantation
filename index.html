@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.24.9</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.25.1</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -14662,6 +14662,8 @@ async function ocImpCriar() {
   .nov-card .nov-tipo { font-size: 12px; font-weight: 700; color: var(--gray-text); }
   .nov-card .nov-perg { font-size: 15px; font-weight: 700; margin: 2px 0 4px; overflow-wrap: anywhere; }
   .nov-card .nov-det { font-size: 13px; color: var(--gray-text); margin: 0 0 6px; overflow-wrap: anywhere; }
+  .nov-texto { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .nov-msg .nov-texto { font-size: 14px; }
   .nov-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .nov-titulo { font-size: 14px; margin: 22px 0 8px; }
   .nov-linha { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 8px 2px; border-top: 1px solid var(--border-light); font-size: 13px; }
@@ -14672,7 +14674,7 @@ async function ocImpCriar() {
 </style>
 <script>
 /* ── Novidades das Ocorrências: o que a busca automática criou e o que ela quer perguntar (tabelas do migracao-novidades.sql) ── */
-let nov = { pend: [], criadas: [], feitas: [], log: null, semTabela: false, erro: '', carregou: false, lidoEm: 0, ocupado: false, vistos: new Set() };
+let nov = { pend: [], criadas: [], feitas: [], msgs: [], log: null, semTabela: false, erro: '', carregou: false, lidoEm: 0, ocupado: false, vistos: new Set() };
 const NOV_TIPOS = { possivel: ['Pode ser ocorrência', '#3B82F6'], responsavel: ['Responsável mudou', '#8B5CF6'], fechado: ['Ticket encerrado no Intelipulse', '#F59E0B'], cliente: ['Cliente não encontrado', '#DC2626'] };
 const novEsc = v => escapeHtml(String(v === null || v === undefined ? '' : v));   // o número do ticket chega como número
 const novHora = iso => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -14680,18 +14682,19 @@ const novHora = iso => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', m
 async function novLer() {
   nov.lidoEm = Date.now();
   const t = () => sb.from('ocorrencia_novidades').select('*');
-  const [p, c, f, l] = await Promise.all([
+  const [p, c, f, l, m] = await Promise.all([
     t().eq('status', 'pendente').order('criado_em', { ascending: false }).limit(200),
     t().eq('status', 'info').order('criado_em', { ascending: false }).limit(10),
     t().in('status', ['aprovado', 'recusado']).order('decidido_em', { ascending: false }).limit(20),
-    sb.from('ocorrencia_busca_log').select('*').order('quando', { ascending: false }).limit(1)]);
-  const erro = p.error || c.error || f.error || l.error;
+    sb.from('ocorrencia_busca_log').select('*').order('quando', { ascending: false }).limit(1),
+    t().eq('status', 'mensagem').order('criado_em', { ascending: false }).limit(50)]);
+  const erro = p.error || c.error || f.error || l.error || m.error;
   if (erro) {
     nov.semTabela = /does not exist|schema cache|Could not find/i.test(erro.message); nov.erro = erro.message;
     novPintar(); return;
   }
   nov.semTabela = false; nov.erro = '';
-  nov.pend = p.data || []; nov.criadas = c.data || []; nov.feitas = f.data || []; nov.log = (l.data || [])[0] || null;
+  nov.pend = p.data || []; nov.criadas = c.data || []; nov.feitas = f.data || []; nov.log = (l.data || [])[0] || null; nov.msgs = m.data || [];
   const novos = nov.pend.filter(x => !nov.vistos.has(x.id));
   if (novos.length) novAvisar(nov.carregou ? novos.length : nov.pend.length, nov.carregou);
   nov.pend.forEach(x => nov.vistos.add(x.id));
@@ -14754,6 +14757,13 @@ function novCard(x) {
   return '<div class="nov-card" style="--nov-cor:' + tipo[1] + '"><div class="nov-tipo">' + tipo[0] + ' · #' + novEsc(x.numero) + (x.cliente_nome ? ' · ' + novEsc(x.cliente_nome) : '') + '</div>'
     + '<div class="nov-perg">' + perg + '</div><div class="nov-det">' + det + '</div><div class="nov-acoes">' + acoes + '</div></div>';
 }
+// mensagem registrada pelo conector do Duet (registro apenas: o painel não envia nada)
+function novMsg(x) {
+  const d = x.detalhe || {};
+  const topo = [novHora(x.criado_em), d.para ? 'para ' + d.para : '', x.cliente_nome || '', x.numero ? '#' + x.numero : ''].filter(Boolean).map(novEsc).join(' · ');
+  return '<div class="nov-card nov-msg" style="--nov-cor:#14B8A6"><div class="nov-tipo">' + topo + '</div><div class="nov-texto">' + novEsc(d.texto || x.titulo || '') + '</div>'
+    + (d.resposta ? '<div class="nov-det">Resposta: <span class="nov-texto">' + novEsc(d.resposta) + '</span></div>' : '') + '</div>';
+}
 const NOV_DECISOES = { sim: 'criada a ocorrência', nao: 'não se aplica', aprovar: 'responsável atualizado', manter: 'responsável mantido', resolvido: 'marcada como Resolvida', negado: 'marcada como Negada', deixar: 'deixada aberta', ciente: 'ciente' };
 function novTelaHtml() {
   if (nov.semTabela) return '<div class="pv-vazio">Falta criar as tabelas das Novidades: rode o arquivo <b>migracao-novidades.sql</b> no SQL Editor do Supabase (projeto implantation).</div>';
@@ -14763,6 +14773,7 @@ function novTelaHtml() {
     + (l && !l.ok ? '<span class="erro">A última busca falhou: ' + novEsc(l.erro || '') + '</span>' : (velha ? '<span class="erro">A busca automática parou de rodar.</span>' : ''))
     + '<button type="button" class="btn btn-sm" onclick="novLer()">Atualizar</button></div>';
   h += nov.pend.length ? nov.pend.map(novCard).join('') : '<div class="pv-vazio">Nada esperando resposta.</div>';
+  if (nov.msgs.length) h += '<h4 class="nov-titulo">Mensagens registradas</h4>' + nov.msgs.map(novMsg).join('');
   if (nov.criadas.length) h += '<h4 class="nov-titulo">Criadas sozinhas</h4>' + nov.criadas.map(x => '<div class="nov-linha"><span>#' + novEsc(x.numero) + ' · ' + novEsc(x.cliente_nome || '') + ' · ' + novEsc(x.titulo || '') + '</span><small>' + novHora(x.criado_em) + '</small></div>').join('');
   if (nov.feitas.length) h += '<h4 class="nov-titulo">Já respondidas</h4>' + nov.feitas.map(x => '<div class="nov-linha"><span>#' + novEsc(x.numero) + ' · ' + novEsc(x.titulo || '') + ' — <b>' + novEsc(NOV_DECISOES[x.decisao] || x.decisao || '') + '</b></span><small>' + novEsc(x.decidido_por || '') + ' · ' + (x.decidido_em ? novHora(x.decidido_em) : '') + '</small><button type="button" class="btn btn-sm" onclick="novDesfazer(\'' + x.id + '\')">Voltar a perguntar</button></div>').join('');
   return h;
