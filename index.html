@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.25.1</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.26.1</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -1513,12 +1513,13 @@
       </div>
     </div>
     <nav class="sidebar-nav">
+      <button class="nav-item" id="tab-central" onclick="setTab('central')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13l2.5-8h11L20 13v6H4zM4 13h5l1 2h4l1-2h5"/></svg>Central <span class="badge-count alerta" id="nov-count" title="Esperando sua resposta na Central" style="display:none">0</span></button>
       <button class="nav-item" id="tab-calendario" onclick="setTab('calendario')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"/></svg>Agenda <span class="badge-count" id="calendario-count">0</span></button>
       <button class="nav-item" id="tab-clientes" onclick="setTab('clientes')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 19v-1a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v1M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM20 19v-1a4 4 0 0 0-3-3.8"/></svg>Clientes</button>
       <button class="nav-item" id="tab-pendencias" onclick="setTab('pendencias')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l2 2 4-4M5 4h14v16H5z"/></svg>Pendências <span class="badge-count" id="pendencias-count" title="Clientes ainda não contatados hoje">0</span></button>
       <button class="nav-item active" id="tab-atividades" onclick="setTab('atividades')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v6h-4z"/></svg>Atividades</button>
       <button class="nav-item" id="tab-backlog" onclick="setTab('backlog')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h9"/></svg>Backlog</button>
-      <button class="nav-item" id="tab-pedidovenda" onclick="setTab('pedidovenda')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/></svg>Digitação de pedido <span class="badge-count alerta" id="nov-count" title="Novidades das Ocorrências esperando resposta" style="display:none">0</span></button>
+      <button class="nav-item" id="tab-pedidovenda" onclick="setTab('pedidovenda')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/></svg>Digitação de pedido</button>
       <button class="nav-item" id="tab-buscar" onclick="setTab('buscar')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar</button>
       <button class="nav-item" id="tab-desempenho" style="display:none" onclick="setTab('desempenho')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l5-5 4 3 7-8M15 7h5v5"/></svg>Desempenho</button>
     </nav>
@@ -1529,12 +1530,15 @@
     <div class="topbar">
       <div class="header-sub" id="header-date"></div>
       <button class="btn btn-sm" onclick="withLock(this, refreshDados)" title="Recarrega os dados do servidor (útil pra ver o que outras pessoas lançaram)">🔄 Atualizar</button>
+      <button type="button" class="ce-chip" id="ce-central" onclick="setTab('central')" title="O que espera sua resposta e o que já aconteceu">📥 Central</button>
+      <span class="ce-sis"><button type="button" class="ce-chip" id="ce-sis" aria-expanded="false" onclick="sisAbrir(event)"><span class="ce-dot"></span>Sistema</button><div class="ce-pop" id="ce-pop" onclick="event.stopPropagation()"></div></span>
       <div class="stats-row" id="stats-row"></div>
       <button class="btn btn-green" id="btn-novo-cliente" onclick="openModal(null)" style="display:none;">+ Novo Cliente</button>
       <button type="button" class="btn-tema-topo" id="theme-toggle-btn" onclick="toggleTheme()" title="Alternar tema claro/escuro" aria-label="Alternar tema claro/escuro">🌙</button>
     </div>
 
     <main>
+  <section id="view-central" style="display:none"></section>
   <section id="view-clientes" style="display:none">
     <div id="cli-resumo"></div>
     <div class="toolbar">
@@ -2768,6 +2772,8 @@ function setTab(tab) {
   document.getElementById('tab-etapas').classList.toggle('active', tab === 'etapas');
   document.getElementById('tab-atividades').classList.toggle('active', tab === 'atividades' || tab === 'resumo' || tab === 'indicadores');
   document.getElementById('tab-buscar').classList.toggle('active', tab === 'buscar');
+  document.getElementById('tab-central').classList.toggle('active', tab === 'central');
+  document.getElementById('view-central').style.display = tab === 'central' ? '' : 'none';
   document.getElementById('tab-backlog').classList.toggle('active', tab === 'backlog');
   document.getElementById('view-backlog').style.display = tab === 'backlog' ? '' : 'none';
   document.getElementById('tab-pedidovenda').classList.toggle('active', tab === 'pedidovenda');
@@ -2813,6 +2819,7 @@ function render() {
   else if (activeTab === 'pedidovenda') renderPedidoVenda();
   else if (activeTab === 'buscar') {}
   else if (activeTab === 'desempenho') renderDesempenho();
+  else if (activeTab === 'central') renderCentral();
   else renderResumo();
 }
 
@@ -10714,7 +10721,6 @@ function renderPedidoVenda() {
   if (!el) return;
   if (pvAba === 'ocorrencias') { el.innerHTML = pvAbasHtml() + ocTelaHtml(); return; }
   if (pvAba === 'guia') { guiaRender(el); return; }
-  if (pvAba === 'novidades') { el.innerHTML = pvAbasHtml() + novTelaHtml(); return; }
   if (pvAba === 'pedidos') { el.innerHTML = pvAbasHtml() + pdVisaoHtml() + (pdVisao === 'adocao' ? adTelaHtml() : pdTelaHtml()); return; }
   if (pvDados === null) {
     if (!pvCarregando) pvCarregar();
@@ -11378,7 +11384,6 @@ function pvAbasHtml() {
   return '<div class="pv-abas">'
     + '<button type="button" class="pv-aba' + (pvAba === 'andamento' ? ' on' : '') + '" onclick="pvSetAba(\'andamento\')">Andamento do módulo</button>'
     + '<button type="button" class="pv-aba' + (pvAba === 'ocorrencias' ? ' on' : '') + '" onclick="pvSetAba(\'ocorrencias\')">Ocorrências' + (n ? '<span class="pv-aba-n">' + n + '</span>' : '') + '</button>'
-    + '<button type="button" class="pv-aba' + (pvAba === 'novidades' ? ' on' : '') + '" onclick="pvSetAba(\'novidades\')">Novidades<span class="pv-aba-n" id="nov-aba-n"' + (nov.pend.length ? '' : ' style="display:none"') + '>' + nov.pend.length + '</span></button>'
     + '<button type="button" class="pv-aba' + (pvAba === 'pedidos' ? ' on' : '') + '" onclick="pvSetAba(\'pedidos\')">Pedidos</button>'
     + '<button type="button" class="pv-aba' + (pvAba === 'guia' ? ' on' : '') + '" onclick="pvSetAba(\'guia\')">Guia</button></div>';
 }
@@ -12843,10 +12848,6 @@ function adSoloPintar() {
   .uso-segb button { border: 0; background: transparent; color: var(--text-muted); font: inherit; font-size: 13px; font-weight: 600; padding: 8px 16px; cursor: pointer; }
   .uso-segb button.on { background: var(--navy); color: var(--on-navy, #fff); }
   .uso-nota { font-size: 12px; color: var(--text-muted); }
-  .uso-noite { margin-left: auto; max-width: 440px; display: flex; flex-direction: column; gap: 3px; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--border-light); border-left-width: 4px; font-size: 12px; color: var(--text-main); background: var(--white); }
-  .uso-noite b { font-size: 13px; }
-  .uso-noite.ok { border-color: rgba(34,197,94,.55); border-left-color: #22C55E; }
-  .uso-noite.falha { border-color: rgba(245,158,11,.55); border-left-color: #F59E0B; background: rgba(245,158,11,.12); }
   #uso-wrap { display: none; }
   #view-pendencias.uso-on #uso-wrap { display: block; }
   #view-pendencias.uso-on #pend-resumo, #view-pendencias.uso-on #pendencias-cards-wrap, #view-pendencias.uso-on #pend-analistas-cards { display: none !important; }
@@ -13177,13 +13178,13 @@ function pulsoCausa(msg) {
   if (/connect|ECONN|ENOTFOUND|password|max clients|secrets/i.test(msg)) return 'não consegui conectar no banco do Intelipulse';
   return 'erro não previsto';
 }
-function pulsoCriticaNoite(agora = new Date()) {   // { ok, texto } ou null
-  if (!pulsoBanco || pulsoNoiteUlt === undefined) return null;
+function pulsoCriticaNoite(agora = new Date(), ult = pulsoBanco ? pulsoNoiteUlt : undefined) {   // { ok, texto } ou null
+  if (ult === undefined) return null;
   const noite = new Date(agora); noite.setHours(23, 0, 0, 0);
   if (agora.getTime() < noite.getTime() + 55 * 60000) noite.setDate(noite.getDate() - 1);   // a noite que já deveria ter terminado
   const dia = d => formatDate(dataLocalISO(d.toISOString())).slice(0, 5);
-  if (!pulsoNoiteUlt) return { ok: null, texto: 'A primeira leitura automática ainda não rodou. O resultado aparece aqui depois das 23h55.' };
-  const q = new Date(pulsoNoiteUlt.quando), r = pulsoNoiteUlt.resultado || {};
+  if (!ult) return { ok: null, texto: 'A primeira leitura automática ainda não rodou. O resultado aparece aqui depois das 23h55.' };
+  const q = new Date(ult.quando), r = ult.resultado || {};
   if (q < noite) return { ok: false, texto: 'A leitura da noite de ' + dia(noite) + ' não rodou (a última foi ' + pulsoQuando(q.getTime()) + '). Causas prováveis: agendamento desligado, chave errada no SQL, função não publicada ou Supabase pausado.' };
   const probs = [];
   (r.erros || []).slice(0, 5).forEach(m => probs.push(pulsoCausa(String(m)) + ' (' + String(m).slice(0, 160) + ')'));
@@ -13364,13 +13365,6 @@ function usoRender() {
     + '<div class="uso-atualizar"><button type="button" onclick="usoAtualizar()"' + (lendo ? ' disabled' : '') + ' title="Refaz o dia de hoje e lê de novo a situação atual no banco do Intelipulse">' + (lendo ? '⏳ Lendo…' : '🔄 Atualizar leitura') + '</button><small>' + escapeHtml(status) + '</small></div></div>'
     + '<div class="bk-eq-bar">' + bar + '</div>'
     + '<div class="bk-eq-leg"><span><i style="background:' + USO_COR.U + '"></i>Usa: ' + nomes(cv.U) + '</span><span><i style="background:' + USO_COR.P + '"></i>Em parte: ' + nomes(cv.P) + '</span><span><i style="background:' + USO_COR.N + '"></i>Não usa: ' + nomes(cv.N) + '</span></div></div>';
-  const cn = pulsoCriticaNoite();
-  const noiteEl = document.getElementById('uso-noite');
-  if (noiteEl) {
-    noiteEl.className = 'uso-noite ' + (!cn || cn.ok === null ? 'neutro' : cn.ok ? 'ok' : 'falha');
-    noiteEl.innerHTML = cn ? '<b>' + (cn.ok === null ? '🕚' : cn.ok ? '✅' : '⚠️') + ' Leitura das 23h</b><span>' + escapeHtml(cn.texto) + '</span>' : '';
-    noiteEl.style.display = cn ? '' : 'none';
-  }
   const th = '<tr><th>Cliente</th>' + USO_TAB.map(x => '<th title="' + escapeHtml(x[2]) + '">' + x[1] + '</th>').join('') + '</tr>';
   const corpo = linhas.map(({ c, e, emp, r }) => {
     let celulas, sub;
@@ -13447,7 +13441,7 @@ function usoAplicar() {
   if (!sec || !seg) return;
   const pode = usoPode(), on = pode && usoVisao;
   seg.style.display = pode ? '' : 'none';
-  if (pode) seg.innerHTML = '<div class="uso-segb"><button type="button" class="' + (on ? '' : 'on') + '" onclick="usoSetVisao(false)">Pendências</button><button type="button" class="' + (on ? 'on' : '') + '" onclick="usoSetVisao(true)">Pulso</button></div>' + (on ? '<span class="uso-nota"><b>Pulso</b> · o cliente está usando o que entregamos? · leitura direto do banco do Intelipulse</span><div class="uso-noite" id="uso-noite" style="display:none"></div>' : '');
+  if (pode) seg.innerHTML = '<div class="uso-segb"><button type="button" class="' + (on ? '' : 'on') + '" onclick="usoSetVisao(false)">Pendências</button><button type="button" class="' + (on ? 'on' : '') + '" onclick="usoSetVisao(true)">Pulso</button></div>' + (on ? '<span class="uso-nota"><b>Pulso</b> · o cliente está usando o que entregamos? · leitura direto do banco do Intelipulse</span>' : '');
   sec.classList.toggle('uso-on', on);
   if (!on) return;
   usoRender(); usoCarregar();
@@ -14516,13 +14510,6 @@ async function ocImpCriar() {
   .pend-baixa .pb-item.feita span { opacity: .6; text-decoration: line-through; }
 </style>
 <style id="saude-banco-css">
-  .sb-chip { display: inline-flex; align-items: center; gap: 7px; font: inherit; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-light, rgba(127,127,127,.3)); background: var(--white); color: var(--text-main); cursor: pointer; white-space: nowrap; }
-  .sb-chip:hover { border-color: var(--text-main); }
-  .sb-dot { width: 9px; height: 9px; border-radius: 50%; background: #94A3B8; flex: none; }
-  .sb-chip.ok .sb-dot { background: #00C853; }
-  .sb-chip.lento .sb-dot { background: #F59E0B; }
-  .sb-chip.fora .sb-dot { background: #DC2626; }
-  .sb-chip.velho .sb-dot { background: #94A3B8; }
   #sb-overlay { position: fixed; inset: 0; background: rgba(2,31,51,.55); z-index: 9500; display: none; align-items: center; justify-content: center; padding: 16px; }
   #sb-overlay.open { display: flex; }
   .sb-box { background: var(--white); color: var(--text-main); border-radius: 14px; width: min(860px, 100%); max-height: 92vh; overflow-y: auto; padding: 20px 22px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
@@ -14540,7 +14527,7 @@ async function ocImpCriar() {
 <script>
 (function () {
   var JANELA_H = 24, LIMITE_MS = 3000, RELER_MS = 120000, VELHO_MIN = 8;
-  var linhas = [], erroLeitura = null, chip = null;
+  var linhas = [], erroLeitura = null;
   function fmtS(ms) { return ms == null ? '—' : (ms / 1000).toFixed(1).replace('.', ',') + ' s'; }
   function hhmm(d) { return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
   function situacao() {
@@ -14554,13 +14541,8 @@ async function ocImpCriar() {
     if (u.lento) return { cls: 'lento', txt: 'Banco: lento', dica: base };
     return { cls: 'ok', txt: 'Banco: normal', dica: base };
   }
-  function pintarChip() {
-    if (!chip) return;
-    var s = situacao();
-    chip.className = 'sb-chip ' + s.cls;
-    chip.innerHTML = '<span class="sb-dot"></span>' + s.txt;
-    chip.title = s.dica + ' — clique para ver as últimas 24 horas.';
-  }
+  function pintarChip() { if (window.cePintar) window.cePintar(); }
+  window.sbSituacao = situacao;
   async function ler() {
     try {
       var desde = new Date(Date.now() - JANELA_H * 3600000).toISOString();
@@ -14636,11 +14618,6 @@ async function ocImpCriar() {
     ov.addEventListener('click', function (e) { if (e.target === ov) sbFechar(); });
     document.body.appendChild(ov);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') sbFechar(); });
-    var ref = document.querySelector('.topbar .btn.btn-sm');
-    chip = document.createElement('button');
-    chip.type = 'button'; chip.className = 'sb-chip velho'; chip.onclick = window.sbAbrir;
-    chip.innerHTML = '<span class="sb-dot"></span>Banco: …';
-    if (ref) ref.insertAdjacentElement('afterend', chip);
     var shell = document.getElementById('app-shell');
     function tentar() { if (shell && shell.style.display !== 'none' && !document.hidden) ler(); else pintarChip(); }
     setInterval(tentar, RELER_MS);
@@ -14651,29 +14628,53 @@ async function ocImpCriar() {
 })();
 </script>
 <style id="nov-css">
-  .nov-chip { display: inline-flex; align-items: center; gap: 7px; font: inherit; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-light); background: var(--white); color: var(--text-main); cursor: pointer; white-space: nowrap; }
-  .nov-chip:hover { border-color: var(--text-main); }
-  .nov-chip b { background: #F59E0B; color: #1F1300; border-radius: 999px; padding: 0 8px; font-size: 12px; }
-  .nov-chip.alerta { background: rgba(245,158,11,.16); border-color: #F59E0B; }
-  .nov-chip.falhou { border-color: var(--red); color: var(--red); }
-  .nov-estado { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 0 0 14px; font-size: 13px; color: var(--gray-text); }
-  .nov-estado .erro { color: var(--red); font-weight: 600; }
+  .ce-chip { display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 12px; font-weight: 700; padding: 6px 13px; border-radius: 999px; border: 1px solid var(--border-light); background: var(--white); color: var(--text-main); cursor: pointer; white-space: nowrap; }
+  .ce-chip:hover { border-color: var(--text-main); }
+  .ce-chip.pede, .ce-chip.atencao { border-color: #F59E0B; background: rgba(245,158,11,.14); }
+  .ce-chip.falha { border-color: var(--red); background: rgba(220,38,38,.14); }
+  .ce-chip b { background: #F59E0B; color: #1F1300; border-radius: 999px; padding: 0 8px; }
+  .ce-dot { width: 9px; height: 9px; border-radius: 50%; background: #94A3B8; flex: none; }
+  .ok > .ce-dot { background: #00C853; }
+  .atencao > .ce-dot { background: #F59E0B; }
+  .falha > .ce-dot { background: #DC2626; }
+  .ce-sis { position: relative; }
+  .ce-pop { display: none; position: absolute; top: calc(100% + 8px); left: 0; z-index: 1500; width: min(380px, calc(100vw - 24px)); background: var(--white); color: var(--text-main); border: 1px solid var(--border-light); border-radius: 14px; padding: 6px 16px 10px; box-shadow: 0 16px 40px rgba(0,0,0,.35); font-size: 13px; text-align: left; }
+  .ce-pop.open { display: block; }
+  .ce-pop h4 { font-size: 13.5px; margin: 10px 0 4px; }
+  .ce-sl { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--border-light); }
+  .ce-sl > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .ce-sl small { display: block; color: var(--gray-text); font-size: 12px; }
+  .ce-sl button { border: 0; background: none; padding: 0; font: inherit; font-size: 12px; text-decoration: underline; color: inherit; cursor: pointer; white-space: nowrap; }
+  .ce-h { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; }
+  .ce-h h2 { margin: 0; font-size: 22px; }
+  .ce-h span { font-size: 13px; color: var(--gray-text); }
+  .ce-sec { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 22px 0 10px; }
+  .ce-sec h3 { margin: 0; font-size: 15px; }
+  .ce-filtros { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .ce-filtros button, .ce-filtros select { font: inherit; font-size: 12.5px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border-light); background: transparent; color: var(--text-main); cursor: pointer; }
+  .ce-filtros select { background: var(--white); }
+  .ce-filtros button.on { background: var(--text-main); color: var(--white); border-color: var(--text-main); font-weight: 700; }
+  .ce-hist { background: var(--white); border: 1px solid var(--border-light); border-radius: 14px; overflow: hidden; }
+  .ce-dia { padding: 8px 16px; font-size: 12px; font-weight: 800; color: var(--gray-text); background: rgba(127,127,127,.09); }
+  .ce-l { display: grid; grid-template-columns: 46px 92px minmax(0,1fr) auto; gap: 12px; align-items: center; padding: 10px 16px; border-top: 1px solid var(--border-light); font-size: 13px; }
+  .ce-l time { color: var(--gray-text); font-variant-numeric: tabular-nums; }
+  .ce-tag { font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 2px 10px; text-align: center; border: 1px solid var(--ce-cor); background: rgba(127,127,127,.08); }
+  .ce-t { min-width: 0; overflow-wrap: anywhere; }
+  .ce-t small { color: var(--gray-text); }
+  .ce-t summary { cursor: pointer; }
+  .ce-t details > div { white-space: pre-wrap; margin-top: 6px; color: var(--gray-text); }
+  @media (max-width: 700px) { .ce-l { grid-template-columns: 46px minmax(0,1fr); } .ce-l .ce-t, .ce-l > span:last-child { grid-column: 1 / -1; } }
   .nov-card { background: var(--white); border: 1px solid var(--border-light); border-left: 4px solid var(--nov-cor, #3B82F6); border-radius: 12px; padding: 12px 16px; margin: 0 0 10px; }
   .nov-card .nov-tipo { font-size: 12px; font-weight: 700; color: var(--gray-text); }
   .nov-card .nov-perg { font-size: 15px; font-weight: 700; margin: 2px 0 4px; overflow-wrap: anywhere; }
   .nov-card .nov-det { font-size: 13px; color: var(--gray-text); margin: 0 0 6px; overflow-wrap: anywhere; }
   .nov-texto { white-space: pre-wrap; overflow-wrap: anywhere; }
-  .nov-msg .nov-texto { font-size: 14px; }
   .nov-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-  .nov-titulo { font-size: 14px; margin: 22px 0 8px; }
-  .nov-linha { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 8px 2px; border-top: 1px solid var(--border-light); font-size: 13px; }
-  .nov-linha span:first-child { margin-right: auto; overflow-wrap: anywhere; min-width: 0; }
-  .nov-linha small { color: var(--gray-text); }
   .nov-toast { position: fixed; right: 20px; bottom: 20px; z-index: 1400; display: none; gap: 12px; align-items: center; max-width: 380px; padding: 14px 16px; border-radius: 14px; background: var(--white); color: var(--text-main); border: 2px solid #F59E0B; font-size: 13.5px; }
   .nov-toast.open { display: flex; }
 </style>
 <script>
-/* ── Novidades das Ocorrências: o que a busca automática criou e o que ela quer perguntar (tabelas do migracao-novidades.sql) ── */
+/* ── Central: o que espera resposta (perguntas da busca automática e campanhas em risco), o histórico, e o quadro Sistema (tabelas do migracao-novidades.sql) ── */
 let nov = { pend: [], criadas: [], feitas: [], msgs: [], log: null, semTabela: false, erro: '', carregou: false, lidoEm: 0, ocupado: false, vistos: new Set() };
 const NOV_TIPOS = { possivel: ['Pode ser ocorrência', '#3B82F6'], responsavel: ['Responsável mudou', '#8B5CF6'], fechado: ['Ticket encerrado no Intelipulse', '#F59E0B'], cliente: ['Cliente não encontrado', '#DC2626'] };
 const novEsc = v => escapeHtml(String(v === null || v === undefined ? '' : v));   // o número do ticket chega como número
@@ -14684,8 +14685,8 @@ async function novLer() {
   const t = () => sb.from('ocorrencia_novidades').select('*');
   const [p, c, f, l, m] = await Promise.all([
     t().eq('status', 'pendente').order('criado_em', { ascending: false }).limit(200),
-    t().eq('status', 'info').order('criado_em', { ascending: false }).limit(10),
-    t().in('status', ['aprovado', 'recusado']).order('decidido_em', { ascending: false }).limit(20),
+    t().eq('status', 'info').order('criado_em', { ascending: false }).limit(50),
+    t().in('status', ['aprovado', 'recusado']).order('decidido_em', { ascending: false }).limit(50),
     sb.from('ocorrencia_busca_log').select('*').order('quando', { ascending: false }).limit(1),
     t().eq('status', 'mensagem').order('criado_em', { ascending: false }).limit(50)]);
   const erro = p.error || c.error || f.error || l.error || m.error;
@@ -14702,7 +14703,7 @@ async function novLer() {
   novPintar();
 }
 function novAvisar(n, chegouAgora) {
-  const txt = n + (n === 1 ? ' novidade' : ' novidades') + ' nas Ocorrências esperando sua resposta';
+  const txt = n + (n === 1 ? ' novidade' : ' novidades') + ' nas Ocorrências esperando sua resposta na Central';
   let t = document.getElementById('nov-toast');
   if (!t) { t = document.createElement('div'); t.id = 'nov-toast'; t.className = 'nov-toast'; t.setAttribute('aria-live', 'polite'); document.body.appendChild(t); }
   t.innerHTML = '<span>🔔 ' + txt + '</span><button type="button" class="btn btn-sm btn-primary" onclick="novAbrir()">Ver</button><button type="button" class="btn btn-sm" onclick="novFecharAviso()">✕</button>';
@@ -14711,25 +14712,15 @@ function novAvisar(n, chegouAgora) {
   if (chegouAgora && window.Notification && Notification.permission === 'granted') { try { new Notification('Gestão de Implantação', { body: txt }); } catch (e) {} }
 }
 function novFecharAviso() { const t = document.getElementById('nov-toast'); if (t) t.classList.remove('open'); }
-// atualiza sino, número do menu e da aba, sem redesenhar o que a pessoa está digitando
+// atualiza o botão Central, o número do menu e o Sistema; redesenha a Central se ela estiver aberta
 function novPintar() {
-  const n = nov.pend.length, falhou = nov.log && !nov.log.ok;
-  const chip = document.getElementById('nov-chip');
-  if (chip) {
-    chip.style.display = nov.semTabela || !nov.carregou ? 'none' : '';
-    chip.className = 'nov-chip' + (n ? ' alerta' : '') + (falhou ? ' falhou' : '');
-    chip.innerHTML = '🔔 ' + (n ? '<b>' + n + '</b> ' + (n === 1 ? 'novidade' : 'novidades') : (falhou ? 'Busca falhou' : 'Sem novidades'));
-  }
-  const menu = document.getElementById('nov-count');
-  if (menu) { menu.textContent = n; menu.style.display = n ? '' : 'none'; }
-  const aba = document.getElementById('nov-aba-n');
-  if (aba) { aba.textContent = n; aba.style.display = n ? '' : 'none'; }
-  if (typeof activeTab !== 'undefined' && activeTab === 'pedidovenda' && pvAba === 'novidades') renderPedidoVenda();
+  cePintar();
+  if (typeof activeTab !== 'undefined' && activeTab === 'central') renderCentral();
 }
 async function novAbrir() {
   novFecharAviso();
   if (typeof refreshDados === 'function') await refreshDados();   // as ocorrências criadas sozinhas entram na memória
-  setTab('pedidovenda'); pvSetAba('novidades'); novLer();
+  setTab('central'); novLer();
 }
 
 function novCard(x) {
@@ -14757,26 +14748,108 @@ function novCard(x) {
   return '<div class="nov-card" style="--nov-cor:' + tipo[1] + '"><div class="nov-tipo">' + tipo[0] + ' · #' + novEsc(x.numero) + (x.cliente_nome ? ' · ' + novEsc(x.cliente_nome) : '') + '</div>'
     + '<div class="nov-perg">' + perg + '</div><div class="nov-det">' + det + '</div><div class="nov-acoes">' + acoes + '</div></div>';
 }
-// mensagem registrada pelo conector do Duet (registro apenas: o painel não envia nada)
-function novMsg(x) {
-  const d = x.detalhe || {};
-  const topo = [novHora(x.criado_em), d.para ? 'para ' + d.para : '', x.cliente_nome || '', x.numero ? '#' + x.numero : ''].filter(Boolean).map(novEsc).join(' · ');
-  return '<div class="nov-card nov-msg" style="--nov-cor:#14B8A6"><div class="nov-tipo">' + topo + '</div><div class="nov-texto">' + novEsc(d.texto || x.titulo || '') + '</div>'
-    + (d.resposta ? '<div class="nov-det">Resposta: <span class="nov-texto">' + novEsc(d.resposta) + '</span></div>' : '') + '</div>';
-}
 const NOV_DECISOES = { sim: 'criada a ocorrência', nao: 'não se aplica', aprovar: 'responsável atualizado', manter: 'responsável mantido', resolvido: 'marcada como Resolvida', negado: 'marcada como Negada', deixar: 'deixada aberta', ciente: 'ciente' };
-function novTelaHtml() {
-  if (nov.semTabela) return '<div class="pv-vazio">Falta criar as tabelas das Novidades: rode o arquivo <b>migracao-novidades.sql</b> no SQL Editor do Supabase (projeto implantation).</div>';
-  if (!nov.carregou) { if (Date.now() - nov.lidoEm > 5000) novLer(); return '<div class="pv-vazio">' + (nov.erro ? novEsc(nov.erro) : 'Carregando…') + '</div>'; }
-  const l = nov.log, velha = l && Date.now() - new Date(l.quando).getTime() > 45 * 60000 && new Date().getDay() % 6 !== 0 && new Date().getHours() >= 9 && new Date().getHours() < 18;
-  let h = '<div class="nov-estado"><span>' + (l ? 'Última busca: ' + novHora(l.quando) : 'A busca automática ainda não rodou.') + ' · a cada 30 min, de segunda a sexta, das 8h às 18h</span>'
-    + (l && !l.ok ? '<span class="erro">A última busca falhou: ' + novEsc(l.erro || '') + '</span>' : (velha ? '<span class="erro">A busca automática parou de rodar.</span>' : ''))
-    + '<button type="button" class="btn btn-sm" onclick="novLer()">Atualizar</button></div>';
-  h += nov.pend.length ? nov.pend.map(novCard).join('') : '<div class="pv-vazio">Nada esperando resposta.</div>';
-  if (nov.msgs.length) h += '<h4 class="nov-titulo">Mensagens registradas</h4>' + nov.msgs.map(novMsg).join('');
-  if (nov.criadas.length) h += '<h4 class="nov-titulo">Criadas sozinhas</h4>' + nov.criadas.map(x => '<div class="nov-linha"><span>#' + novEsc(x.numero) + ' · ' + novEsc(x.cliente_nome || '') + ' · ' + novEsc(x.titulo || '') + '</span><small>' + novHora(x.criado_em) + '</small></div>').join('');
-  if (nov.feitas.length) h += '<h4 class="nov-titulo">Já respondidas</h4>' + nov.feitas.map(x => '<div class="nov-linha"><span>#' + novEsc(x.numero) + ' · ' + novEsc(x.titulo || '') + ' — <b>' + novEsc(NOV_DECISOES[x.decisao] || x.decisao || '') + '</b></span><small>' + novEsc(x.decidido_por || '') + ' · ' + (x.decidido_em ? novHora(x.decidido_em) : '') + '</small><button type="button" class="btn btn-sm" onclick="novDesfazer(\'' + x.id + '\')">Voltar a perguntar</button></div>').join('');
-  return h;
+let ceFiltro = 'tudo', ceCliente = '';
+const ceAbertas = new Set();   // mensagens abertas: continuam abertas quando a tela se redesenha
+const cePendentes = () => nov.pend.length + campAlertas().length;
+const ceDia = iso => { const d = new Date(iso), t = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }); return d.toDateString() === new Date().toDateString() ? 'Hoje, ' + t : d.toDateString() === new Date(Date.now() - 864e5).toDateString() ? 'Ontem, ' + t : t; };
+// histórico: mensagens registradas pelo conector do Duet (só registro: o painel não envia nada), ocorrências criadas sozinhas e perguntas respondidas
+function ceHistorico() {
+  const lin = [];
+  nov.msgs.forEach(x => {
+    const d = x.detalhe || {}, texto = String(d.texto || x.titulo || '');
+    const topo = (d.para ? 'Para <b>' + novEsc(d.para) + '</b>' : 'Mensagem') + (x.cliente_nome ? ' · ' + novEsc(x.cliente_nome) : '') + (x.numero ? ' · #' + novEsc(x.numero) : '');
+    lin.push({ quando: x.criado_em, tipo: 'msg', cli: x.cliente_nome, tag: 'Mensagem', cor: '#14B8A6', acao: '',
+      html: '<details' + (ceAbertas.has(x.id) ? ' open' : '') + ' ontoggle="ceAbriu(\'' + x.id + '\', this.open)"><summary>' + topo + ' — ' + novEsc(texto.split('\n')[0].slice(0, 120)) + '</summary><div>' + novEsc(texto) + (d.resposta ? '\n\nResposta: ' + novEsc(d.resposta) : '') + '</div></details>' });
+  });
+  nov.criadas.forEach(x => lin.push({ quando: x.criado_em, tipo: 'ticket', cli: x.cliente_nome, tag: 'Criada', cor: '#3B82F6', acao: '',
+    html: '#' + novEsc(x.numero) + ' · ' + novEsc(x.cliente_nome || '') + ' · ' + novEsc(x.titulo || '') + ' <small>(criada sozinha pela busca)</small>' }));
+  nov.feitas.forEach(x => lin.push({ quando: x.decidido_em || x.criado_em, tipo: 'ticket', cli: x.cliente_nome, tag: 'Respondida', cor: '#8B5CF6',
+    html: '#' + novEsc(x.numero) + ' · ' + novEsc(x.titulo || '') + ' — <b>' + novEsc(NOV_DECISOES[x.decisao] || x.decisao || '') + '</b> <small>· ' + novEsc(x.decidido_por || '') + '</small>',
+    acao: '<button type="button" class="btn btn-sm" onclick="novDesfazer(\'' + x.id + '\')"' + (nov.ocupado ? ' disabled' : '') + '>Voltar a perguntar</button>' }));
+  return lin.sort((a, b) => new Date(b.quando) - new Date(a.quando));
+}
+function ceCampanhaHtml(a) {
+  const x = a.x, vencida = x.validade && x.validade < campAgora();
+  return '<div class="nov-card" style="--nov-cor:#DC2626"><div class="nov-tipo">Campanha não termina a tempo · ' + novEsc(a.c.nome) + '</div><div class="nov-perg">' + novEsc(x.nome) + '</div>'
+    + '<div class="nov-det">Cerca de ' + campNum(x.sobra) + ' mensagens ' + (vencida ? 'ainda estão na fila e a validade já passou' : 'sairiam depois da validade') + (x.validade ? ' (' + campQuando(x.validade) + ')' : '') + '.</div>'
+    + '<div class="nov-acoes"><button type="button" class="btn btn-sm btn-primary" title="Não avisar mais hoje sobre esta campanha" onclick="campMarcar(\'' + x.id + '\', true)">✓ Ciente</button><button type="button" class="btn btn-sm" onclick="campAbrir(\'' + a.c.id + '\')">Ver no Pulso</button></div></div>';
+}
+function renderCentral() {
+  const v = document.getElementById('view-central'); if (!v) return;
+  if (!nov.carregou && !nov.semTabela && Date.now() - nov.lidoEm > 5000) novLer();
+  const camps = campAlertas().map(ceCampanhaHtml).join('');
+  let h = '<div class="ce-h"><h2>Central</h2><span>o que espera sua resposta e o que já aconteceu</span></div>'
+    + '<div class="ce-sec"><h3>Para resolver (' + cePendentes() + ')</h3></div>';
+  if (nov.semTabela) h += camps + '<div class="pv-vazio">Falta criar as tabelas das Novidades: rode o arquivo <b>migracao-novidades.sql</b> no SQL Editor do Supabase (projeto implantation).</div>';
+  else if (!nov.carregou) h += camps + '<div class="pv-vazio">' + (nov.erro ? novEsc(nov.erro) : 'Carregando…') + '</div>';
+  else h += (camps + nov.pend.map(novCard).join('')) || '<div class="pv-vazio">Nada esperando resposta.</div>';
+  if (nov.carregou) {
+    const todas = ceHistorico(), nomes = [...new Set(todas.map(l => l.cli).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    if (ceCliente && !nomes.includes(ceCliente)) ceCliente = '';
+    const linhas = todas.filter(l => (ceFiltro === 'tudo' || l.tipo === ceFiltro) && (!ceCliente || l.cli === ceCliente));
+    h += '<div class="ce-sec"><h3>Histórico</h3><div class="ce-filtros">'
+      + [['tudo', 'Tudo'], ['msg', 'Mensagens'], ['ticket', 'Tickets']].map(f => '<button type="button" aria-pressed="' + (ceFiltro === f[0]) + '" class="' + (ceFiltro === f[0] ? 'on' : '') + '" onclick="ceFiltrar(\'' + f[0] + '\')">' + f[1] + '</button>').join('')
+      + '<select aria-label="Cliente" onchange="ceDoCliente(this.value)"><option value="">Todos os clientes</option>' + nomes.map(n => '<option' + (n === ceCliente ? ' selected' : '') + '>' + novEsc(n) + '</option>').join('') + '</select></div></div>';
+    let ult = '';
+    h += linhas.length ? '<div class="ce-hist">' + linhas.map(l => { const d = ceDia(l.quando), cab = d !== ult ? '<div class="ce-dia">' + d + '</div>' : ''; ult = d; return cab + '<div class="ce-l"><time>' + new Date(l.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '</time><span class="ce-tag" style="--ce-cor:' + l.cor + '">' + l.tag + '</span><span class="ce-t">' + l.html + '</span><span>' + l.acao + '</span></div>'; }).join('') + '</div>' : '<div class="pv-vazio">Nada no histórico com esse filtro.</div>';
+  }
+  v.innerHTML = h;
+}
+function ceFiltrar(f) { ceFiltro = f; renderCentral(); }
+function ceDoCliente(c) { ceCliente = c; renderCentral(); }
+function ceAbriu(id, aberta) { if (aberta) ceAbertas.add(id); else ceAbertas.delete(id); }
+
+// ── Sistema: banco (sentinela), leitura das 23h e busca de tickets num selo só ──
+const sis = { noite: undefined, lidoEm: 0 };
+async function sisLerNoite() {
+  sis.lidoEm = Date.now();
+  try { const r = await sb.from('pulso_noite_log').select('*').order('quando', { ascending: false }).limit(1); sis.noite = r.error ? undefined : (r.data && r.data[0]) || null; }
+  catch (e) { sis.noite = undefined; }
+  cePintar();
+}
+// cada item: { nome, nivel: ok | atencao | falha | cinza, texto, botao }
+function sisItens() {
+  const b = window.sbSituacao ? window.sbSituacao() : null;
+  const banco = !b ? ['cinza', 'lendo…'] : b.cls === 'ok' ? ['ok', 'normal · ' + b.dica] : b.cls === 'lento' ? ['atencao', 'lento · ' + b.dica] : b.cls === 'fora' ? ['falha', 'fora do ar · ' + b.dica] : [/sem checagem há/.test(b.txt) ? 'atencao' : 'cinza', b.dica];
+  const cn = pulsoCriticaNoite(new Date(), sis.noite);
+  const noite = !cn ? ['cinza', 'sem o registro da leitura'] : [cn.ok === null ? 'cinza' : cn.ok ? 'ok' : 'atencao', cn.texto];
+  const l = nov.log, ag = new Date(), velha = l && Date.now() - new Date(l.quando).getTime() > 45 * 60000 && ag.getDay() % 6 !== 0 && ag.getHours() >= 9 && ag.getHours() < 18;
+  const rotina = ' · a cada 30 min, de segunda a sexta, das 8h às 18h';
+  const busca = !l ? ['cinza', nov.carregou ? 'a busca automática ainda não rodou' : 'lendo…']
+    : !l.ok ? ['falha', 'a última busca falhou (' + novHora(l.quando) + '): ' + (l.erro || '') + rotina]
+    : velha ? ['atencao', 'parou de rodar, última ' + novHora(l.quando) + rotina]
+    : ['ok', 'última ' + novHora(l.quando) + rotina];
+  return [
+    { nome: 'Banco do Intelipulse', nivel: banco[0], texto: banco[1], botao: '<button type="button" onclick="sisFechar(); sbAbrir()">ver 24 horas</button>' },
+    { nome: 'Leitura das 23h', nivel: noite[0], texto: noite[1], botao: '' },
+    { nome: 'Busca de tickets', nivel: busca[0], texto: busca[1], botao: '<button type="button" onclick="novLer()">atualizar</button>' }];
+}
+function cePintar() {
+  const chip = document.getElementById('ce-central'), bt = document.getElementById('ce-sis'); if (!chip || !bt) return;
+  const n = cePendentes();
+  chip.className = 'ce-chip' + (n ? ' pede' : '');
+  chip.innerHTML = '📥 Central' + (n ? ' <b>' + n + '</b>' : '');
+  const menu = document.getElementById('nov-count');
+  if (menu) { menu.textContent = n; menu.style.display = n ? '' : 'none'; }
+  const itens = sisItens(), tem = x => itens.some(i => i.nivel === x);
+  const nivel = tem('falha') ? 'falha' : tem('atencao') ? 'atencao' : tem('ok') ? 'ok' : 'cinza';
+  bt.className = 'ce-chip ' + nivel;
+  bt.innerHTML = '<span class="ce-dot"></span>' + (nivel === 'falha' ? 'Sistema: falha' : nivel === 'atencao' ? 'Sistema: atenção' : nivel === 'ok' ? 'Sistema ok' : 'Sistema') + ' ▾';
+  bt.title = itens.filter(i => i.nivel === 'falha' || i.nivel === 'atencao').map(i => i.nome + ': ' + i.texto).join('\n') || 'Banco, leitura das 23h e busca de tickets';
+  const pop = document.getElementById('ce-pop');
+  if (pop.classList.contains('open')) pop.innerHTML = '<h4>Saúde do sistema</h4>' + itens.map(i => '<div class="ce-sl ' + i.nivel + '"><span class="ce-dot"></span><span>' + i.nome + '<small>' + novEsc(i.texto) + '</small></span>' + i.botao + '</div>').join('');
+}
+function sisFechar() { const p = document.getElementById('ce-pop'); if (p) { p.classList.remove('open'); document.getElementById('ce-sis').setAttribute('aria-expanded', 'false'); } }
+function sisAbrir(e) {
+  e.stopPropagation();
+  const p = document.getElementById('ce-pop'), abrir = !p.classList.contains('open');
+  if (!abrir) { sisFechar(); return; }
+  p.classList.add('open'); e.currentTarget.setAttribute('aria-expanded', 'true');
+  p.style.left = '0px'; cePintar();
+  const sobra = p.getBoundingClientRect().right - (document.documentElement.clientWidth - 8);
+  if (sobra > 0) p.style.left = -sobra + 'px';   // tela estreita: não deixa o quadro sair pela direita
+  sisLerNoite();
 }
 
 // grava na atividade o que foi respondido e devolve o que havia antes (para o "Voltar a perguntar")
@@ -14848,19 +14921,21 @@ async function novDesfazer(id) {
 }
 
 (function () {
-  const ref = document.querySelector('.topbar .btn.btn-sm');
-  const chip = document.createElement('button');
-  chip.type = 'button'; chip.id = 'nov-chip'; chip.className = 'nov-chip'; chip.style.display = 'none'; chip.onclick = novAbrir;
-  if (ref) ref.insertAdjacentElement('afterend', chip);
   const shell = document.getElementById('app-shell');
-  const tentar = () => { if (shell && shell.style.display !== 'none' && typeof currentPessoaNome !== 'undefined' && currentPessoaNome && !nov.ocupado && Date.now() - nov.lidoEm > 4000) novLer(); };
+  const tentar = () => {
+    if (!shell || shell.style.display === 'none' || typeof currentPessoaNome === 'undefined' || !currentPessoaNome) return;
+    if (!nov.ocupado && Date.now() - nov.lidoEm > 4000) novLer();
+    if (Date.now() - sis.lidoEm > 10 * 60000) sisLerNoite();
+  };
   setTimeout(tentar, 4000); setTimeout(tentar, 12000);
   setInterval(tentar, 5 * 60000);
+  setInterval(cePintar, 60000);   // o Sistema muda sozinho com o tempo (busca ou sentinela parados)
+  document.addEventListener('click', sisFechar);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') sisFechar(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - nov.lidoEm > 60000) tentar(); });
 })();
 </script>
 <style id="camp-css">
-  .camp-chip { display: inline-flex; align-items: center; gap: 7px; font: inherit; font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--red); background: rgba(220,38,38,.14); color: var(--text-main); cursor: pointer; white-space: nowrap; }
   .camp-caixa { margin: 4px 0 8px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border-light); border-left: 4px solid var(--camp-cor, #00C853); font-size: 13px; text-align: left; overflow-wrap: anywhere; }
   .camp-caixa.risco { --camp-cor: #DC2626; background: rgba(220,38,38,.08); }
   .camp-caixa b { font-size: 13.5px; }
@@ -15026,12 +15101,9 @@ async function campBuscar() {
   finally { camp.lendo = false; camp.em = camp.em || Date.now(); }
 }
 function campPintar() {
-  const lista = campAlertas(), chip = document.getElementById('camp-chip');
-  if (chip) {
-    chip.style.display = lista.length ? '' : 'none';
-    chip.textContent = '📣 ' + lista.length + (lista.length === 1 ? ' campanha não termina a tempo' : ' campanhas não terminam a tempo');
-    chip.title = lista.map(a => a.c.nome + ': ' + a.x.nome + ' (cerca de ' + campNum(a.x.sobra) + ' depois da validade)').join('\n');
-  }
+  const lista = campAlertas();
+  cePintar();
+  if (typeof activeTab !== 'undefined' && activeTab === 'central') renderCentral();
   const novas = lista.filter(a => !camp.avisadas.has(todayStr() + '|' + a.x.id));   // página aberta de um dia para o outro: avisa de novo
   if (novas.length) {
     let t = document.getElementById('camp-toast');
@@ -15044,17 +15116,13 @@ function campPintar() {
   }
   if (typeof activeTab !== 'undefined' && activeTab === 'pendencias' && typeof usoVisao !== 'undefined' && usoVisao) usoRender();
 }
-function campAbrir() {
-  const a = campAlertas()[0]; const t = document.getElementById('camp-toast'); if (t) t.classList.remove('open');
+function campAbrir(clienteId) {
+  const a = campAlertas().find(x => x.c.id === clienteId) || campAlertas()[0]; const t = document.getElementById('camp-toast'); if (t) t.classList.remove('open');
   if (!a) return;
   campEscolha.delete(Number(campEmpresaDe(a.c)));
   setTab('pendencias'); usoSetVisao(true); usoEscolher(a.c.id);
 }
 (function () {
-  const ref = document.querySelector('.topbar .btn.btn-sm');
-  const chip = document.createElement('button');
-  chip.type = 'button'; chip.id = 'camp-chip'; chip.className = 'camp-chip'; chip.style.display = 'none'; chip.onclick = campAbrir;
-  if (ref) ref.insertAdjacentElement('afterend', chip);
   const shell = document.getElementById('app-shell');
   const tentar = () => { if (shell && shell.style.display !== 'none' && !document.hidden && Date.now() - camp.em > 60000) campBuscar(); };
   setTimeout(tentar, 6000); setTimeout(tentar, 15000);
