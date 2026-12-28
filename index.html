@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.26.1</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.28.1</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -6973,7 +6973,7 @@ function renderAtividades() {
     colEl.innerHTML = `
       <div class="kanban-column-header">
         <h3><span class="kc-col-ico">${KC_ICO[col.id] || '•'}</span><span class="kc-col-tit">${col.nome}<small>${col.id === 'concluida' ? (concluidoFiltroData ? formatDate(concluidoFiltroData) : 'todos os dias') : (cards.length ? 'idade média ' + mediaIdadeAbertos(cards) + ' dia(s)' : 'nada aqui')}</small></span></h3>
-        <span class="kanban-wip">${cards.length}${col.limite ? ' / ' + col.limite : ''}</span>
+        <span class="kc-acoes"><button type="button" class="voz-btn" onclick="vozAbrir('${col.id}')" title="Criar atividade falando" aria-label="Criar atividade falando">🎤</button><span class="kanban-wip">${cards.length}${col.limite ? ' / ' + col.limite : ''}</span></span>
       </div>
       ${filtrosHtml}
     `;
@@ -15128,6 +15128,184 @@ function campAbrir(clienteId) {
   setTimeout(tentar, 6000); setTimeout(tentar, 15000);
   setInterval(tentar, 30 * 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - camp.em > 10 * 60000) tentar(); });
+})();
+</script>
+<style id="voz-css">
+  .kc-acoes { display:flex; align-items:center; gap:8px; flex:none; }
+  .voz-btn { width:30px; height:30px; border-radius:50%; border:1px solid var(--border-light); background:var(--light-bg); cursor:pointer; font-size:14px; line-height:1; padding:0; flex:none; }
+  #view-atividades .kanban-column-header .voz-btn { background:rgba(255,255,255,.18); border-color:rgba(255,255,255,.45); }
+  #view-atividades .kanban-column-header .voz-btn:hover { background:rgba(255,255,255,.34); }
+  #voz-overlay .modal-box { max-width:560px; }
+  #voz-texto { width:100%; min-height:110px; font-family:inherit; font-size:14px; padding:12px; border-radius:10px; border:1px solid var(--border-light); background:var(--light-bg); color:var(--text-main); resize:vertical; box-sizing:border-box; }
+  #voz-status { font-size:12.5px; color:var(--gray-text); margin:8px 0 0; min-height:18px; }
+  #voz-status.ouvindo { color:#EF4444; font-weight:700; }
+  #voz-status.ouvindo::before { content:""; display:inline-block; width:9px; height:9px; border-radius:50%; background:#EF4444; margin-right:7px; animation:vozPisca 1s ease-in-out infinite; }
+  @keyframes vozPisca { 50% { opacity:.25; } }
+  .voz-dica { font-size:12.5px; color:var(--gray-text); margin:0 0 10px; }
+  .voz-acoes { display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; margin-top:14px; }
+  .voz-acoes #voz-falar { margin-right:auto; }
+</style>
+<script>
+// ── NOVA ATIVIDADE POR VOZ ──
+// O navegador transforma a fala em texto (Chrome/Edge); o painel não guarda o áudio.
+// Nada é gravado aqui: o texto só preenche a janela "Nova atividade".
+(function () {
+  let rec = null, coluna = 'afazer', ouvindo = false, vazias = 0;
+  const el = id => document.getElementById(id);
+  const api = () => window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.id = 'voz-overlay';
+  overlay.innerHTML = '<div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="voz-titulo">'
+    + '<h2 id="voz-titulo">Nova atividade por voz</h2>'
+    + '<p class="voz-dica">Fale a atividade e, se quiser, o nome do cliente. Ex.: "Jumbo, cobrar o retorno do financeiro". Você ainda confere antes de salvar.</p>'
+    + '<textarea id="voz-texto" placeholder="O que você falar aparece aqui..." aria-label="Texto falado"></textarea>'
+    + '<p id="voz-status" aria-live="polite"></p>'
+    + '<div class="voz-acoes"><button type="button" class="btn" id="voz-falar"></button>'
+    + '<button type="button" class="btn" id="voz-cancelar">Cancelar</button>'
+    + '<button type="button" class="btn btn-green" id="voz-criar">Criar atividade</button></div></div>';
+  document.body.appendChild(overlay);
+
+  function status(txt, gravando) {
+    const s = el('voz-status');
+    s.textContent = txt;
+    s.classList.toggle('ouvindo', !!gravando);
+    el('voz-falar').textContent = ouvindo ? '⏹ Parar' : '🎤 Falar';
+  }
+
+  function juntar(a, b) {
+    a = (a || '').trim(); b = (b || '').trim();
+    return a && b ? a + ' ' + b : a || b;
+  }
+
+  function parar(msg) {
+    ouvindo = false;
+    if (rec) { rec.onresult = rec.onerror = rec.onend = null; try { rec.stop(); } catch (e) {} rec = null; }
+    status(msg || '', false);
+  }
+
+  function escutar() {
+    const SR = api();
+    if (!SR) return;
+    const base = el('voz-texto').value;
+    let ouviu = false;
+    rec = new SR();
+    rec.lang = 'pt-BR';
+    rec.interimResults = true;
+    rec.continuous = !/Android/i.test(navigator.userAgent);   // no Android o modo contínuo repete palavras
+    rec.onresult = ev => {
+      let txt = '';
+      for (let i = 0; i < ev.results.length; i++) txt = juntar(txt, ev.results[i][0].transcript);
+      ouviu = true;
+      el('voz-texto').value = juntar(base, txt);
+    };
+    rec.onerror = ev => {
+      const msgs = {
+        'not-allowed': 'O navegador não liberou o microfone. Clique no cadeado ao lado do endereço, libere o Microfone e tente de novo.',
+        'service-not-allowed': 'O navegador não liberou o reconhecimento de voz. Tente no Chrome ou no Edge.',
+        'audio-capture': 'Nenhum microfone encontrado neste computador.',
+        'network': 'O serviço de voz do navegador não respondeu. Confira a internet e tente de novo.',
+        'no-speech': 'Não ouvi nada. Clique em Falar para tentar de novo.'
+      };
+      parar(msgs[ev.error] || 'Não deu para ouvir (' + ev.error + '). Clique em Falar para tentar de novo.');
+    };
+    rec.onend = () => {
+      rec = null;
+      if (!ouvindo) return;
+      // o navegador encerra sozinho depois de um silêncio: volta a ouvir, sem ficar em ciclo
+      vazias = ouviu ? 0 : vazias + 1;
+      if (vazias >= 3) parar('Parei de ouvir. Clique em Falar para continuar.');
+      else escutar();
+    };
+    try {
+      rec.start();
+      ouvindo = true;
+      status('Ouvindo... fale agora', true);
+    } catch (e) {
+      parar('Não consegui ligar o microfone. Clique em Falar para tentar de novo.');
+    }
+  }
+
+  function falar() {
+    if (ouvindo) { parar('Parado. Confira o texto e clique em Criar atividade.'); return; }
+    vazias = 0;
+    escutar();
+  }
+
+  // Acha o cliente citado, tolerando o jeito que o navegador escreve (ex.: "carne queijo", "L D F").
+  function som(s) {
+    return (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ').replace(/qu(?=[ei])/g, 'k').replace(/c(?=[aou]|\b)/g, 'k').trim();
+  }
+  function acharCliente(texto) {
+    const frase = ' ' + som(texto) + ' ';
+    const primeiras = {};
+    state.clients.forEach(c => { const p = som(c.nome).split(' ')[0]; primeiras[p] = (primeiras[p] || 0) + 1; });
+    let melhor = null;
+    state.clients.forEach(c => {
+      const nome = som(c.nome);
+      if (!nome) return;
+      const formas = [nome];
+      const p = nome.split(' ')[0];
+      if (p !== nome && p.length >= 4 && primeiras[p] === 1 && !['grupo', 'atakado', 'casa', 'distribuidora', 'comercial'].includes(p)) formas.push(p);
+      if (nome.length <= 4 && !nome.includes(' ')) formas.push(nome.split('').join(' '));   // sigla soletrada
+      formas.forEach(f => {
+        const pos = frase.indexOf(' ' + f + ' ');
+        if (pos < 0) return;
+        if (!melhor || f.length > melhor.tam || (f.length === melhor.tam && pos < melhor.pos)) melhor = { nome: c.nome, tam: f.length, pos };
+      });
+    });
+    return melhor ? melhor.nome : '';
+  }
+
+  function fechar() {
+    parar('');
+    overlay.classList.remove('open');
+  }
+
+  function criar() {
+    let texto = el('voz-texto').value.trim();
+    if (!texto) { status('Fale ou digite o que é a atividade.', ouvindo); return; }
+    texto = texto.charAt(0).toUpperCase() + texto.slice(1);
+    const raia = coluna;
+    fechar();
+    novaAtividade(raia);
+    el('at-titulo').value = texto;
+    atualizarDestaqueOrtografico('at-titulo', 'at-titulo-overlay');
+    if (raia === 'concluida') el('at-resolucao').value = texto;
+    const eu = PESSOAS.find(p => (currentPessoaNome || '').toLowerCase().startsWith(p.toLowerCase()));
+    if (eu) {
+      el('at-criado-por').value = eu;
+      if (pessoaFiltro === 'Todos') el('at-responsavel').value = eu;
+    }
+    const cliente = acharCliente(texto);
+    el('at-cliente-nome').value = cliente;
+    if (!cliente) el('at-cliente-nome').focus();
+  }
+
+  window.vozAbrir = function (col) {
+    coluna = col || 'afazer';
+    el('voz-titulo').textContent = 'Nova atividade por voz · ' + raiaNomeCurto(coluna);
+    el('voz-texto').value = '';
+    overlay.classList.add('open');
+    if (!api()) {
+      el('voz-falar').style.display = 'none';
+      status('Este navegador não transforma voz em texto. Use o Chrome ou o Edge, ou digite aqui.', false);
+      el('voz-texto').focus();
+      return;
+    }
+    vazias = 0;
+    escutar();
+  };
+
+  el('voz-falar').onclick = falar;
+  el('voz-cancelar').onclick = fechar;
+  el('voz-criar').onclick = criar;
+  el('voz-texto').addEventListener('keydown', () => { if (ouvindo) parar('Parei de ouvir para você editar o texto.'); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && overlay.classList.contains('open')) fechar(); });
+  // trocar de aba do navegador desliga o microfone
+  document.addEventListener('visibilitychange', () => { if (document.hidden && ouvindo) parar('Microfone desligado. Clique em Falar para continuar.'); });
 })();
 </script>
 </body>
