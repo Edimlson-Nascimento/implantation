@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.28.1</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.28.2</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -15159,7 +15159,7 @@ function campAbrir(clienteId) {
   overlay.id = 'voz-overlay';
   overlay.innerHTML = '<div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="voz-titulo">'
     + '<h2 id="voz-titulo">Nova atividade por voz</h2>'
-    + '<p class="voz-dica">Fale a atividade e, se quiser, o nome do cliente. Ex.: "Jumbo, cobrar o retorno do financeiro". Você ainda confere antes de salvar.</p>'
+    + '<p class="voz-dica">Diga o cliente e o assunto. Ex.: "Abrir ticket para Atacado SP, assunto erro na PKG do financeiro". Você ainda confere antes de salvar.</p>'
     + '<textarea id="voz-texto" placeholder="O que você falar aparece aqui..." aria-label="Texto falado"></textarea>'
     + '<p id="voz-status" aria-live="polite"></p>'
     + '<div class="voz-acoes"><button type="button" class="btn" id="voz-falar"></button>'
@@ -15233,61 +15233,171 @@ function campAbrir(clienteId) {
     escutar();
   }
 
-  // Acha o cliente citado, tolerando o jeito que o navegador escreve (ex.: "carne queijo", "L D F").
+  // Acha o cliente citado, tolerando o jeito que o navegador escreve (ex.: "atacar São Paulo", "carne queijo", "L D F").
   function som(s) {
-    return (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    return (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
       .replace(/[^a-z0-9]+/g, ' ').replace(/qu(?=[ei])/g, 'k').replace(/c(?=[aou]|\b)/g, 'k').trim();
   }
+  function dist(a, b) {
+    let ant = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const at = [i];
+      for (let j = 1; j <= b.length; j++) at[j] = Math.min(ant[j] + 1, at[j - 1] + 1, ant[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      ant = at;
+    }
+    return ant[b.length];
+  }
+  // quantos erros entre o que foi dito e o nome esperado; -1 = não é o mesmo
+  function erros(dito, nome) {
+    if (dito.join(' ') === nome.join(' ')) return 0;
+    if (nome.length === 1) return nome[0].length >= 6 && dist(dito[0], nome[0]) === 1 ? 1 : -1;
+    let iguais = 0, total = 0;
+    for (let i = 0; i < nome.length; i++) {
+      if (dito[i] === nome[i]) { iguais++; continue; }
+      const d = dist(dito[i], nome[i]);
+      if (d > (nome[i].length >= 7 ? 2 : 1)) return -1;
+      total += d;
+    }
+    return iguais ? total : -1;
+  }
+  function formas(c, primeiras) {
+    const nome = som(c.nome);
+    if (!nome) return [];
+    const f = [nome];
+    if (/\bsp\b/.test(nome)) f.push(nome.replace(/\bsp\b/, 'sao paulo'));
+    const p = nome.split(' ')[0];
+    if (p !== nome && p.length >= 4 && primeiras[p] === 1 && !['grupo', 'atakado', 'kasa', 'distribuidora', 'komerkial'].includes(p)) f.push(p);
+    if (nome.length <= 4 && !nome.includes(' ')) f.push(nome.split('').join(' '));   // sigla soletrada
+    return f;
+  }
   function acharCliente(texto) {
-    const frase = ' ' + som(texto) + ' ';
+    const palavras = [...texto.matchAll(/[\p{L}\p{N}]+/gu)].map(m => ({ ini: m.index, fim: m.index + m[0].length, som: som(m[0]) }));
     const primeiras = {};
     state.clients.forEach(c => { const p = som(c.nome).split(' ')[0]; primeiras[p] = (primeiras[p] || 0) + 1; });
     let melhor = null;
-    state.clients.forEach(c => {
-      const nome = som(c.nome);
-      if (!nome) return;
-      const formas = [nome];
-      const p = nome.split(' ')[0];
-      if (p !== nome && p.length >= 4 && primeiras[p] === 1 && !['grupo', 'atakado', 'casa', 'distribuidora', 'comercial'].includes(p)) formas.push(p);
-      if (nome.length <= 4 && !nome.includes(' ')) formas.push(nome.split('').join(' '));   // sigla soletrada
-      formas.forEach(f => {
-        const pos = frase.indexOf(' ' + f + ' ');
-        if (pos < 0) return;
-        if (!melhor || f.length > melhor.tam || (f.length === melhor.tam && pos < melhor.pos)) melhor = { nome: c.nome, tam: f.length, pos };
+    state.clients.forEach(c => formas(c, primeiras).forEach(f => {
+      const alvo = f.split(' ');
+      for (let i = 0; i + alvo.length <= palavras.length; i++) {
+        const e = erros(palavras.slice(i, i + alvo.length).map(x => x.som), alvo);
+        if (e < 0) continue;
+        const cand = { nome: c.nome, erros: e, tam: f.length, ini: palavras[i].ini, fim: palavras[i + alvo.length - 1].fim };
+        cand.nota = cand.tam - 3 * e;   // nome mais longo vale mais que o primeiro nome, mesmo com um erro de escuta
+        if (!melhor || cand.nota > melhor.nota || (cand.nota === melhor.nota && cand.ini < melhor.ini)) melhor = cand;
+      }
+    }));
+    return melhor;
+  }
+
+  const COMANDO = /^[\s,.]*(?:eu\s+)?(?:(?:preciso|tenho que|quero|vamos|favor|por favor)\s+)?(?:abrir|abre|criar|cria|registrar|registra|lançar|lança|cadastrar|cadastra|fazer|faz)\s+(?:um\s+|uma\s+)?(?:novo\s+|nova\s+)?(?:ticket|tíquete|chamado|atividade|tarefa)(?:\s+nova)?(?![\p{L}])/iu;
+  const SIGLAS = ['PKG', 'SQL', 'ERP', 'API', 'NF', 'NFE', 'NPS', 'PDF', 'XML', 'SAC', 'CRM', 'RCA', 'PIX', 'CNPJ'];
+  function arrumar(t) {
+    t = t.replace(/^[\s,.:;-]+|[\s,;:-]+$/g, '').replace(/(?<![\p{L}])p[\s.]*k[\s.]*g(?![\p{L}])/giu, 'PKG').replace(/(?<![\p{L}])whats ?app(?![\p{L}])/giu, 'WhatsApp');
+    SIGLAS.forEach(s => { t = t.replace(new RegExp('(?<![\\p{L}\\p{N}])' + s + '(?![\\p{L}\\p{N}])', 'giu'), s); });
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  // separa o cliente e o assunto da frase falada
+  function entender(texto) {
+    const c = acharCliente(texto);
+    const cmd = texto.match(COMANDO);
+    let assunto = '';
+    // "... assunto X": só vale quando vem depois de um pedido, do cliente, no começo ou seguido de "é"/":"
+    const m = texto.match(/(?<![\p{L}])(?:assunto|título|titulo)(?![\p{L}])(\s*[:,]|\s+é(?![\p{L}]))?\s*(.+)$/iu);
+    if (m) {
+      const antes = texto.slice(0, m.index);
+      const vale = m[1] || cmd || /^[\s,.]*(?:o\s+)?$/i.test(antes) || (c && c.fim <= m.index && /^[\s,.:;-]*(?:o\s+)?$/i.test(texto.slice(c.fim, m.index)));
+      if (vale) assunto = m[2];
+    }
+    if (!assunto) {
+      const desde = cmd ? cmd[0].length : 0;
+      let resto = texto.slice(desde), tirou = !!cmd;
+      if (c && c.ini >= desde) {
+        const antes = texto.slice(desde, c.ini), depois = texto.slice(c.fim);
+        if (/^[\s,.:-]*(?:(?:para|pra|pro|do|da|no|na|o|a|ao|à)\s+)*(?:cliente\s+)?$/iu.test(antes)) { resto = depois; tirou = true; }
+        else {
+          const semCliente = antes.replace(/\s*(?<![\p{L}])(?:para|pra|pro|do|da|no|na)\s+(?:o\s+|a\s+)?cliente\s+$/iu, '');
+          if (semCliente !== antes) resto = semCliente + depois;
+        }
+      }
+      if (tirou) resto = resto.replace(/^[\s,.:;-]*(?:(?:sobre|referente ao?|para tratar|pra tratar|informando|relatando)\s+(?:que\s+)?)?/iu, '');
+      assunto = resto;
+    }
+    assunto = arrumar(assunto);
+    return { cliente: c ? c.nome : '', assunto: assunto || arrumar(texto) };
+  }
+
+  // ── interpretação pela IA (função voz-atividade); as regras acima são a reserva ──
+  let pedido = 0, iaForaAte = 0;
+  async function perguntarIA(texto, raia) {
+    if (Date.now() < iaForaAte) return null;
+    const corte = new AbortController();
+    const relogio = setTimeout(() => corte.abort(), 30000);
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/voz-atividade`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ texto, raia, hoje: todayStr(), pessoas: PESSOAS, clientes: state.clients.map(c => c.nome) }),
+        signal: corte.signal
       });
-    });
-    return melhor ? melhor.nome : '';
+      if (res.status === 404) iaForaAte = Date.now() + 10 * 60000;
+      const json = await res.json();
+      if (!res.ok || !json.assunto) throw new Error(json.error || 'resposta sem assunto');
+      return json;
+    } catch (e) {
+      console.warn('voz-atividade:', e.message || e);
+      return null;
+    } finally {
+      clearTimeout(relogio);
+    }
   }
 
   function fechar() {
+    pedido++;
+    ocupado(false);
     parar('');
     overlay.classList.remove('open');
   }
 
-  function criar() {
+  function ocupado(sim) {
+    const b = el('voz-criar');
+    b.disabled = sim;
+    b.textContent = sim ? 'Entendendo...' : 'Criar atividade';
+  }
+
+  async function criar() {
     let texto = el('voz-texto').value.trim();
     if (!texto) { status('Fale ou digite o que é a atividade.', ouvindo); return; }
     texto = texto.charAt(0).toUpperCase() + texto.slice(1);
     const raia = coluna;
+    parar('Entendendo o que você falou...');
+    ocupado(true);
+    const meu = ++pedido;
+    const ia = await perguntarIA(texto, raia);
+    if (meu !== pedido) return;   // a pessoa cancelou enquanto esperava
+    const r = ia || entender(texto);
     fechar();
     novaAtividade(raia);
-    el('at-titulo').value = texto;
+    el('at-titulo').value = r.assunto;
     atualizarDestaqueOrtografico('at-titulo', 'at-titulo-overlay');
-    if (raia === 'concluida') el('at-resolucao').value = texto;
+    if (raia === 'concluida') el('at-resolucao').value = r.feito || texto;
     const eu = PESSOAS.find(p => (currentPessoaNome || '').toLowerCase().startsWith(p.toLowerCase()));
     if (eu) {
       el('at-criado-por').value = eu;
       if (pessoaFiltro === 'Todos') el('at-responsavel').value = eu;
     }
-    const cliente = acharCliente(texto);
-    el('at-cliente-nome').value = cliente;
-    if (!cliente) el('at-cliente-nome').focus();
+    if (r.responsavel) el('at-responsavel').value = r.responsavel;
+    if (r.prazo) el('at-prazo').value = r.prazo;
+    if (r.prioridade) { editingAtividadeLabel = r.prioridade; renderAtividadeLabelSwatches(); }
+    el('at-cliente-nome').value = r.cliente;
+    el('atividade-modal-criado').textContent = (ia ? 'Preenchido pela IA a partir da sua fala' : 'Preenchido sem a IA, por regras simples') + '. Confira antes de salvar. Você falou: "' + texto + '"';
+    if (!r.cliente) el('at-cliente-nome').focus();
   }
 
   window.vozAbrir = function (col) {
     coluna = col || 'afazer';
     el('voz-titulo').textContent = 'Nova atividade por voz · ' + raiaNomeCurto(coluna);
     el('voz-texto').value = '';
+    ocupado(false);
     overlay.classList.add('open');
     if (!api()) {
       el('voz-falar').style.display = 'none';
