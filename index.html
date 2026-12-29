@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.29.4</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.29.5</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -11658,14 +11658,22 @@ function ocSetTicket(id, v) {
 // Ocorrência Resolvida ou Negada leva o cartão para Concluído, com "Ticket N" em "o que foi feito" (2026-12-29).
 // Voltar a abrir devolve para A Fazer, mas só o cartão que foi concluído por aqui (o que foi escrito à mão não é mexido).
 const OC_RES_AUTO = /^(Ticket [0-9 ,\/e#-]+( - Negado)?|(Resolvido|Negado) sem ticket)$/;
-function ocCamposRaia(a, res, neg) {
+function ocCamposRaia(a, res, neg, eraEncerrada) {
   const campos = {}, local = {};
   const atual = String(a.resolucao || '').trim();
   const numero = ocTkLimpa(String(a.ocTicket || '')).trim();
   const texto = numero ? 'Ticket ' + numero + (neg ? ' - Negado' : '') : (neg ? 'Negado sem ticket' : 'Resolvido sem ticket');
   if (res || neg) {
     if (a.coluna === 'concluida') {
-      if (OC_RES_AUTO.test(atual) && atual !== texto) { campos.resolucao = local.resolucao = texto; }
+      if (OC_RES_AUTO.test(atual)) {
+        if (atual !== texto) campos.resolucao = local.resolucao = texto;
+        // cartão já concluído antes de a ocorrência ser encerrada: a conclusão passa a ser a data de hoje
+        const hoje = todayStr();
+        if (!eraEncerrada && a.concluidoEm !== hoje) {
+          if (a.prazo && a.prazo === a.concluidoEm) campos.prazo = local.prazo = hoje;
+          campos.concluido_em = local.concluidoEm = hoje;
+        }
+      }
       return { campos, local, concluiu: false };
     }
     const hoje = todayStr();
@@ -11681,7 +11689,8 @@ function ocCamposRaia(a, res, neg) {
     }
     return { campos, local, concluiu: true };
   }
-  if (a.coluna === 'concluida' && OC_RES_AUTO.test(atual)) {
+  // só devolve para A Fazer quem estava Resolvido ou Negado (um cartão concluído no quadro fica onde está)
+  if (eraEncerrada && a.coluna === 'concluida' && OC_RES_AUTO.test(atual)) {
     campos.coluna = local.coluna = 'afazer';
     campos.resolucao = local.resolucao = '';
     campos.concluido_em = local.concluidoEm = null;
@@ -11700,7 +11709,7 @@ function ocMudarSituacao(id, s) {
   const res = s === 'resolvido', neg = s === 'negado';
   if (ocResolvida(a) !== res && (res || a.ocResolvido !== undefined)) { campos.ocorrencia_resolvida = local.ocResolvido = res; campos.ocorrencia_resolvida_em = res ? hoje : null; local.ocResolvidoEm = res ? hoje : ''; }
   if (ocNegada(a) !== neg) { campos.ocorrencia_negado = local.ocNegado = neg; campos.ocorrencia_negado_em = neg ? hoje : null; local.ocNegadoEm = neg ? hoje : ''; }
-  const raia = ocCamposRaia(a, res, neg);
+  const raia = ocCamposRaia(a, res, neg, ocEncerrada(a));
   Object.assign(campos, raia.campos); Object.assign(local, raia.local);
   ocGravar(id, campos, local).then(ok => { if (ok && raia.concluiu) registrarHistoricoDeAtividade(a); });
 }
@@ -14915,7 +14924,7 @@ async function novAplicar(x, decisao) {
   if (!at.data) throw new Error('A ocorrência não existe mais.');
   // Resolvido/Negado também leva o cartão para Concluído
   const t = at.data;
-  const raia = x.tipo === 'fechado' ? ocCamposRaia({ coluna: t.coluna, resolucao: t.resolucao, concluidoEm: t.concluido_em, prazo: t.prazo, impedidoDesde: t.impedido_desde, impedidoTotalMin: t.impedido_total_min, ocTicket: t.ocorrencia_ticket }, decisao === 'resolvido', decisao === 'negado') : null;
+  const raia = x.tipo === 'fechado' ? ocCamposRaia({ coluna: t.coluna, resolucao: t.resolucao, concluidoEm: t.concluido_em, prazo: t.prazo, impedidoDesde: t.impedido_desde, impedidoTotalMin: t.impedido_total_min, ocTicket: t.ocorrencia_ticket }, decisao === 'resolvido', decisao === 'negado', !!(t.ocorrencia_resolvida || t.ocorrencia_negado)) : null;
   if (raia) Object.assign(campos, raia.campos);
   const antes = {}; Object.keys(campos).forEach(k => { antes[k] = t[k]; });
   const r = await sb.from('atividades').update(campos).eq('id', x.atividade_id);
