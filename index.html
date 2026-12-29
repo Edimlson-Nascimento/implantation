@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.29.5</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.29.6</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -2146,6 +2146,7 @@
       <input type="date" id="relatorio-filter-custom">
       <button class="btn btn-sm" id="relatorio-filter-all" onclick="setRelatorioFiltro(null)">Todos os dias</button>
     </div>
+    <label id="relatorio-oc-wrap" style="display:none;align-items:center;gap:8px;margin-top:10px;cursor:pointer;font-size:13.5px;"><input type="checkbox" id="relatorio-com-oc" onchange="setRelatorioOc(this.checked)"> Incluir ocorrências</label>
     <div id="relatorio-visual" class="relatorio-visual"></div>
     <div class="modal-footer">
       <div style="display:flex;gap:8px;">
@@ -7510,8 +7511,21 @@ function shortDateAt(iso) {
   return `${d}/${m}`;
 }
 
+// Incluir ou não as ocorrências no relatório (2026-12-29): opção só no usuário do Edimilson; a escolha fica neste navegador.
+let relatorioSemOc = false;
+try { relatorioSemOc = localStorage.getItem('ws_relatorio_sem_oc') === '1'; } catch (e) {}
+function relatorioPodeFiltrarOc() { return String(currentPessoaNome || '').trim().toLowerCase().startsWith('edimilson'); }
+function relatorioComOc() { return !relatorioPodeFiltrarOc() || !relatorioSemOc; }
+function setRelatorioOc(com) {
+  relatorioSemOc = !com;
+  try { localStorage.setItem('ws_relatorio_sem_oc', relatorioSemOc ? '1' : '0'); } catch (e) {}
+  renderRelatorioVisual();
+}
+
 function abrirRelatorioAtividades() {
   sincronizarFiltrosDeHoje();
+  document.getElementById('relatorio-oc-wrap').style.display = relatorioPodeFiltrarOc() ? 'flex' : 'none';
+  document.getElementById('relatorio-com-oc').checked = relatorioComOc();
   relatorioFiltroData = concluidoFiltroData;
   renderRelatorioFilterDays();
   renderRelatorioVisual();
@@ -7551,6 +7565,7 @@ function atividadesConcluidasFiltradas() {
   const base = atividades.filter(a =>
     a.coluna === 'concluida' && !a.cancelado &&
     (relatorioFiltroData === null || a.concluidoEm === relatorioFiltroData) &&
+    (relatorioComOc() || !a.ocPv) &&
     (!concluidoFiltroCliente || a.clienteNome === concluidoFiltroCliente)
   );
   const expandido = [];
