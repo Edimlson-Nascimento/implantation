@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.29.3</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.29.4</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -11655,7 +11655,42 @@ function ocSetTicket(id, v) {
   ocGravar(id, { ocorrencia_ticket: v }, { ocTicket: v });
 }
 
-// Troca a situação. Resolvido/Negado são marcas próprias da ocorrência (não mexem na coluna nem na resolução da atividade).
+// Ocorrência Resolvida ou Negada leva o cartão para Concluído, com "Ticket N" em "o que foi feito" (2026-12-29).
+// Voltar a abrir devolve para A Fazer, mas só o cartão que foi concluído por aqui (o que foi escrito à mão não é mexido).
+const OC_RES_AUTO = /^(Ticket [0-9 ,\/e#-]+( - Negado)?|(Resolvido|Negado) sem ticket)$/;
+function ocCamposRaia(a, res, neg) {
+  const campos = {}, local = {};
+  const atual = String(a.resolucao || '').trim();
+  const numero = ocTkLimpa(String(a.ocTicket || '')).trim();
+  const texto = numero ? 'Ticket ' + numero + (neg ? ' - Negado' : '') : (neg ? 'Negado sem ticket' : 'Resolvido sem ticket');
+  if (res || neg) {
+    if (a.coluna === 'concluida') {
+      if (OC_RES_AUTO.test(atual) && atual !== texto) { campos.resolucao = local.resolucao = texto; }
+      return { campos, local, concluiu: false };
+    }
+    const hoje = todayStr();
+    campos.coluna = local.coluna = 'concluida';
+    campos.resolucao = local.resolucao = atual || texto;
+    campos.concluido_em = local.concluidoEm = hoje;
+    if (!a.prazo) { campos.prazo = local.prazo = hoje; }
+    if (a.impedidoDesde) {
+      const total = (a.impedidoTotalMin || 0) + Math.max(0, Math.round((Date.now() - new Date(a.impedidoDesde).getTime()) / 60000));
+      campos.impedido_desde = local.impedidoDesde = null;
+      campos.impedido_total_min = local.impedidoTotalMin = total;
+      campos.impedido_motivo = local.impedidoMotivo = '';
+    }
+    return { campos, local, concluiu: true };
+  }
+  if (a.coluna === 'concluida' && OC_RES_AUTO.test(atual)) {
+    campos.coluna = local.coluna = 'afazer';
+    campos.resolucao = local.resolucao = '';
+    campos.concluido_em = local.concluidoEm = null;
+    if (a.prazo && a.prazo === a.concluidoEm) { campos.prazo = local.prazo = null; }
+  }
+  return { campos, local, concluiu: false };
+}
+
+// Troca a situação. Resolvido/Negado são marcas próprias da ocorrência e levam o cartão para Concluído (ocCamposRaia).
 // Só envia o que muda: assim o resto continua funcionando antes de rodar migracao-ocorrencia-validacao.sql.
 function ocMudarSituacao(id, s) {
   const a = atividades.find(x => x.id === id); if (!a || ocSit(a) === s) return;
@@ -11665,7 +11700,9 @@ function ocMudarSituacao(id, s) {
   const res = s === 'resolvido', neg = s === 'negado';
   if (ocResolvida(a) !== res && (res || a.ocResolvido !== undefined)) { campos.ocorrencia_resolvida = local.ocResolvido = res; campos.ocorrencia_resolvida_em = res ? hoje : null; local.ocResolvidoEm = res ? hoje : ''; }
   if (ocNegada(a) !== neg) { campos.ocorrencia_negado = local.ocNegado = neg; campos.ocorrencia_negado_em = neg ? hoje : null; local.ocNegadoEm = neg ? hoje : ''; }
-  ocGravar(id, campos, local);
+  const raia = ocCamposRaia(a, res, neg);
+  Object.assign(campos, raia.campos); Object.assign(local, raia.local);
+  ocGravar(id, campos, local).then(ok => { if (ok && raia.concluiu) registrarHistoricoDeAtividade(a); });
 }
 // Menu do Status: um só para a tela toda, preso ao <body> (dentro do cartão do cliente ele seria cortado)
 let ocMenuId = null;
@@ -14873,12 +14910,18 @@ async function novAplicar(x, decisao) {
   if (x.tipo === 'fechado' && decisao === 'resolvido') campos = { ocorrencia_resolvida: true, ocorrencia_resolvida_em: hoje, ocorrencia_pendencia: false, ocorrencia_negado: false, ocorrencia_negado_em: null };
   if (x.tipo === 'fechado' && decisao === 'negado') campos = { ocorrencia_negado: true, ocorrencia_negado_em: hoje, ocorrencia_pendencia: false, ocorrencia_resolvida: false, ocorrencia_resolvida_em: null };
   if (!campos) return {};
-  const at = await sb.from('atividades').select(Object.keys(campos).join(',')).eq('id', x.atividade_id).maybeSingle();
+  const at = await sb.from('atividades').select('*').eq('id', x.atividade_id).maybeSingle();
   if (at.error) throw at.error;
   if (!at.data) throw new Error('A ocorrência não existe mais.');
+  // Resolvido/Negado também leva o cartão para Concluído
+  const t = at.data;
+  const raia = x.tipo === 'fechado' ? ocCamposRaia({ coluna: t.coluna, resolucao: t.resolucao, concluidoEm: t.concluido_em, prazo: t.prazo, impedidoDesde: t.impedido_desde, impedidoTotalMin: t.impedido_total_min, ocTicket: t.ocorrencia_ticket }, decisao === 'resolvido', decisao === 'negado') : null;
+  if (raia) Object.assign(campos, raia.campos);
+  const antes = {}; Object.keys(campos).forEach(k => { antes[k] = t[k]; });
   const r = await sb.from('atividades').update(campos).eq('id', x.atividade_id);
   if (r.error) throw r.error;
-  return { antes: at.data };
+  if (raia && raia.concluiu) await registrarHistoricoDeAtividade({ clienteNome: t.cliente_nome, responsavel: t.responsavel, titulo: t.titulo, resolucao: campos.resolucao, concluidoEm: campos.concluido_em });
+  return { antes };
 }
 async function novResponder(id, decisao) {
   const x = nov.pend.find(y => y.id === id); if (!x || nov.ocupado) return;
