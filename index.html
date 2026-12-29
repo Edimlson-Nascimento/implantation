@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.29.1</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.29.2</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -10531,7 +10531,8 @@ function bkCopiar() {
   .pv-cli { background: none; border: 0; padding: 0; font: inherit; font-size: 16px; font-weight: 700; color: var(--pv-fg); cursor: pointer; text-align: left; }
   .pv-cli:hover { text-decoration: underline; }
   .pv-cli-sub { display: block; margin-top: 2px; font-size: 12.5px; color: var(--pv-mut); font-weight: 400; }
-  .pv-perm { display: inline-block; margin-top: 5px; padding: 2px 9px; border-radius: 999px; border: 1.5px solid #DC2626; background: transparent; color: #DC2626; font-size: 11.5px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+  .pv-perm { display: inline-block; margin-top: 5px; padding: 2px 9px; border-radius: 999px; border: 1.5px solid #DC2626; background: transparent; color: #DC2626; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+  .pv-perm-falha { display: inline-block; margin-top: 5px; font-size: 11.5px; color: var(--pv-mut); }
   .pv-cli-wrap { display: flex; align-items: flex-start; gap: 8px; }
   .pv-tabela th.pv-sort { cursor: pointer; user-select: none; }
   .pv-tabela th.pv-sort:hover { color: var(--pv-fg); }
@@ -10703,20 +10704,14 @@ function pvTogglePropostaFaturamento(id) {
     r.etapas.proposta = pvPropostaOk(r) ? { status: 'pendente' } : { status: 'ok', data: todayStr() };
   });
 }
-// ── Permissões pendentes no ERP do cliente (2026-12-29): só aparece quando há pendência ──
-// Guardado em etapas.permissoes = { status: 'pendente'|'ok', data } (mesmo jsonb; sem SQL novo; não conta no % de Status).
-function pvPermPendente(r) { return pvStatusDe(r, 'permissoes') === 'pendente' && !!r.etapas.permissoes; }
+// ── Permissões pendentes no ERP do cliente (2026-12-29): preenchido pela função conferir-permissoes, todo dia ──
+// Guardado em etapas.permissoes = { status: 'pendente'|'ok', data, falhou? } (mesmo jsonb; sem SQL novo; não conta no % de Status).
+function pvPermPendente(r) { return !!r.etapas.permissoes && pvStatusDe(r, 'permissoes') === 'pendente'; }
 function pvPermTagHtml(r) {
-  if (!pvPermPendente(r)) return '';
-  const d = r.etapas.permissoes.data;
-  return '<button type="button" class="pv-perm" onclick="pvAbrir(\'' + r.cliente_id + '\')" title="Há permissão pendente no ERP deste cliente' + (d ? ' (desde ' + escapeHtml(formatDate(d)) + ')' : '') + '">⚠ Permissões pendentes</button>';
-}
-function pvSetPermissao(id, pendente) {
-  pvAtualizar(id, r => { r.etapas.permissoes = { status: pendente ? 'pendente' : 'ok', data: todayStr() }; }).then(() => pvRenderModal(id));
-}
-function pvPermSecHtml(r, id) {
-  return '<div class="pv-sec"><h4>Permissões no ERP</h4><div class="pv-chk-linha"><label class="pv-chk"><input type="checkbox"' + (pvPermPendente(r) ? ' checked' : '') + ' onchange="pvSetPermissao(\'' + id + '\',this.checked)">'
-    + '<span><b>Tem permissão pendente</b><small>Conferida no Intelipulse, em "Conferir permissões". Marcado, o cliente aparece com o aviso na lista.</small></span></label></div></div>';
+  const p = r.etapas.permissoes;
+  if (!p) return '';
+  if (pvPermPendente(r)) return '<span class="pv-perm" title="Há permissão pendente no ERP deste cliente' + (p.data ? ' (conferido em ' + escapeHtml(formatDate(p.data)) + ')' : '') + '">⚠ Permissões pendentes</span>';
+  return p.falhou ? '<span class="pv-perm-falha" title="A conferência de ' + escapeHtml(formatDate(p.falhou)) + ' não funcionou">Permissões: não consegui conferir</span>' : '';
 }
 function pvCelulaHtml(r, k) {
   const st = pvStatusDe(r, k);
@@ -10933,7 +10928,7 @@ function pvRenderModal(id) {
       + (ocultos ? '<button type="button" onclick="pvRestaurarItens(\'' + id + '\',\'' + grupo + '\')" style="border:0;background:transparent;color:var(--gray-text);text-decoration:underline;font-size:12px;cursor:pointer;">Restaurar ' + ocultos + ' excluído(s)</button>' : '') + '</div>';
   };
   document.getElementById('pv-corpo').innerHTML =
-    pvPermSecHtml(r, id) + '<div class="pv-sec"><h4>Etapas</h4>' + etapas + '</div>'
+    '<div class="pv-sec"><h4>Etapas</h4>' + etapas + '</div>'
     + '<div class="pv-sec"><h4>Setup de implantação · ' + pvFeitos(r, 'setup') + ' de ' + pvItens(r, 'setup').length + pvHProg(r, 'setup') + '</h4>' + lista('setup') + '</div>'
     + '<div class="pv-sec"><h4>Validação com Cliente · ' + pvFeitos(r, 'validacao') + ' de ' + pvItens(r, 'validacao').length + pvHProg(r, 'validacao') + '</h4>' + lista('validacao') + '</div>'
     + '<div class="pv-sec"><h4>Observação geral</h4><textarea class="pv-geral" placeholder="Anotações deste cliente no módulo" onchange="pvSetGeral(\'' + id + '\',this.value)">' + escapeHtml(r.observacao || '') + '</textarea></div>'
