@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.30.3</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.30.4</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -15735,11 +15735,13 @@ function campAbrir(clienteId) {
   .mt-rodape{margin:10px 0 0}
   .mt-cliente{margin:14px 0 4px;font-size:13px}
   .mt-rolagem{overflow-x:auto}
-  .mt-tab{width:100%;border-collapse:collapse;font-size:13px}
+  .mt-tab{width:100%;min-width:760px;table-layout:fixed;border-collapse:collapse;font-size:13px}
+  .mt-com-cliente{min-width:900px}
+  .mt-c-id{width:112px}.mt-c-cli{width:190px}.mt-c-sit{width:210px}.mt-c-resp{width:150px}.mt-c-idade{width:100px}
   .mt-tab th{text-align:left;font-size:11px;color:var(--gray-text);text-transform:uppercase;padding:6px 8px;border-bottom:1px solid var(--border-light)}
   .mt-tab td{padding:7px 8px;border-bottom:1px solid var(--border-light);vertical-align:top}
   .mt-id{white-space:nowrap;font-weight:600}
-  .mt-assunto{min-width:240px}
+  .mt-assunto{overflow-wrap:anywhere}
   .mt-num{text-align:right;white-space:nowrap}
   .mt-novo{font-size:10px;font-weight:700;border-radius:999px;padding:1px 6px;background:var(--green);color:#021F33}
   .mt-dev{font-weight:600;color:var(--amber)}
@@ -15792,7 +15794,7 @@ function mtTabela(tickets, comCliente) {
     const e = (licencasErp || []).find(x => Number(x.empresa_id) === Number(t.empresa_id));
     return e ? e.empresa : 'Empresa ' + t.empresa_id;
   };
-  return '<div class="mt-rolagem"><table class="mt-tab"><thead><tr><th>Ticket</th>' + (comCliente ? '<th>Cliente</th>' : '') +
+  return '<div class="mt-rolagem"><table class="mt-tab' + (comCliente ? ' mt-com-cliente' : '') + '"><colgroup><col class="mt-c-id">' + (comCliente ? '<col class="mt-c-cli">' : '') + '<col><col class="mt-c-sit"><col class="mt-c-resp"><col class="mt-c-idade"></colgroup><thead><tr><th>Ticket</th>' + (comCliente ? '<th>Cliente</th>' : '') +
     '<th>Assunto</th><th>Situação</th><th>Responsável</th><th class="mt-num">Aberto há</th></tr></thead><tbody>' +
     tickets.map(t => {
       const d = t.criado_em ? diasDesde(t.criado_em) : null;
