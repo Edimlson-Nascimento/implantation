@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.30.2</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.30.3</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -1517,6 +1517,7 @@
       <button class="nav-item" id="tab-calendario" onclick="setTab('calendario')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"/></svg>Agenda <span class="badge-count" id="calendario-count">0</span></button>
       <button class="nav-item" id="tab-clientes" onclick="setTab('clientes')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 19v-1a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v1M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM20 19v-1a4 4 0 0 0-3-3.8"/></svg>Clientes</button>
       <button class="nav-item" id="tab-pendencias" onclick="setTab('pendencias')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l2 2 4-4M5 4h14v16H5z"/></svg>Pendências <span class="badge-count" id="pendencias-count" title="Clientes ainda não contatados hoje">0</span></button>
+      <button class="nav-item" id="tab-meustickets" onclick="setTab('meustickets')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 7v10"/></svg>Meus tickets <span class="badge-count" id="mt-count" title="Tickets em aberto com você" style="display:none">0</span></button>
       <button class="nav-item active" id="tab-atividades" onclick="setTab('atividades')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v6h-4z"/></svg>Atividades</button>
       <button class="nav-item" id="tab-backlog" onclick="setTab('backlog')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h9"/></svg>Backlog</button>
       <button class="nav-item" id="tab-pedidovenda" onclick="setTab('pedidovenda')"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/></svg>Digitação de pedido</button>
@@ -1539,6 +1540,7 @@
 
     <main>
   <section id="view-central" style="display:none"></section>
+  <section id="view-meustickets" style="display:none"></section>
   <section id="view-clientes" style="display:none">
     <div id="cli-resumo"></div>
     <div class="toolbar">
@@ -2780,6 +2782,8 @@ function setTab(tab) {
   document.getElementById('tab-buscar').classList.toggle('active', tab === 'buscar');
   document.getElementById('tab-central').classList.toggle('active', tab === 'central');
   document.getElementById('view-central').style.display = tab === 'central' ? '' : 'none';
+  document.getElementById('tab-meustickets').classList.toggle('active', tab === 'meustickets');
+  document.getElementById('view-meustickets').style.display = tab === 'meustickets' ? '' : 'none';
   document.getElementById('tab-backlog').classList.toggle('active', tab === 'backlog');
   document.getElementById('view-backlog').style.display = tab === 'backlog' ? '' : 'none';
   document.getElementById('tab-pedidovenda').classList.toggle('active', tab === 'pedidovenda');
@@ -2805,13 +2809,14 @@ function render() {
   normalizarColunasAtividades();
   document.getElementById('header-date').textContent = 'Hoje é ' + formatDate(todayStr());
   document.getElementById('btn-novo-cliente').style.display = activeTab === 'clientes' ? '' : 'none';
-  document.querySelector('main').classList.toggle('main-larga', activeTab === 'clientes' || activeTab === 'pendencias' || activeTab === 'backlog' || activeTab === 'pedidovenda');
+  document.querySelector('main').classList.toggle('main-larga', activeTab === 'clientes' || activeTab === 'pendencias' || activeTab === 'backlog' || activeTab === 'pedidovenda' || activeTab === 'meustickets');
   document.querySelector('main').classList.toggle('main-quadro', activeTab === 'atividades');
   renderStats();
   populateStageOptions();
   populateTipoAgendamentoOptions();
   populateClientesDatalist();
   updateCalendarioCount();
+  if (currentPessoaNome) { garantirLicencasErp(); mtDesenhar(); }
   updatePendenciasCount();
   if (activeTab === 'calendario') renderCalendario();
   else if (activeTab === 'clientes') renderClientes();
@@ -4245,6 +4250,7 @@ function garantirLicencasErp(forcar) {
       licencasErpCarregando = false;
       bkTicketsEm = new Date();
       if (typeof bkSincronizarTickets === 'function') bkSincronizarTickets();
+      mtDesenhar();
       if (activeTab === 'pendencias') renderPendencias();
       if (activeTab === 'backlog') renderBacklog();
       if (document.getElementById('modal-overlay').classList.contains('open')) atualizarDicaLicencasErp();
@@ -15715,6 +15721,132 @@ function campAbrir(clienteId) {
   // trocar de aba do navegador desliga o microfone
   document.addEventListener('visibilitychange', () => { if (document.hidden && ouvindo) parar('Microfone desligado. Clique em Falar para continuar.'); });
 })();
+</script>
+<style id="meus-tickets-css">
+  .mt-topo{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+  .mt-topo h2{margin:0;font-size:20px}
+  .mt-pessoas{display:flex;flex-wrap:wrap;gap:6px}
+  .mt-pessoas .mt-ativo{background:var(--navy);color:var(--on-navy);border-color:var(--navy)}
+  .mt-lido{margin-left:auto;font-size:12px;color:var(--gray-text)}
+  .mt-bloco{background:var(--white);border:1px solid var(--border-light);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+  .mt-bloco h3{margin:0;font-size:15px}
+  .mt-qtd{display:inline-block;min-width:22px;text-align:center;border-radius:999px;background:var(--navy);color:var(--on-navy);font-size:12px;padding:1px 7px}
+  .mt-dica,.mt-rodape{font-size:12px;color:var(--gray-text);margin:4px 0 8px}
+  .mt-rodape{margin:10px 0 0}
+  .mt-cliente{margin:14px 0 4px;font-size:13px}
+  .mt-rolagem{overflow-x:auto}
+  .mt-tab{width:100%;border-collapse:collapse;font-size:13px}
+  .mt-tab th{text-align:left;font-size:11px;color:var(--gray-text);text-transform:uppercase;padding:6px 8px;border-bottom:1px solid var(--border-light)}
+  .mt-tab td{padding:7px 8px;border-bottom:1px solid var(--border-light);vertical-align:top}
+  .mt-id{white-space:nowrap;font-weight:600}
+  .mt-assunto{min-width:240px}
+  .mt-num{text-align:right;white-space:nowrap}
+  .mt-novo{font-size:10px;font-weight:700;border-radius:999px;padding:1px 6px;background:var(--green);color:#021F33}
+  .mt-dev{font-weight:600;color:var(--amber)}
+  .mt-vazio{color:var(--gray-text);font-size:13px;padding:8px 0}
+</style>
+<script>
+/* ── Meus tickets (2026-12-30): o que está com a pessoa e o que está aberto nos clientes em implantação, para cobrar.
+   Lê a mesma lista de tickets abertos que o painel já carrega (tickets-erp ?modo=licencas). Só tela. */
+let mtPessoa = '';   // quem o gestor escolheu ver; vazio = a própria pessoa
+const MT_ASSUNTO_DIGITACAO = /^\s*(\[[^\]]{1,30}\]\s*)*digita.{1,3}o\s+de\s+pedidos?\s*[-:–—]/i;
+const mtEu = () => bkEquipePorNome(currentPessoaNome);
+const mtAlvo = () => (desempVerTodos() && mtPessoa) || mtEu();
+const mtQuem = t => BK_EQUIPE.includes(t.pessoa) ? t.pessoa : (bkEquipePorNome(t.responsavel_nome) || (t.responsavel_nome ? bkNomeCurto(t.responsavel_nome) : 'Sem responsável'));
+// "novo" = aberto desde ontem (na segunda, desde sexta)
+const mtNovo = t => !!t.criado_em && diasDesde(t.criado_em) <= (new Date().getDay() === 1 ? 3 : 1);
+
+function mtDados(alvo) {
+  const abertos = ticketsAbertosErp || [];
+  const porIdade = l => l.slice().sort((a, b) => String(a.criado_em || '').localeCompare(String(b.criado_em || '')));
+  const com = porIdade(abertos.filter(t => mtQuem(t) === alvo));
+  const usados = new Set(com);
+  let digitacao = null;
+  if (alvo === 'Edimilson') {
+    const daOcorrencia = new Set(atividades.filter(a => a.ocPv && !a.cancelado && a.ocTicket).map(a => String(a.ocTicket).replace(/\D/g, '')));
+    digitacao = porIdade(abertos.filter(t => !usados.has(t) && (MT_ASSUNTO_DIGITACAO.test(t.titulo || '') || daOcorrencia.has(String(t.numero || t.id)))));
+    digitacao.forEach(t => usados.add(t));
+  }
+  // clientes em implantação com analista (os sem analista são do Atendimento). Edimilson e Gilson acompanham todos.
+  const todosAnalistas = alvo === 'Edimilson' || alvo === 'Gilson';
+  const clientes = (state.clients || []).filter(c => (c.fase || 'implantacao') === 'implantacao'
+      && c.analistaResponsavel && c.analistaResponsavel !== ANALISTA_BASE
+      && (todosAnalistas || bkEquipePorNome(c.analistaResponsavel) === alvo))
+    .sort((a, b) => a.nome.localeCompare(b.nome));
+  const grupos = [], semTicket = [], semEmpresa = [];
+  clientes.forEach(c => {
+    const emp = empresaErpDoCliente(c);
+    if (!emp) { semEmpresa.push(c.nome); return; }
+    const daEmpresa = ticketsAbertosDaEmpresa(emp.empresa_id);
+    if (!daEmpresa.length) { semTicket.push(c.nome); return; }
+    const resto = porIdade(daEmpresa.filter(t => !usados.has(t)));
+    if (resto.length) grupos.push({ cliente: c, tickets: resto, total: daEmpresa.length });
+  });
+  return { com, digitacao, grupos, semTicket, semEmpresa };
+}
+
+function mtTabela(tickets, comCliente) {
+  const nomeCliente = t => {
+    const c = tkClienteDoPainel(t.empresa_id);
+    if (c) return c.nome;
+    const e = (licencasErp || []).find(x => Number(x.empresa_id) === Number(t.empresa_id));
+    return e ? e.empresa : 'Empresa ' + t.empresa_id;
+  };
+  return '<div class="mt-rolagem"><table class="mt-tab"><thead><tr><th>Ticket</th>' + (comCliente ? '<th>Cliente</th>' : '') +
+    '<th>Assunto</th><th>Situação</th><th>Responsável</th><th class="mt-num">Aberto há</th></tr></thead><tbody>' +
+    tickets.map(t => {
+      const d = t.criado_em ? diasDesde(t.criado_em) : null;
+      return '<tr><td class="mt-id">#' + escapeHtml(String(t.numero || t.id)) + (mtNovo(t) ? ' <span class="mt-novo">novo</span>' : '') + '</td>' +
+        (comCliente ? '<td>' + escapeHtml(nomeCliente(t)) + '</td>' : '') +
+        '<td class="mt-assunto">' + escapeHtml(t.titulo || '(sem assunto)') + '</td>' +
+        '<td>' + (t.grupo === 'dev' ? '<span class="mt-dev">' + escapeHtml(bkSemNumero(t.status)) + '</span>' : escapeHtml(bkSemNumero(t.status) || '—')) + '</td>' +
+        '<td>' + escapeHtml(mtQuem(t)) + '</td>' +
+        '<td class="mt-num">' + (d === null ? '—' : d === 0 ? 'hoje' : d + (d === 1 ? ' dia' : ' dias')) + '</td></tr>';
+    }).join('') + '</tbody></table></div>';
+}
+
+function mtBloco(titulo, dica, tickets, vazio) {
+  return '<div class="mt-bloco"><h3>' + titulo + ' <span class="mt-qtd">' + tickets.length + '</span></h3><div class="mt-dica">' + dica + '</div>' +
+    (tickets.length ? mtTabela(tickets, true) : '<div class="mt-vazio">' + vazio + '</div>') + '</div>';
+}
+
+function mtDesenhar() {
+  const badge = document.getElementById('mt-count');
+  const pronto = Array.isArray(ticketsAbertosErp) && !ticketsAbertosErpErro;
+  if (badge) {
+    const n = pronto && mtEu() ? ticketsAbertosErp.filter(t => mtQuem(t) === mtEu()).length : 0;
+    badge.textContent = n;
+    badge.style.display = n ? '' : 'none';
+  }
+  const el = document.getElementById('view-meustickets');
+  if (!el || activeTab !== 'meustickets') return;
+  const alvo = mtAlvo();
+  const seletor = desempVerTodos()
+    ? '<div class="mt-pessoas">' + BK_EQUIPE.map(p => '<button type="button" class="btn btn-sm' + (p === alvo ? ' mt-ativo' : '') + '" onclick="mtVerPessoa(\'' + p + '\')">' + p + '</button>').join('') + '</div>'
+    : '';
+  const topo = '<div class="mt-topo"><h2>Meus tickets</h2>' + seletor +
+    '<span class="mt-lido">' + (licencasErpCarregando ? 'Lendo o Intelipulse…' : canaisLidoEm ? 'Lido às ' + canaisLidoEm.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '') + '</span>' +
+    '<button type="button" class="btn btn-sm" onclick="mtAtualizar()"' + (licencasErpCarregando ? ' disabled' : '') + '>Atualizar</button></div>';
+  let corpo;
+  if (licencasErpCarregando && !pronto) corpo = '<div class="mt-vazio">Lendo os tickets no Intelipulse…</div>';
+  else if (!pronto || licencasErpErro) corpo = '<div class="mt-vazio">Não consegui ler os tickets' + (ticketsAbertosErpErro || licencasErpErro ? ' (' + escapeHtml(ticketsAbertosErpErro || licencasErpErro) + ')' : '') + '. Aperte Atualizar.</div>';
+  else if (!alvo) corpo = '<div class="mt-vazio">Seu usuário não está na equipe de implantação.</div>';
+  else {
+    const d = mtDados(alvo);
+    const todos = alvo === 'Edimilson' || alvo === 'Gilson';
+    corpo = mtBloco('Com ' + (alvo === mtEu() ? 'você' : alvo), 'Tickets em aberto com este nome como responsável, de qualquer cliente.', d.com, 'Nenhum ticket em aberto.');
+    if (d.digitacao) corpo += mtBloco('Digitação de pedido', 'Título "Digitação de Pedidos - …" ou ticket ligado a uma ocorrência, com outra pessoa.', d.digitacao, 'Nenhum outro ticket de digitação em aberto.');
+    corpo += '<div class="mt-bloco"><h3>' + (todos ? 'Clientes em implantação' : 'Seus clientes em implantação') + ' <span class="mt-qtd">' + d.grupos.reduce((s, g) => s + g.tickets.length, 0) + '</span></h3>' +
+      '<div class="mt-dica">Tickets em aberto que não apareceram acima, inclusive fila de desenvolvimento e roadmap, para cobrar.</div>' +
+      (d.grupos.length ? d.grupos.map(g => '<div class="mt-cliente"><b>' + escapeHtml(g.cliente.nome) + '</b> · Analista ' + escapeHtml(g.cliente.analistaResponsavel) + ' · ' + g.tickets.length + (g.tickets.length === 1 ? ' ticket' : ' tickets') + '</div>' + mtTabela(g.tickets, false)).join('') : '<div class="mt-vazio">Nenhum outro ticket em aberto nesses clientes.</div>') +
+      (d.semTicket.length ? '<div class="mt-rodape">Sem ticket em aberto: ' + d.semTicket.map(escapeHtml).join(', ') + '.</div>' : '') +
+      (d.semEmpresa.length ? '<div class="mt-rodape">Não achei no Intelipulse (conferir o ID da empresa no cadastro): ' + d.semEmpresa.map(escapeHtml).join(', ') + '.</div>' : '') +
+      '</div>';
+  }
+  el.innerHTML = topo + corpo;
+}
+function mtVerPessoa(p) { mtPessoa = p; mtDesenhar(); }
+function mtAtualizar() { garantirLicencasErp(true); mtDesenhar(); }
 </script>
 </body>
 </html>
