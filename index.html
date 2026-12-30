@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.30.1</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.30.2</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -2758,6 +2758,10 @@ async function loadState() {
   }
 }
 
+// Última aba usada e o dia da última abertura na Agenda: preferência deste navegador (2026-12-30)
+const ABA_KEY = 'ws_painel_ultima_aba', AGENDA_DIA_KEY = 'ws_painel_agenda_dia';
+function abaLer(chave) { try { return localStorage.getItem(chave) || ''; } catch (e) { return ''; } }
+function abaGuardar(chave, valor) { try { localStorage.setItem(chave, valor); } catch (e) {} }
 function setTab(tab) {
   if (tab === 'desempenho' && !(typeof podeVerDesempenho === 'function' && podeVerDesempenho())) tab = 'atividades';
   // Agenda sempre abre no padrão: só pendentes (concluídos escondidos)
@@ -2766,6 +2770,7 @@ function setTab(tab) {
     if (chkConcl) chkConcl.checked = false;
   }
   activeTab = tab;
+  if (abreNaAgendaDoDia()) abaGuardar(ABA_KEY, tab);
   document.getElementById('tab-calendario').classList.toggle('active', tab === 'calendario');
   if ((tab === 'calendario' || tab === 'pendencias') && typeof sincronizarOutlookAuto === 'function') sincronizarOutlookAuto();
   document.getElementById('tab-clientes').classList.toggle('active', tab === 'clientes');
@@ -7886,7 +7891,11 @@ async function showApp(session) {
   if (window.innerWidth < 720) setClientsView('cards');
   if (abreNaAgendaDoDia()) {
     await garantirLembretePendencias();
-    agFiltroModo = 'dia'; agFiltroRef = todayStr(); setTab('calendario');
+    // primeira entrada do dia abre a Agenda; depois, volta para a última aba usada
+    const aba = abaLer(AGENDA_DIA_KEY) === todayStr() ? abaLer(ABA_KEY) : 'calendario';
+    abaGuardar(AGENDA_DIA_KEY, todayStr());
+    if (aba === 'calendario') { agFiltroModo = 'dia'; agFiltroRef = todayStr(); }
+    if (aba && document.getElementById('view-' + aba)) setTab(aba); else render();
   } else render();
   checkLembretes();
   checkLembretesTreinamento();
