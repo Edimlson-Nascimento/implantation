@@ -1499,7 +1499,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.29.7</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.30.1</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -14638,20 +14638,34 @@ async function ocImpCriar() {
   #sb-overlay.open { display: flex; }
   .sb-box { background: var(--white); color: var(--text-main); border-radius: 14px; width: min(860px, 100%); max-height: 92vh; overflow-y: auto; padding: 20px 22px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
   .sb-box h3 { margin: 0 0 4px; font-size: 17px; }
+  .sb-box h4 { margin: 18px 0 4px; font-size: 13.5px; }
   .sb-box .sb-sub { font-size: 12.5px; opacity: .75; margin-bottom: 12px; line-height: 1.5; }
+  .sb-selo { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; padding: 5px 13px; border-radius: 999px; border: 1px solid; margin-bottom: 10px; }
+  .sb-selo i { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+  .sb-selo.sb-normal { color: #16A34A; background: rgba(34,197,94,.14); }
+  .sb-selo.sb-lento { color: #D97706; background: rgba(245,158,11,.16); }
+  .sb-selo.sb-semdados { color: #64748B; background: rgba(148,163,184,.18); }
   .sb-kpis { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
-  .sb-kpi { flex: 1 1 130px; border: 1px solid var(--border-light, rgba(127,127,127,.3)); border-radius: 10px; padding: 8px 12px; }
+  .sb-kpi { flex: 1 1 150px; border: 1px solid var(--border-light, rgba(127,127,127,.3)); border-radius: 10px; padding: 8px 12px; }
   .sb-kpi b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; }
-  .sb-kpi span { font-size: 11.5px; opacity: .7; }
+  .sb-kpi span { display: block; font-size: 11.5px; opacity: .7; line-height: 1.35; }
   .sb-leg { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; margin: 6px 0 2px; }
   .sb-leg i { display: inline-block; width: 18px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+  .sb-leg i.sb-quad { width: 10px; height: 10px; }
   .sb-svgwrap { overflow-x: auto; }
+  .sb-tab { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .sb-tab th, .sb-tab td { padding: 5px 8px; text-align: left; border-bottom: 1px solid var(--border-light, rgba(127,127,127,.3)); }
+  .sb-tab th { font-size: 11px; opacity: .7; }
+  .sb-tab td.sb-ambar { color: #D97706; font-weight: 700; }
+  .sb-marca { display: inline-block; font-size: 11px; font-weight: 700; color: #DC2626; border: 1px solid #DC2626; border-radius: 999px; padding: 0 8px; white-space: nowrap; }
   .sb-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; font-size: 12px; opacity: .85; }
 </style>
 <script>
 (function () {
-  var JANELA_H = 24, LIMITE_MS = 3000, RELER_MS = 120000, VELHO_MIN = 8;
-  var linhas = [], erroLeitura = null;
+  var LIMITE_MS = 3000, ESTOURO_MS = 8000, RELER_MS = 120000, VELHO_MIN = 8;
+  var SB_DIA = 86400000, SB_SEMANA = 7 * SB_DIA, SB_BLOCO = 20 * 60000, SB_PAG = 1000, SB_TRAVADAS = 5;
+  var SB_COLS = 'quando,conexao_ms,sonda_ms,travadas,conexoes,erro,lento';
+  var linhas = [], erroLeitura = null, sbCompleto = false, sbLendo = null;
   function fmtS(ms) { return ms == null ? '—' : (ms / 1000).toFixed(1).replace('.', ',') + ' s'; }
   function hhmm(d) { return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
   function situacao() {
@@ -14667,69 +14681,214 @@ async function ocImpCriar() {
   }
   function pintarChip() { if (window.cePintar) window.cePintar(); }
   window.sbSituacao = situacao;
-  async function ler() {
-    try {
-      var desde = new Date(Date.now() - JANELA_H * 3600000).toISOString();
-      var r = await sb.from('sentinela_log').select('quando,conexao_ms,sonda_ms,travadas,conexoes,erro,lento').gte('quando', desde).order('quando', { ascending: true }).limit(1000);
+
+  // ── Leitura: o Supabase devolve no máximo 1.000 linhas por chamada ──
+  async function sbPaginas(coluna, op, valor) {
+    var todas = [];
+    for (var de = 0; ; de += SB_PAG) {
+      var r = await sb.from('sentinela_log').select(SB_COLS)[op](coluna, valor).order('quando', { ascending: true }).range(de, de + SB_PAG - 1);
       if (r.error) throw r.error;
-      linhas = r.data || []; erroLeitura = null;
+      var lote = r.data || [];
+      todas = todas.concat(lote);
+      if (lote.length < SB_PAG) return todas;
+    }
+  }
+  function sbJanelaAberta() { return document.getElementById('sb-overlay').classList.contains('open'); }
+  // Os 7 dias são lidos inteiros só quando a janela é aberta; depois, a cada 2 min, só o que entrou de novo.
+  async function sbLerAgora() {
+    try {
+      var agora = Date.now();
+      if (sbJanelaAberta() && !sbCompleto) {
+        linhas = await sbPaginas('quando', 'gte', new Date(agora - SB_SEMANA).toISOString());
+        sbCompleto = true;
+      } else if (linhas.length) {
+        var novas = await sbPaginas('quando', 'gt', linhas[linhas.length - 1].quando);
+        linhas = linhas.concat(novas).filter(function (l) { return new Date(l.quando).getTime() >= agora - SB_SEMANA; });
+      } else {
+        linhas = await sbPaginas('quando', 'gte', new Date(agora - SB_DIA).toISOString());
+      }
+      erroLeitura = null;
     } catch (e) { erroLeitura = e; }
     pintarChip();
-    if (document.getElementById('sb-overlay').classList.contains('open')) desenhar();
+    if (sbJanelaAberta()) desenhar();
   }
-  function grafico() {
-    var W = 800, H = 230, L = 44, R = 12, T = 12, B = 28;
-    var fim = Date.now(), ini = fim - JANELA_H * 3600000;
-    var primeiro = linhas.length ? new Date(linhas[0].quando).getTime() : ini;
-    if (primeiro > ini) ini = primeiro - 5 * 60000;
-    var spanH = (fim - ini) / 3600000, passoH = spanH <= 6 ? 1 : spanH <= 12 ? 2 : 3;
-    var max = LIMITE_MS;
-    linhas.forEach(function (l) { max = Math.max(max, l.conexao_ms || 0, l.sonda_ms || 0); });
-    max = Math.ceil(max / 1000) * 1000;
+  function ler() {
+    if (sbLendo) return sbLendo;
+    sbLendo = sbLerAgora().then(function () {
+      sbLendo = null;
+      // a janela foi aberta enquanto uma leitura curta estava no meio: busca os 7 dias agora
+      if (sbJanelaAberta() && !sbCompleto && !erroLeitura) return ler();
+    });
+    return sbLendo;
+  }
+
+  // ── Contas (tudo no horário de São Paulo) ──
+  var sbFmtSP = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  function sbSP(quando) {
+    var p = {};
+    sbFmtSP.formatToParts(new Date(quando)).forEach(function (x) { p[x.type] = x.value; });
+    return { dia: p.year + '-' + p.month + '-' + p.day, data: p.day + '/' + p.month, h: +p.hour, m: +p.minute, hora: p.hour + ':' + p.minute };
+  }
+  function sbDe(l) { return l.sbsp || (l.sbsp = sbSP(l.quando)); }
+  function sbSeg(ms, casas) { return ms == null ? '—' : (ms / 1000).toFixed(casas).replace('.', ',') + ' s'; }
+  function sbMediana(lista, campo) {
+    var v = lista.map(function (l) { return l[campo]; }).filter(function (x) { return x != null; }).sort(function (a, b) { return a - b; });
+    if (!v.length) return null;
+    var meio = Math.floor(v.length / 2);
+    return v.length % 2 ? v[meio] : (v[meio - 1] + v[meio]) / 2;
+  }
+  function sbMedia(t) { return t.n ? t.soma / t.n : null; }
+  function sbConexoes() {
+    var horas = [], madr = { soma: 0, n: 0 };
+    for (var h = 0; h < 24; h++) horas.push({ soma: 0, n: 0 });
+    linhas.forEach(function (l) {
+      if (l.conexoes == null) return;
+      var x = sbDe(l).h;
+      horas[x].soma += l.conexoes; horas[x].n++;
+      if (x < 5) { madr.soma += l.conexoes; madr.n++; }
+    });
+    var medias = horas.map(sbMedia);
+    var pico = medias.reduce(function (p, v) { return v != null && (p == null || v > p) ? v : p; }, null);
+    return { horas: medias, madrugada: sbMedia(madr), pico: pico };
+  }
+  function sbNoites() {
+    var dias = {};
+    linhas.forEach(function (l) {
+      var p = sbDe(l);
+      if (p.h !== 0 || p.m >= 10) return;
+      var n = dias[p.dia] || (dias[p.dia] = { dia: p.dia, data: p.data, travadas: null, sonda: null, falha: false });
+      if (l.travadas != null) n.travadas = Math.max(n.travadas || 0, l.travadas);
+      if (l.sonda_ms != null) n.sonda = Math.max(n.sonda || 0, l.sonda_ms);
+      if (l.erro != null || l.sonda_ms >= ESTOURO_MS) n.falha = true;
+    });
+    return Object.keys(dias).sort().reverse().slice(0, 7).map(function (k) { return dias[k]; });
+  }
+  // Selo "agora": a mesma regra do aviso (uma lenta isolada não conta)
+  function sbEstado() {
+    var n = linhas.length, u = linhas[n - 1], a = linhas[n - 2];
+    if (!u || (Date.now() - new Date(u.quando).getTime()) / 60000 > VELHO_MIN) return { cls: 'sb-semdados', txt: 'sem dados' };
+    if (u.erro || (u.lento && a && a.lento)) return { cls: 'sb-lento', txt: 'lento' };
+    return { cls: 'sb-normal', txt: 'normal' };
+  }
+
+  // ── Desenhos (SVG puro) ──
+  function sbTexto(x, y, txt, extra) { return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" font-size="10.5" ' + (extra || 'fill="currentColor" fill-opacity=".7"') + '>' + txt + '</text>'; }
+  function sbGraficoPico(dia) {
+    var W = 800, H = 250, L = 44, R = 12, T = 22, B = 28;
+    var fim = Date.now(), ini = fim - SB_DIA;
+    var primeiro = new Date(dia[0].quando).getTime();
+    if (primeiro > ini + 5 * 60000) ini = primeiro - 5 * 60000;
+    var blocos = {}, piorC = null, piorS = null;
+    dia.forEach(function (l) {
+      var t = new Date(l.quando).getTime(), k = Math.floor(t / SB_BLOCO);
+      var b = blocos[k] || (blocos[k] = { k: k, conexao_ms: null, sonda_ms: null, falha: false });
+      ['conexao_ms', 'sonda_ms'].forEach(function (c) { if (l[c] != null) b[c] = Math.max(b[c] || 0, l[c]); });
+      if (l.erro != null || l.sonda_ms >= ESTOURO_MS) b.falha = true;
+      if (l.conexao_ms != null && (!piorC || l.conexao_ms > piorC.conexao_ms)) piorC = l;
+      if (l.sonda_ms != null && (!piorS || l.sonda_ms > piorS.sonda_ms)) piorS = l;
+    });
+    var lista = Object.keys(blocos).map(function (k) { return blocos[k]; }).sort(function (a, b) { return a.k - b.k; });
+    var max = Math.max(4, Math.ceil(Math.max(piorC ? piorC.conexao_ms : 0, piorS ? piorS.sonda_ms : 0) / 1000)) * 1000;
+    var passo = max > 10000 ? 2000 : 1000;
     var X = function (t) { return L + (t - ini) / (fim - ini) * (W - L - R); };
+    var XB = function (k) { return Math.min(W - R, Math.max(L, X((k + .5) * SB_BLOCO))); };
     var Y = function (v) { return T + (1 - v / max) * (H - T - B); };
-    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="min-width:560px;display:block" role="img" aria-label="Tempo de conexão e de consulta do banco do Intelipulse nas últimas 24 horas">';
-    for (var v = 0; v <= max; v += 1000) {
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="min-width:560px;display:block" role="img" aria-label="Pior tempo de conexão e de consulta a cada 20 minutos nas últimas 24 horas">';
+    for (var v = 0; v <= max; v += passo) {
       s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#94A3B8" stroke-opacity=".25"/>';
-      s += '<text x="' + (L - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end" font-size="10.5" fill="currentColor" fill-opacity=".7">' + (v / 1000) + ' s</text>';
+      s += sbTexto(L - 6, Y(v) + 4, (v / 1000) + ' s', 'text-anchor="end" fill="currentColor" fill-opacity=".7"');
     }
-    var h0 = new Date(ini); h0.setMinutes(0, 0, 0); h0 = h0.getTime() + 3600000;
-    for (var t = h0; t < fim; t += 3600000) {
-      var d = new Date(t), h = d.getHours(), marca = h % passoH === 0;
-      s += '<line x1="' + X(t) + '" x2="' + X(t) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#94A3B8" stroke-opacity="' + (marca ? '.28' : '.12') + '"/>';
-      if (marca) s += '<text x="' + X(t) + '" y="' + (H - 9) + '" text-anchor="middle" font-size="10.5" fill="currentColor" fill-opacity=".7">' + String(h).padStart(2, '0') + 'h</text>';
+    for (var t = Math.ceil(ini / 3600000) * 3600000; t < fim; t += 3600000) {
+      var h = sbSP(t).h;
+      if (h % 3) continue;
+      s += '<line x1="' + X(t) + '" x2="' + X(t) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#94A3B8" stroke-opacity=".25"/>';
+      s += sbTexto(X(t), H - 9, String(h).padStart(2, '0') + 'h', 'text-anchor="middle" fill="currentColor" fill-opacity=".7"');
     }
     s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(LIMITE_MS) + '" y2="' + Y(LIMITE_MS) + '" stroke="#F59E0B" stroke-dasharray="5 4"/>';
-    s += '<text x="' + (W - R) + '" y="' + (Y(LIMITE_MS) - 4) + '" text-anchor="end" font-size="10.5" fill="#F59E0B">limite do aviso (3 s)</text>';
+    s += sbTexto(W - R, Y(LIMITE_MS) - 4, 'limite do aviso (3 s)', 'text-anchor="end" fill="#F59E0B" style="paint-order:stroke;stroke:var(--white);stroke-width:3px"');
     function serie(campo, cor) {
-      var pts = linhas.filter(function (l) { return l[campo] != null; }).map(function (l) { return X(new Date(l.quando).getTime()).toFixed(1) + ',' + Y(l[campo]).toFixed(1); });
-      return pts.length ? '<polyline fill="none" stroke="' + cor + '" stroke-width="1.8" stroke-linejoin="round" points="' + pts.join(' ') + '"/>' : '';
+      var trechos = [], atual = [], antes = null;
+      lista.forEach(function (b) {
+        if (b[campo] == null || (antes != null && b.k - antes > 1)) { if (atual.length) trechos.push(atual); atual = []; }
+        if (b[campo] != null) atual.push(XB(b.k).toFixed(1) + ',' + Y(b[campo]).toFixed(1));
+        antes = b.k;
+      });
+      if (atual.length) trechos.push(atual);
+      return trechos.map(function (p) {
+        if (p.length === 1) { var c = p[0].split(','); return '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="1.8" fill="' + cor + '"/>'; }
+        return '<polyline fill="none" stroke="' + cor + '" stroke-width="1.8" stroke-linejoin="round" points="' + p.join(' ') + '"/>';
+      }).join('');
     }
     s += serie('conexao_ms', '#3B82F6') + serie('sonda_ms', '#8B5CF6');
-    linhas.forEach(function (l) {
-      if (l.erro) s += '<circle cx="' + X(new Date(l.quando).getTime()) + '" cy="' + T + '" r="5" fill="#DC2626"><title>' + hhmm(new Date(l.quando)) + ' — fora do ar</title></circle>';
+    lista.forEach(function (b) {
+      if (b.falha) s += '<circle cx="' + XB(b.k) + '" cy="' + (T - 9) + '" r="4.5" fill="#DC2626"><title>' + sbSP(b.k * SB_BLOCO).hora + ' — erro ou estouro</title></circle>';
+    });
+    var usados = [];
+    function marca(l, campo, nome, cor) {
+      if (!l) return '';
+      var x = XB(Math.floor(new Date(l.quando).getTime() / SB_BLOCO)), y = Y(l[campo]);
+      var direita = x > W / 2, tx = direita ? x - 8 : x + 8, ty = Math.max(T + 9, y - 7);
+      usados.forEach(function (u) { if (Math.abs(u.y - ty) < 13 && Math.abs(u.x - tx) < 210) ty = u.y + 14; });
+      usados.push({ x: tx, y: ty });
+      return '<circle cx="' + x + '" cy="' + y + '" r="4.5" fill="none" stroke="' + cor + '" stroke-width="2"/>' +
+        sbTexto(tx, ty, nome + ' ' + sbSeg(l[campo], 1) + ' às ' + sbDe(l).hora, 'text-anchor="' + (direita ? 'end' : 'start') + '" font-weight="700" fill="' + cor + '" style="paint-order:stroke;stroke:var(--white);stroke-width:3px"');
+    }
+    s += marca(piorC, 'conexao_ms', 'pior conexão', '#3B82F6') + marca(piorS, 'sonda_ms', 'pior consulta', '#8B5CF6');
+    return s + '</svg>';
+  }
+  function sbGraficoHoras(medias) {
+    var W = 800, H = 170, L = 44, R = 12, T = 18, B = 24;
+    var max = Math.max.apply(null, medias.map(function (v) { return v || 0; }).concat([1]));
+    var larg = (W - L - R) / 24;
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="min-width:560px;display:block" role="img" aria-label="Média de conexões abertas por hora do dia nos últimos 7 dias">';
+    s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + (H - B) + '" y2="' + (H - B) + '" stroke="#94A3B8" stroke-opacity=".4"/>';
+    medias.forEach(function (v, h) {
+      var x = L + h * larg, meio = x + larg / 2, comercial = h >= 8 && h <= 17;
+      s += sbTexto(meio, H - 8, h + 'h', 'text-anchor="middle" fill="currentColor" fill-opacity=".7"');
+      if (v == null) return;
+      var alt = v / max * (H - T - B);
+      s += '<rect x="' + (x + 3).toFixed(1) + '" y="' + (H - B - alt).toFixed(1) + '" width="' + (larg - 6).toFixed(1) + '" height="' + alt.toFixed(1) + '" rx="3" fill="' + (comercial ? '#00C853' : '#94A3B8') + '"><title>' + h + 'h — ' + Math.round(v) + ' conexões em média</title></rect>';
+      s += sbTexto(meio, H - B - alt - 4, Math.round(v), 'text-anchor="middle" fill="currentColor" fill-opacity=".7"');
     });
     return s + '</svg>';
   }
+  function sbTabela(noites) {
+    if (!noites.length) return '<div class="sb-sub">Nenhuma checagem entre 00:00 e 00:10 nos últimos 7 dias.</div>';
+    return '<div class="sb-svgwrap"><table class="sb-tab"><thead><tr><th>Noite</th><th>Máximo de travadas</th><th>Pior consulta</th><th></th></tr></thead><tbody>' +
+      noites.map(function (n) {
+        return '<tr><td>' + n.data + '</td>' +
+          '<td' + (n.travadas >= SB_TRAVADAS ? ' class="sb-ambar"' : '') + '>' + (n.travadas == null ? '—' : n.travadas) + '</td>' +
+          '<td' + (n.sonda > LIMITE_MS ? ' class="sb-ambar"' : '') + '>' + sbSeg(n.sonda, 1) + '</td>' +
+          '<td>' + (n.falha ? '<span class="sb-marca">erro/estouro</span>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  function sbCard(valor, legenda) { return '<div class="sb-kpi"><b>' + valor + '</b><span>' + legenda + '</span></div>'; }
   function desenhar() {
     var corpo = document.getElementById('sb-corpo');
     if (erroLeitura) { corpo.innerHTML = '<p>Não consegui ler o histórico. Tente de novo em instantes.</p>'; return; }
-    if (!linhas.length) { corpo.innerHTML = '<p>Ainda não há checagens gravadas nas últimas 24 horas.</p>'; return; }
-    var n = linhas.length, lentas = linhas.filter(function (l) { return l.lento; }).length, falhas = linhas.filter(function (l) { return l.erro; }).length;
-    var cx = linhas.map(function (l) { return l.conexao_ms; }).filter(function (v) { return v != null; });
-    var med = cx.length ? cx.slice().sort(function (a, b) { return a - b; })[Math.floor(cx.length / 2)] : null;
-    var pior = linhas.reduce(function (p, l) { return (l.conexao_ms || 0) > (p.conexao_ms || 0) ? l : p; }, linhas[0]);
-    var s = situacao();
+    if (!sbCompleto) { corpo.innerHTML = '<p>Carregando os últimos 7 dias…</p>'; return; }
+    if (!linhas.length) { corpo.innerHTML = '<p>Ainda não há checagens gravadas nos últimos 7 dias.</p>'; return; }
+    var dia = linhas.filter(function (l) { return new Date(l.quando).getTime() >= Date.now() - SB_DIA; });
+    var est = sbEstado(), cx = sbConexoes(), noites = sbNoites();
+    var comTravadas = noites.filter(function (n) { return n.travadas >= SB_TRAVADAS; }).length;
+    var inteiro = function (v) { return v == null ? '—' : Math.round(v); };
+    var p0 = sbDe(linhas[0]), pu = sbDe(linhas[linhas.length - 1]);
     corpo.innerHTML =
+      '<span class="sb-selo ' + est.cls + '"><i></i>Agora: ' + est.txt + '</span>' +
       '<div class="sb-kpis">' +
-      '<div class="sb-kpi"><b>' + s.txt.replace('Banco: ', '') + '</b><span>agora</span></div>' +
-      '<div class="sb-kpi"><b>' + fmtS(med) + '</b><span>conexão típica (mediana)</span></div>' +
-      '<div class="sb-kpi"><b>' + fmtS(pior.conexao_ms) + '</b><span>pior conexão (' + hhmm(new Date(pior.quando)) + ')</span></div>' +
-      '<div class="sb-kpi"><b>' + lentas + ' de ' + n + '</b><span>checagens lentas</span></div>' +
-      '<div class="sb-kpi"><b>' + falhas + '</b><span>falhas</span></div></div>' +
-      '<div class="sb-svgwrap">' + grafico() + '</div>' +
-      '<div class="sb-sub" style="margin:6px 0 0">' + (new Date(linhas[0].quando).getTime() > Date.now() - JANELA_H * 3600000 ? 'Histórico desde ' + hhmm(new Date(linhas[0].quando)) + ' de ' + new Date(linhas[0].quando).toLocaleDateString('pt-BR') + ' · ' : '') + 'até agora (' + hhmm(new Date()) + '). Última checagem às ' + hhmm(new Date(linhas[n - 1].quando)) + '.</div>' +
-      '<div class="sb-leg"><span><i style="background:#3B82F6"></i>Tempo para conectar</span><span><i style="background:#8B5CF6"></i>Tempo de uma consulta de teste</span></div>';
+      sbCard(sbSeg(sbMediana(dia, 'sonda_ms'), 2), 'consulta de teste (mediana, 24 h)') +
+      sbCard(sbSeg(sbMediana(dia, 'conexao_ms'), 1), 'conexão (mediana, 24 h)') +
+      sbCard(inteiro(cx.madrugada) + ' → ' + inteiro(cx.pico), 'conexões abertas, madrugada → pico (7 dias)') +
+      sbCard(comTravadas + ' de ' + noites.length, 'noites com travadas (00:00 às 00:10)') +
+      '</div>' +
+      '<h4>Pico das últimas 24 horas (pior de cada 20 min)</h4>' +
+      (dia.length ? '<div class="sb-svgwrap">' + sbGraficoPico(dia) + '</div>' : '<div class="sb-sub">Nenhuma checagem nas últimas 24 horas.</div>') +
+      '<div class="sb-leg"><span><i style="background:#3B82F6"></i>Tempo para conectar</span><span><i style="background:#8B5CF6"></i>Tempo de uma consulta de teste</span><span><i class="sb-quad" style="background:#DC2626;border-radius:50%"></i>Erro ou estouro</span></div>' +
+      '<h4>Conexões abertas por hora do dia (média de 7 dias)</h4>' +
+      '<div class="sb-svgwrap">' + sbGraficoHoras(cx.horas) + '</div>' +
+      '<div class="sb-leg"><span><i class="sb-quad" style="background:#00C853"></i>horário comercial</span><span><i class="sb-quad" style="background:#94A3B8"></i>demais horas</span></div>' +
+      '<h4>Meia-noite (00:00 às 00:10)</h4>' + sbTabela(noites) +
+      '<div class="sb-sub" style="margin:10px 0 0">Histórico desde ' + p0.data + ' ' + p0.hora + ' até agora (' + sbSP(Date.now()).hora + '). Última checagem às ' + pu.hora + '.</div>';
   }
   window.sbAbrir = function () { document.getElementById('sb-overlay').classList.add('open'); desenhar(); ler(); };
   window.sbFechar = function () { document.getElementById('sb-overlay').classList.remove('open'); };
