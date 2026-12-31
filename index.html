@@ -1501,7 +1501,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.30.5</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.31.1</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -14969,7 +14969,8 @@ async function ocImpCriar() {
   .nov-card .nov-perg { font-size: 15px; font-weight: 700; margin: 2px 0 4px; overflow-wrap: anywhere; }
   .nov-card .nov-det { font-size: 13px; color: var(--gray-text); margin: 0 0 6px; overflow-wrap: anywhere; }
   .nov-texto { white-space: pre-wrap; overflow-wrap: anywhere; }
-  .nov-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .nov-acoes { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin-top: 8px; }
+  .nov-quando { margin-left: auto; align-self: flex-end; text-align: right; font-size: 12px; line-height: 1.45; color: var(--gray-text); }
   .nov-toast { position: fixed; right: 20px; bottom: 20px; z-index: 1400; display: none; gap: 12px; align-items: center; max-width: 380px; padding: 14px 16px; border-radius: 14px; background: var(--white); color: var(--text-main); border: 2px solid #F59E0B; font-size: 13.5px; }
   .nov-toast.open { display: flex; }
 </style>
@@ -15023,6 +15024,16 @@ async function novAbrir() {
   setTab('central'); novLer();
 }
 
+// canto do cartão: quando a pergunta entrou na Central e o que se sabe do ticket (detalhe.ticket vem da busca automática)
+const novDataHora = iso => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+function novQuando(x) {
+  const d = x.detalhe || {}, t = d.ticket || {}, aberto = t.aberto_em || (d.criar || {}).criado_em, resp = t.responsavel || (d.criar || {}).origem;
+  const lin = ['Na Central: ' + novDataHora(x.criado_em)];
+  if (aberto) lin.push('Ticket aberto: ' + novDataHora(aberto));
+  const extra = [x.tipo === 'responsavel' || x.tipo === 'cliente' ? t.situacao : '', resp ? 'Responsável: ' + resp : ''].filter(Boolean);
+  if (extra.length) lin.push(extra.join(' · '));
+  return '<div class="nov-quando">' + lin.map(novEsc).join('<br>') + '</div>';
+}
 function novCard(x) {
   const d = x.detalhe || {}, tipo = NOV_TIPOS[x.tipo] || ['Novidade', '#3B82F6'];
   const bt = (rotulo, decisao, forte) => '<button type="button" class="btn btn-sm' + (forte ? ' btn-primary' : '') + '" onclick="novResponder(\'' + x.id + '\',\'' + decisao + '\')"' + (nov.ocupado ? ' disabled' : '') + '>' + rotulo + '</button>';
@@ -15046,7 +15057,7 @@ function novCard(x) {
     acoes = bt('Ciente', 'ciente', true);
   }
   return '<div class="nov-card" style="--nov-cor:' + tipo[1] + '"><div class="nov-tipo">' + tipo[0] + ' · #' + novEsc(x.numero) + (x.cliente_nome ? ' · ' + novEsc(x.cliente_nome) : '') + '</div>'
-    + '<div class="nov-perg">' + perg + '</div><div class="nov-det">' + det + '</div><div class="nov-acoes">' + acoes + '</div></div>';
+    + '<div class="nov-perg">' + perg + '</div><div class="nov-det">' + det + '</div><div class="nov-acoes">' + acoes + novQuando(x) + '</div></div>';
 }
 const NOV_DECISOES = { sim: 'criada a ocorrência', nao: 'não se aplica', aprovar: 'responsável atualizado', manter: 'responsável mantido', resolvido: 'marcada como Resolvida', negado: 'marcada como Negada', deixar: 'deixada aberta', ciente: 'ciente' };
 let ceFiltro = 'tudo', ceCliente = '';
