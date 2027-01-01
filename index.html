@@ -1501,7 +1501,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2027.01.01.4</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2027.01.01.5</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -15011,6 +15011,10 @@ async function ocImpCriar() {
 
   /* o robô */
   .rob-bot { display: block; width: 78px; height: 86px; margin: 2px auto; overflow: visible; }
+  .rob-falha .rob-meio { cursor: pointer; }
+  .rob-ciente { border-color: var(--rob-cor); font-weight: 700; }
+  .rob-detalhe { margin-top: 8px; padding: 8px 12px; border: 1px solid var(--rob-cor); border-radius: 10px; font-size: 12.5px; max-height: 200px; overflow: auto; }
+  .rob-detalhe ul { margin: 0 0 8px; padding-left: 18px; }
   .rob-bot .casco { fill: var(--white); stroke: var(--text-main); stroke-width: 2.2; }
   .rob-bot .visor { fill: #021F33; }
   .rob-bot .luz { fill: var(--rob-cor); }
@@ -15217,7 +15221,7 @@ const CE_ICONES = {
 let ceAba = 'resolver';
 const ceDiasAbertos = new Map();   // dia -> aberto; sem escolha, só o dia mais recente abre
 let ceDiasNaTela = [];
-const ceRobFalhas = () => { const ag = new Date(); return [robMonitor(ag), robPulso(ag)].filter(r => r.nivel === 'falha').length; };
+const ceRobFalhas = () => { if (!rob.lidoEm) robLer(); return robLista(new Date()).filter(r => r.nivel === 'falha').length; };
 function renderCentral() {
   const v = document.getElementById('view-central'); if (!v) return;
   if (!nov.carregou && !nov.semTabela && Date.now() - nov.lidoEm > 5000) novLer();
@@ -15259,12 +15263,92 @@ function ceDiaAlternar(k, abrir) { ceDiasAbertos.set(k, abrir); renderCentral();
 function ceTodosDias(abrir) { ceDiasNaTela.forEach(k => ceDiasAbertos.set(k, abrir)); renderCentral(); }
 // ── Robôs da implantação (só leitura): última execução e próxima; os horários são os das rotinas, repetidos aqui ──
 const rob = { banco: undefined, pulso: undefined, lidoEm: 0 };   // undefined = lendo ou sem leitura
+async function robLerFalhas() {
+  try {
+    const c = await sb.from('configuracoes').select('valor').eq('chave', 'robos_falhas').maybeSingle();
+    if (c.error) return;
+    try { rob.marcas = JSON.parse((c.data && c.data.valor) || '{}') || {}; } catch (e) { rob.marcas = {}; }
+    const l = await sb.from('sentinela_log').select('quando,erro,lento,conexao_ms,sonda_ms,travadas').gte('quando', new Date(robDesde('banco')).toISOString()).or('lento.eq.true,erro.not.is.null').order('quando', { ascending: false }).limit(500);
+    if (!l.error) rob.ruins = l.data || [];
+  } catch (e) { /* sem leitura: fica o que já tinha */ }
+}
+// a falha fica presa até o "Ciente": vale tudo o que aconteceu depois dele (ou desde que a regra começou)
+const ROB_INICIO = new Date('2027-01-01T00:00:00-03:00').getTime();
+const robDesde = tipo => Math.max(ROB_INICIO, Date.parse(((rob.marcas || {})[tipo] || {}).ciente) || 0);
+const robDono = () => /^edimilson/i.test(String(typeof currentPessoaNome !== 'undefined' ? currentPessoaNome : ''));
+function robOcorrencias(r, agora) {
+  const desde = robDesde(r.tipo), lista = [];
+  if (r.tipo === 'banco') {
+    const seg = ms => ms == null ? '?' : (ms / 1000).toFixed(1).replace('.', ',') + ' s';
+    let g = null;
+    [...(rob.ruins || [])].reverse().forEach(l => {
+      const t = Date.parse(l.quando); if (t <= desde) return;
+      const motivo = l.erro ? 'Erro: ' + l.erro : l.travadas >= 5 ? l.travadas + ' sessões esperando trava' : l.sonda_ms > 3000 ? 'Consulta de teste levou ' + seg(l.sonda_ms) : l.conexao_ms > 3000 ? 'Conexão levou ' + seg(l.conexao_ms) + ' (consulta de teste ' + seg(l.sonda_ms) + ')' : 'Banco lento';
+      if (g && t - g.q <= 5 * 60000) { g.q = t; g.n++; return; }
+      g = { k: t, q: t, n: 1, t: motivo }; lista.push(g);
+    });
+    const u = rob.banco && rob.banco[0];
+    if (u && r.selo === 'Atrasado' && Date.parse(u.quando) > desde) lista.push({ k: 'parado' + u.quando, q: Date.parse(u.quando), t: 'Monitor parado: mais de 8 min sem checagem' });
+  } else if (r.tipo === 'pulso' && rob.pulso) {
+    rob.pulso.forEach(m => {
+      const t = Date.parse(m.criado_em), para = String((m.detalhe || {}).para || '');
+      if (t > desde && /não enviada/i.test(para)) lista.push({ k: t, q: t, t: 'Mensagem ' + para });
+    });
+    const mais = rob.pulso.length >= 20 ? Date.parse(rob.pulso[rob.pulso.length - 1].criado_em) : 0;
+    let s = robHorario(agora, [1, 4], [7], 47, -1);
+    while (s && s.getTime() > Math.max(desde, mais)) {
+      const prox = robHorario(s, [1, 4], [7], 47, 1);
+      if (agora - s >= 3600000 && !rob.pulso.some(m => Date.parse(m.criado_em) >= s && Date.parse(m.criado_em) < prox)) lista.push({ k: 'sem' + s.getTime(), q: s.getTime(), t: 'Envio previsto sem nenhum registro' });
+      s = robHorario(new Date(s.getTime() - 60000), [1, 4], [7], 47, -1);
+    }
+  }
+  // o que já tinha sido guardado continua valendo mesmo depois de o registro sair do histórico de 7 dias
+  (((rob.marcas || {})[r.tipo] || {}).guardadas || []).forEach(g => { if (g.q > desde && !lista.some(x => String(x.k) === String(g.k))) lista.push(g); });
+  return lista.sort((a, b) => b.q - a.q);
+}
+function robLista(agora) {
+  return [robMonitor(agora), robPulso(agora), robTriagem(agora)].map(r => {
+    r.falhas = robOcorrencias(r, agora);
+    if (r.falhas.length && r.nivel !== 'falha') Object.assign(r, { nivel: 'falha', selo: 'Falhou (já voltou)' });
+    return r;
+  });
+}
+async function robSalvar(marcas) {
+  const r = await sb.from('configuracoes').upsert({ chave: 'robos_falhas', valor: JSON.stringify(marcas), atualizado_por: currentPessoaNome || '', atualizado_em: new Date().toISOString() }, { onConflict: 'chave' });
+  if (r && r.error) throw r.error;
+  rob.marcas = marcas;
+}
+async function robGuardar() {
+  if (!robDono() || !rob.marcas) return;
+  const marcas = JSON.parse(JSON.stringify(rob.marcas)); let mudou = false;
+  robLista(new Date()).forEach(r => {
+    const tem = (marcas[r.tipo] || {}).guardadas || [];
+    if (!r.falhas.some(f => !tem.some(g => String(g.k) === String(f.k)))) return;
+    marcas[r.tipo] = Object.assign({}, marcas[r.tipo], { guardadas: r.falhas.slice(0, 30) }); mudou = true;
+  });
+  if (mudou) try { await robSalvar(marcas); } catch (e) { /* tenta de novo na próxima leitura */ }
+}
+async function robCiente(tipo) {
+  const marcas = Object.assign({}, rob.marcas, { [tipo]: { ciente: new Date().toISOString(), guardadas: [] } });
+  try { await robSalvar(marcas); } catch (e) { alert('Não consegui gravar o ciente. Tente de novo.'); return; }
+  robDetalhes.delete(tipo); robPintar();
+}
+const robDetalhes = new Set();
+function robVer(tipo) { if (robDetalhes.has(tipo)) robDetalhes.delete(tipo); else robDetalhes.add(tipo); robPintar(); }
+function robDetalhe(r) {
+  if (r.nivel !== 'falha' || !robDetalhes.has(r.tipo)) return '';
+  const linhas = r.falhas.map(f => '<li><b>' + robQuando(new Date(f.q)) + '</b> ' + novEsc(f.t) + (f.n > 1 ? ' (' + f.n + ' checagens seguidas)' : '') + '</li>').join('');
+  return '<div class="rob-detalhe">' + (linhas ? '<ul>' + linhas + '</ul>' : '<p>' + novEsc(r.nota || r.selo) + ' (já com o seu ciente, mas ainda não normalizou)</p>')
+    + (r.tipo === 'banco' ? '<button type="button" class="btn btn-sm" onclick="sbAbrir()">Abrir Saúde do banco</button>' : '') + '</div>';
+}
 async function robLer() {
   rob.lidoEm = Date.now();
   const ler = async q => { try { const r = await q; return r.error ? undefined : r.data || []; } catch (e) { return undefined; } };
   [rob.banco, rob.pulso] = await Promise.all([
     ler(sb.from('sentinela_log').select('quando,erro,lento').order('quando', { ascending: false }).limit(1)),
     ler(sb.from('ocorrencia_novidades').select('criado_em,detalhe').eq('tipo', 'mensagem').ilike('detalhe->>texto', '%resumo das pendências%').order('criado_em', { ascending: false }).limit(20))]);
+  await robLerFalhas();
+  await robGuardar();
   robPintar();
 }
 // horário previsto mais próximo: sentido 1 = o próximo, -1 = o último que já passou
@@ -15334,16 +15418,18 @@ function robDesenho(tipo, nivel) {
 }
 function robHtml() {
   if (Date.now() - rob.lidoEm > 60000) robLer();
-  const agora = new Date(), lista = [robMonitor(agora), robPulso(agora), robTriagem(agora)];
+  const agora = new Date(), lista = robLista(agora);
   const conta = n => lista.filter(r => r.nivel === n).length;
   const resumo = [['ok', 'em dia'], ['cinza', 'aguardando'], ['falha', 'com falha']].map(n => '<span class="rob-' + n[0] + '">' + conta(n[0]) + ' ' + n[1] + '</span>').join('');
   return '<div class="ce-sec"><h3>Robôs da implantação</h3><div class="rob-resumo">' + resumo + '</div></div>' + lista.map(r => {
     const lig = c => '<span class="rob-lig ' + c + '" aria-hidden="true">' + (r.nivel === 'ok' ? '<i></i><i></i>' : '') + '</span>';   // os dados só correm no verde
     const balao = r.nivel === 'ok' ? 'Tudo certo' : r.nivel === 'falha' ? 'Preciso de ajuda' : 'Aguardando';
     return '<div class="rob-card rob-' + r.nivel + '"><div class="rob-fluxo"><div class="rob-no">' + r.origem + '</div>' + lig('rob-entrada')
-      + '<div class="rob-meio"><span class="rob-balao">' + balao + '</span>' + robDesenho(r.tipo, r.nivel) + r.nome + '<small>' + r.freq + '</small></div>' + lig('rob-saida')
+      + '<div class="rob-meio"' + (r.nivel === 'falha' ? ' role="button" tabindex="0" title="Ver o problema" onclick="robVer(\'' + r.tipo + '\')" onkeydown="if(event.key===\'Enter\')robVer(\'' + r.tipo + '\')"' : '') + '><span class="rob-balao">' + balao + '</span>' + robDesenho(r.tipo, r.nivel) + r.nome + '<small>' + r.freq + '</small></div>' + lig('rob-saida')
       + '<div class="rob-no">' + r.destino + (r.sub ? '<small>' + r.sub + '</small>' : '') + '</div></div>'
-      + '<div class="rob-pe"><span class="rob-selo">' + r.selo + '</span><span>Última: <b>' + r.ultima + '</b></span><span>Próxima: <b>' + r.proxima + '</b> <span data-falta="' + r.ate + '"></span></span>' + (r.nota ? '<span>' + novEsc(r.nota) + '</span>' : '') + '</div>'
+      + '<div class="rob-pe"><span class="rob-selo">' + r.selo + '</span><span>Última: <b>' + r.ultima + '</b></span><span>Próxima: <b>' + r.proxima + '</b> <span data-falta="' + r.ate + '"></span></span>' + (r.nota ? '<span>' + novEsc(r.nota) + '</span>' : '')
+      + (r.nivel === 'falha' ? '<button type="button" class="btn btn-sm" onclick="robVer(\'' + r.tipo + '\')">' + (robDetalhes.has(r.tipo) ? 'Fechar' : 'Ver o problema') + (r.falhas.length ? ' (' + r.falhas.length + ')' : '') + '</button>' : '')
+      + (r.falhas.length && robDono() ? '<button type="button" class="btn btn-sm rob-ciente" onclick="robCiente(\'' + r.tipo + '\')">✓ Ciente</button>' : '') + '</div>' + robDetalhe(r)
       + '<div class="rob-barra"><b data-de="' + r.de + '" data-ate="' + r.ate + '"></b></div></div>';
   }).join('');
 }
