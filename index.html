@@ -1501,7 +1501,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2027.01.01.1</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2027.01.01.2</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -15041,6 +15041,19 @@ async function ocImpCriar() {
     .rob-cinza .z { opacity: 1; }
   }
   @media (prefers-reduced-motion: reduce) and (max-width: 700px) { .rob-lig i { left: 11px; top: 40%; } }
+  .ce-abas { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; margin: 0 0 16px; border-radius: 14px; background: var(--white); border: 1px solid var(--border-light); }
+  .ce-abas button { display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 13.5px; font-weight: 700; color: var(--gray-text); background: none; border: 0; border-radius: 10px; padding: 8px 18px; cursor: pointer; }
+  .ce-abas button:hover { color: var(--text-main); }
+  .ce-abas button.on { background: var(--navy); color: #fff; box-shadow: inset 0 -3px 0 var(--green); }
+  .ce-abas svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .ce-abas b { font-size: 11.5px; min-width: 20px; padding: 0 6px; border-radius: 999px; background: #F59E0B; color: #1F1300; text-align: center; }
+  .ce-abas b.falha { background: #DC2626; color: #fff; }
+  .ce-abas b:empty { display: none; }
+  .ce-data { display: flex; align-items: center; gap: 10px; width: 100%; font: inherit; font-size: 13px; font-weight: 700; color: var(--text-main); background: var(--white); border: 1px solid var(--border-light); border-radius: 10px; padding: 9px 14px; margin: 8px 0 4px; cursor: pointer; text-align: left; }
+  .ce-data i { width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s; flex: none; }
+  .ce-data[aria-expanded="true"] i { transform: rotate(45deg); }
+  .ce-data small { margin-left: auto; font-weight: 500; color: var(--gray-text); }
+  @media (prefers-reduced-motion: reduce) { .ce-data i { transition: none; } }
   .nov-card { background: var(--white); border: 1px solid var(--border-light); border-left: 4px solid var(--nov-cor, #3B82F6); border-radius: 12px; padding: 12px 16px; margin: 0 0 10px; }
   .nov-card .nov-tipo { font-size: 12px; font-weight: 700; color: var(--gray-text); }
   .nov-card .nov-perg { font-size: 15px; font-weight: 700; margin: 2px 0 4px; overflow-wrap: anywhere; }
@@ -15163,28 +15176,53 @@ function ceCampanhaHtml(a) {
     + '<div class="nov-det">Cerca de ' + campNum(x.sobra) + ' mensagens ' + (vencida ? 'ainda estão na fila e a validade já passou' : 'sairiam depois da validade') + (x.validade ? ' (' + campQuando(x.validade) + ')' : '') + '.</div>'
     + '<div class="nov-acoes"><button type="button" class="btn btn-sm btn-primary" title="Não avisar mais hoje sobre esta campanha" onclick="campMarcar(\'' + x.id + '\', true)">✓ Ciente</button><button type="button" class="btn btn-sm" onclick="campAbrir(\'' + a.c.id + '\')">Ver no Pulso</button></div></div>';
 }
+const CE_ICONES = {
+  resolver: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h4l2 3h4l2-3h4M4 13l3-8h10l3 8v6H4z"/></svg>',
+  robos: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4M8 13h.01M16 13h.01M9 17h6M2 13v3M22 13v3"/><rect x="5" y="8" width="14" height="12" rx="3"/></svg>',
+  historico: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>' };
+let ceAba = 'resolver';
+const ceDiasAbertos = new Map();   // dia -> aberto; sem escolha, só o dia mais recente abre
+let ceDiasNaTela = [];
+const ceRobFalhas = () => { const ag = new Date(); return [robMonitor(ag), robPulso(ag)].filter(r => r.nivel === 'falha').length; };
 function renderCentral() {
   const v = document.getElementById('view-central'); if (!v) return;
   if (!nov.carregou && !nov.semTabela && Date.now() - nov.lidoEm > 5000) novLer();
-  const camps = campAlertas().map(ceCampanhaHtml).join('');
+  if (Date.now() - rob.lidoEm > 60000) robLer();   // o aviso na aba Robôs precisa da leitura mesmo com outra aba aberta
+  const aba = (id, nome, selo, classe) => '<button type="button" role="tab" aria-selected="' + (ceAba === id) + '" class="' + (ceAba === id ? 'on' : '') + '" onclick="ceTrocarAba(\'' + id + '\')">' + CE_ICONES[id] + nome + '<b id="ce-selo-' + id + '" class="' + classe + '">' + (selo || '') + '</b></button>';
   let h = '<div class="ce-h"><h2>Central</h2><span>o que espera sua resposta e o que já aconteceu</span></div>'
-    + '<div class="ce-sec"><h3>Para resolver (' + cePendentes() + ')</h3></div>';
-  if (nov.semTabela) h += camps + '<div class="pv-vazio">Falta criar as tabelas das Novidades: rode o arquivo <b>migracao-novidades.sql</b> no SQL Editor do Supabase (projeto implantation).</div>';
-  else if (!nov.carregou) h += camps + '<div class="pv-vazio">' + (nov.erro ? novEsc(nov.erro) : 'Carregando…') + '</div>';
-  else h += (camps + nov.pend.map(novCard).join('')) || '<div class="pv-vazio">Nada esperando resposta.</div>';
-  h += '<div id="rob-bloco">' + robHtml() + '</div>';
-  if (nov.carregou) {
-    const todas = ceHistorico(), nomes = [...new Set(todas.map(l => l.cli).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
-    if (ceCliente && !nomes.includes(ceCliente)) ceCliente = '';
-    const linhas = todas.filter(l => (ceFiltro === 'tudo' || l.tipo === ceFiltro) && (!ceCliente || l.cli === ceCliente));
-    h += '<div class="ce-sec"><h3>Histórico</h3><div class="ce-filtros">'
-      + [['tudo', 'Tudo'], ['msg', 'Mensagens'], ['ticket', 'Tickets']].map(f => '<button type="button" aria-pressed="' + (ceFiltro === f[0]) + '" class="' + (ceFiltro === f[0] ? 'on' : '') + '" onclick="ceFiltrar(\'' + f[0] + '\')">' + f[1] + '</button>').join('')
-      + '<select aria-label="Cliente" onchange="ceDoCliente(this.value)"><option value="">Todos os clientes</option>' + nomes.map(n => '<option' + (n === ceCliente ? ' selected' : '') + '>' + novEsc(n) + '</option>').join('') + '</select></div></div>';
-    let ult = '';
-    h += linhas.length ? '<div class="ce-hist">' + linhas.map(l => { const d = ceDia(l.quando), cab = d !== ult ? '<div class="ce-dia">' + d + '</div>' : ''; ult = d; return cab + '<div class="ce-l"><time>' + new Date(l.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '</time><span class="ce-tag" style="--ce-cor:' + l.cor + '">' + l.tag + '</span><span class="ce-t">' + l.html + '</span><span>' + l.acao + '</span></div>'; }).join('') + '</div>' : '<div class="pv-vazio">Nada no histórico com esse filtro.</div>';
-  }
+    + '<div class="ce-abas" role="tablist">' + aba('resolver', 'Para resolver', cePendentes(), '') + aba('robos', 'Robôs', ceRobFalhas(), 'falha') + aba('historico', 'Histórico', 0, '') + '</div>';
+  if (ceAba === 'robos') h += '<div id="rob-bloco">' + robHtml() + '</div>';
+  else if (ceAba === 'resolver') {
+    const camps = campAlertas().map(ceCampanhaHtml).join('');
+    if (nov.semTabela) h += camps + '<div class="pv-vazio">Falta criar as tabelas das Novidades: rode o arquivo <b>migracao-novidades.sql</b> no SQL Editor do Supabase (projeto implantation).</div>';
+    else if (!nov.carregou) h += camps + '<div class="pv-vazio">' + (nov.erro ? novEsc(nov.erro) : 'Carregando…') + '</div>';
+    else h += (camps + nov.pend.map(novCard).join('')) || '<div class="pv-vazio">Nada esperando resposta.</div>';
+  } else h += ceHistoricoHtml();
   v.innerHTML = h;
+  if (ceAba === 'robos') robRelogio();
 }
+function ceHistoricoHtml() {
+  if (!nov.carregou) return '<div class="pv-vazio">' + (nov.erro ? novEsc(nov.erro) : 'Carregando…') + '</div>';
+  const todas = ceHistorico(), nomes = [...new Set(todas.map(l => l.cli).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  if (ceCliente && !nomes.includes(ceCliente)) ceCliente = '';
+  const linhas = todas.filter(l => (ceFiltro === 'tudo' || l.tipo === ceFiltro) && (!ceCliente || l.cli === ceCliente));
+  const dias = new Map();
+  linhas.forEach(l => { const k = new Date(l.quando).toDateString(); if (!dias.has(k)) dias.set(k, []); dias.get(k).push(l); });
+  ceDiasNaTela = [...dias.keys()];
+  const h = '<div class="ce-sec"><div class="ce-filtros">'
+    + [['tudo', 'Tudo'], ['msg', 'Mensagens'], ['ticket', 'Tickets']].map(f => '<button type="button" aria-pressed="' + (ceFiltro === f[0]) + '" class="' + (ceFiltro === f[0] ? 'on' : '') + '" onclick="ceFiltrar(\'' + f[0] + '\')">' + f[1] + '</button>').join('')
+    + '<select aria-label="Cliente" onchange="ceDoCliente(this.value)"><option value="">Todos os clientes</option>' + nomes.map(n => '<option' + (n === ceCliente ? ' selected' : '') + '>' + novEsc(n) + '</option>').join('') + '</select></div>'
+    + '<div class="ce-filtros"><button type="button" onclick="ceTodosDias(true)">Expandir tudo</button><button type="button" onclick="ceTodosDias(false)">Recolher tudo</button></div></div>';
+  if (!linhas.length) return h + '<div class="pv-vazio">Nada no histórico com esse filtro.</div>';
+  return h + [...dias].map(([k, ls], i) => {
+    const aberto = ceDiasAbertos.has(k) ? ceDiasAbertos.get(k) : i === 0;
+    return '<button type="button" class="ce-data" aria-expanded="' + aberto + '" onclick="ceDiaAlternar(\'' + k + '\', ' + !aberto + ')"><i></i>' + ceDia(ls[0].quando) + '<small>' + ls.length + (ls.length === 1 ? ' registro' : ' registros') + '</small></button>'
+      + (aberto ? '<div class="ce-hist">' + ls.map(l => '<div class="ce-l"><time>' + new Date(l.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '</time><span class="ce-tag" style="--ce-cor:' + l.cor + '">' + l.tag + '</span><span class="ce-t">' + l.html + '</span><span>' + l.acao + '</span></div>').join('') + '</div>' : '');
+  }).join('');
+}
+function ceTrocarAba(a) { ceAba = a; renderCentral(); }
+function ceDiaAlternar(k, abrir) { ceDiasAbertos.set(k, abrir); renderCentral(); }
+function ceTodosDias(abrir) { ceDiasNaTela.forEach(k => ceDiasAbertos.set(k, abrir)); renderCentral(); }
 // ── Robôs da implantação (só leitura): última execução e próxima; os horários são os das rotinas, repetidos aqui ──
 const rob = { banco: undefined, pulso: undefined, lidoEm: 0 };   // undefined = lendo ou sem leitura
 async function robLer() {
@@ -15290,6 +15328,7 @@ function robRelogio() {
 }
 // só troca o HTML quando muda, para a animação não recomeçar à toa
 function robPintar() {
+  const selo = document.getElementById('ce-selo-robos'); if (selo) selo.textContent = ceRobFalhas() || '';
   const el = document.getElementById('rob-bloco'); if (!el) return;
   const h = robHtml(); if (el._h !== h) { el.innerHTML = h; el._h = h; }
   robRelogio();
