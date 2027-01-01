@@ -1501,7 +1501,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2026.12.31.1</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2027.01.01.1</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -14964,6 +14964,83 @@ async function ocImpCriar() {
   .ce-t summary { cursor: pointer; }
   .ce-t details > div { white-space: pre-wrap; margin-top: 6px; color: var(--gray-text); }
   @media (max-width: 700px) { .ce-l { grid-template-columns: 46px minmax(0,1fr); } .ce-l .ce-t, .ce-l > span:last-child { grid-column: 1 / -1; } }
+  .rob-card { background: var(--white); border: 1px solid var(--border-light); border-left: 4px solid var(--rob-cor); border-radius: 14px; padding: 12px 16px; margin: 0 0 10px; }
+  .rob-ok { --rob-cor: #00C853; } .rob-falha { --rob-cor: #DC2626; } .rob-cinza { --rob-cor: #94A3B8; }
+  .rob-resumo { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; font-weight: 700; color: var(--gray-text); }
+  .rob-resumo span::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--rob-cor); }
+  .rob-fluxo { display: flex; align-items: center; gap: 8px; }
+  .rob-no { flex: 0 1 200px; min-width: 0; text-align: center; font-size: 13px; font-weight: 700; border: 1px solid var(--border-light); border-radius: 12px; padding: 10px; background: var(--light-bg); overflow-wrap: anywhere; }
+  .rob-no small { display: block; font-size: 11.5px; font-weight: 500; color: var(--gray-text); }
+  .rob-meio { flex: 0 0 190px; text-align: center; font-size: 13px; font-weight: 700; }
+  .rob-meio small { display: block; font-size: 11.5px; font-weight: 500; color: var(--gray-text); line-height: 1.35; }
+  .rob-balao { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--rob-cor); background: var(--light-bg); }
+
+  /* o robô */
+  .rob-bot { display: block; width: 78px; height: 86px; margin: 2px auto; overflow: visible; }
+  .rob-bot .casco { fill: var(--white); stroke: var(--text-main); stroke-width: 2.2; }
+  .rob-bot .visor { fill: #021F33; }
+  .rob-bot .luz { fill: var(--rob-cor); }
+  .rob-bot .traco { fill: none; stroke: var(--rob-cor); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .rob-bot .membro { fill: none; stroke: var(--text-main); stroke-width: 3.2; stroke-linecap: round; }
+  .rob-bot .sombra { fill: var(--text-main); opacity: .12; }
+  .rob-bot g, .rob-bot .luz, .rob-bot .sombra, .rob-bot .onda { transform-box: fill-box; transform-origin: center; }
+  .rob-bot .onda { fill: none; stroke: var(--rob-cor); stroke-width: 1.5; opacity: 0; }
+  .rob-ok .corpo { animation: rob-flutua 2.6s ease-in-out infinite; }
+  .rob-ok .sombra { animation: rob-sombra 2.6s ease-in-out infinite; }
+  .rob-ok .olhos { animation: rob-pisca 4s infinite; }
+  .rob-ok .onda { animation: rob-onda 1.8s ease-out infinite; }
+  .rob-ok .bd { animation: rob-acena 1.3s ease-in-out infinite; transform-origin: 0 0; }
+  .rob-ok .be { animation: rob-acena 1.3s ease-in-out .65s infinite reverse; transform-origin: 100% 0; }
+  .rob-ok .tela { stroke-dasharray: 40; animation: rob-escreve 2s linear infinite; }
+  .rob-cinza .corpo { animation: rob-respira 4s ease-in-out infinite; }
+  .rob-cinza .z { animation: rob-z 3s ease-in-out infinite; }
+  .rob-cinza .z + .z { animation-delay: 1.5s; }
+  .rob-falha .corpo { animation: rob-treme 2.2s infinite; }
+  .rob-falha .bot-antena { animation: rob-alerta .7s steps(1) infinite; }
+  .rob-bot .z { fill: var(--gray-text); font: 700 11px Inter, sans-serif; opacity: 0; }
+
+  /* o caminho dos dados */
+  .rob-lig { flex: 1 1 60px; position: relative; height: 22px; min-width: 40px; }
+  .rob-lig::before { content: ''; position: absolute; left: 0; right: 0; top: 10px; height: 2px; background: repeating-linear-gradient(90deg, var(--rob-cor) 0 6px, transparent 6px 12px); animation: rob-traco .9s linear infinite; }
+  .rob-lig i { position: absolute; top: 5px; left: 0; width: 14px; height: 11px; margin-left: -7px; border-radius: 3px; background: var(--rob-cor); box-shadow: 0 0 10px var(--rob-cor); animation: rob-pacote 2.4s cubic-bezier(.45,.05,.55,.95) infinite; opacity: 0; }
+  .rob-lig i::after { content: ''; position: absolute; left: 3px; right: 3px; top: 3px; height: 5px; border-top: 1.5px solid #fff; border-bottom: 1.5px solid #fff; }
+  .rob-lig i + i { animation-delay: 1.2s; }
+  .rob-saida i { animation-delay: .6s; } .rob-saida i + i { animation-delay: 1.8s; }
+
+  .rob-pe { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: 8px; font-size: 12.5px; color: var(--gray-text); }
+  .rob-pe b { color: var(--text-main); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .rob-selo { font-weight: 700; color: var(--text-main); border: 1px solid var(--rob-cor); border-radius: 999px; padding: 1px 10px; }
+  .rob-barra { height: 3px; margin-top: 8px; border-radius: 3px; background: var(--border-light); overflow: hidden; }
+  .rob-barra b { display: block; height: 100%; width: 0; background: var(--rob-cor); transition: width 1s linear; }
+
+  @keyframes rob-traco { to { background-position: 12px 0; } }
+  @keyframes rob-traco-v { to { background-position: 0 12px; } }
+  @keyframes rob-pacote { 0% { left: 0; opacity: 0; transform: scale(.5); } 12%, 85% { opacity: 1; transform: scale(1); } 100% { left: 100%; opacity: 0; transform: scale(.5); } }
+  @keyframes rob-pacote-v { 0% { top: 0; opacity: 0; } 12%, 85% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
+  @keyframes rob-flutua { 50% { transform: translateY(-4px); } }
+  @keyframes rob-sombra { 50% { transform: scaleX(.75); opacity: .07; } }
+  @keyframes rob-pisca { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+  @keyframes rob-onda { 0% { opacity: .9; transform: scale(.6); } 100% { opacity: 0; transform: scale(2.4); } }
+  @keyframes rob-acena { 50% { transform: rotate(-14deg); } }
+  @keyframes rob-escreve { from { stroke-dashoffset: 80; } to { stroke-dashoffset: 0; } }
+  @keyframes rob-respira { 50% { transform: translateY(2px); } }
+  @keyframes rob-z { 0% { opacity: 0; transform: translate(0, 4px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translate(8px, -12px); } }
+  @keyframes rob-treme { 0%, 70%, 100% { transform: translateX(0); } 74%, 82%, 90% { transform: translateX(-3px) rotate(-2deg); } 78%, 86%, 94% { transform: translateX(3px) rotate(2deg); } }
+  @keyframes rob-alerta { 50% { opacity: .25; } }
+
+  @media (max-width: 700px) {
+    .rob-fluxo { flex-direction: column; gap: 4px; }
+    .rob-no, .rob-meio { flex: none; width: 100%; }
+    .rob-lig { flex: none; width: 22px; min-width: 0; height: 34px; }
+    .rob-lig::before { left: 10px; right: auto; top: 0; bottom: 0; width: 2px; height: auto; background: repeating-linear-gradient(180deg, var(--rob-cor) 0 6px, transparent 6px 12px); animation-name: rob-traco-v; }
+    .rob-lig i { left: 11px; top: 0; animation-name: rob-pacote-v; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rob-card *, .rob-lig::before { animation: none !important; transition: none !important; }
+    .rob-lig i { opacity: 1; left: 50%; } .rob-lig i + i { display: none; }
+    .rob-cinza .z { opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) and (max-width: 700px) { .rob-lig i { left: 11px; top: 40%; } }
   .nov-card { background: var(--white); border: 1px solid var(--border-light); border-left: 4px solid var(--nov-cor, #3B82F6); border-radius: 12px; padding: 12px 16px; margin: 0 0 10px; }
   .nov-card .nov-tipo { font-size: 12px; font-weight: 700; color: var(--gray-text); }
   .nov-card .nov-perg { font-size: 15px; font-weight: 700; margin: 2px 0 4px; overflow-wrap: anywhere; }
@@ -15095,6 +15172,7 @@ function renderCentral() {
   if (nov.semTabela) h += camps + '<div class="pv-vazio">Falta criar as tabelas das Novidades: rode o arquivo <b>migracao-novidades.sql</b> no SQL Editor do Supabase (projeto implantation).</div>';
   else if (!nov.carregou) h += camps + '<div class="pv-vazio">' + (nov.erro ? novEsc(nov.erro) : 'Carregando…') + '</div>';
   else h += (camps + nov.pend.map(novCard).join('')) || '<div class="pv-vazio">Nada esperando resposta.</div>';
+  h += '<div id="rob-bloco">' + robHtml() + '</div>';
   if (nov.carregou) {
     const todas = ceHistorico(), nomes = [...new Set(todas.map(l => l.cli).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
     if (ceCliente && !nomes.includes(ceCliente)) ceCliente = '';
@@ -15107,6 +15185,118 @@ function renderCentral() {
   }
   v.innerHTML = h;
 }
+// ── Robôs da implantação (só leitura): última execução e próxima; os horários são os das rotinas, repetidos aqui ──
+const rob = { banco: undefined, pulso: undefined, lidoEm: 0 };   // undefined = lendo ou sem leitura
+async function robLer() {
+  rob.lidoEm = Date.now();
+  const ler = async q => { try { const r = await q; return r.error ? undefined : r.data || []; } catch (e) { return undefined; } };
+  [rob.banco, rob.pulso] = await Promise.all([
+    ler(sb.from('sentinela_log').select('quando,erro,lento').order('quando', { ascending: false }).limit(1)),
+    ler(sb.from('ocorrencia_novidades').select('criado_em,detalhe').eq('tipo', 'mensagem').ilike('detalhe->>texto', '%resumo das pendências%').order('criado_em', { ascending: false }).limit(20))]);
+  robPintar();
+}
+// horário previsto mais próximo: sentido 1 = o próximo, -1 = o último que já passou
+function robHorario(agora, dias, horas, minuto, sentido) {
+  for (let i = 0; i <= 8; i++) {
+    const d = new Date(agora); d.setDate(d.getDate() + sentido * i);
+    if (!dias.includes(d.getDay())) continue;
+    for (const h of sentido > 0 ? horas : [...horas].reverse()) {
+      const x = new Date(d); x.setHours(h, minuto, 0, 0);
+      if (sentido > 0 ? x > agora : x <= agora) return x;
+    }
+  }
+}
+const robQuando = d => (d.toDateString() === new Date().toDateString() ? 'hoje' : d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })) + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+function robMonitor(agora) {
+  const r = { tipo: 'banco', de: 0, ate: 0, origem: 'Banco do Intelipulse', nome: 'Monitor do banco', freq: 'a cada 2 min', destino: 'Telegram e painel', nivel: 'cinza', selo: 'Sem leitura', ultima: '—', proxima: 'a cada 2 min', nota: '' };
+  if (!rob.banco) return r;
+  const x = rob.banco[0];
+  if (!x) return Object.assign(r, { nivel: 'falha', selo: 'Atrasado', ultima: 'nenhuma checagem gravada' });
+  const q = new Date(x.quando), parado = agora - q > 8 * 60000, prox = new Date(q.getTime() + 2 * 60000);
+  r.de = q.getTime(); r.ate = parado ? 0 : prox.getTime();
+  r.ultima = robQuando(q); r.proxima = parado || prox <= agora ? 'aguardando a checagem' : robQuando(prox);
+  if (x.erro) return Object.assign(r, { nivel: 'falha', selo: 'Falhou', nota: x.erro });
+  if (parado) return Object.assign(r, { nivel: 'falha', selo: 'Atrasado', nota: 'mais de 8 min sem checagem' });
+  if (x.lento) return Object.assign(r, { nivel: 'falha', selo: 'Banco lento' });
+  return Object.assign(r, { nivel: 'ok', selo: 'Em dia' });
+}
+function robPulso(agora) {
+  const prox = robHorario(agora, [1, 4], [7], 47, 1), ant = robHorario(agora, [1, 4], [7], 47, -1);
+  const r = { tipo: 'pulso', de: ant.getTime(), ate: prox.getTime(), origem: 'Pendências do painel', nome: 'Pulso de pendências', freq: 'segunda e quinta, 7h47', destino: 'Jefferson e Leandro', sub: 'WhatsApp', nivel: 'cinza', selo: 'Sem leitura', ultima: '—', proxima: robQuando(prox), nota: '' };
+  if (!rob.pulso) return r;
+  if (rob.pulso[0]) r.ultima = robQuando(new Date(rob.pulso[0].criado_em));
+  const desta = rob.pulso.filter(m => new Date(m.criado_em) >= ant);   // a mais nova primeiro
+  if (!desta.length) {
+    const espera = agora - ant < 60 * 60000;   // 1 h de tolerância para a mensagem ser registrada
+    return Object.assign(r, espera ? { selo: 'Aguardando' } : { nivel: 'falha', selo: 'Atrasado', nota: 'nada registrado desde ' + robQuando(ant) });
+  }
+  const por = ['Jefferson', 'Leandro'].map(nome => {
+    const m = desta.find(x => String((x.detalhe || {}).para || '').startsWith(nome));
+    return { nome, m, falhou: !!m && /não enviada/i.test(m.detalhe.para) };
+  });
+  r.nota = por.map(p => p.nome + ': ' + (!p.m ? 'sem registro' : p.falhou ? 'não enviada' : 'enviada')).join(' · ');
+  const falhou = por.some(p => p.falhou) || desta.some(m => !por.some(p => p.m) && /não enviada/i.test((m.detalhe || {}).para || ''));
+  return Object.assign(r, falhou ? { nivel: 'falha', selo: 'Falhou' } : { nivel: 'ok', selo: 'Em dia' });
+}
+function robTriagem(agora) {
+  const horas = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], dias = [1, 2, 3, 4, 5];
+  const prox = robHorario(agora, dias, horas, 17, 1), ant = robHorario(agora, dias, horas, 17, -1);
+  return { tipo: 'triagem', de: ant.getTime(), ate: prox.getTime(), origem: 'Tickets do Intelipulse', nome: 'Triagem de tickets', freq: 'segunda a sexta, de hora em hora, 8h17 às 18h17', destino: 'Canal do Duet', nivel: 'cinza', selo: 'Só o previsto', ultima: 'ainda não é gravada', proxima: robQuando(prox), nota: '' };
+}
+// robô desenhado em SVG; o desenho do peito diz o que cada um faz
+const ROB_PEITO = {
+  banco: '<path class="traco tela" d="M27 60h6l3-6 5 11 4-8 2 3h6"/>',
+  pulso: '<path class="traco tela" d="M30 54h20v13H30zM30 55l10 7 10-7"/>',
+  triagem: '<path class="traco tela" d="M29 56h22v4a3 3 0 0 0 0 5v2H29v-2a3 3 0 0 0 0-5zM36 61h8"/>' };
+function robDesenho(tipo, nivel) {
+  const olhos = nivel === 'ok' ? '<circle class="luz" cx="32" cy="29" r="4"/><circle class="luz" cx="48" cy="29" r="4"/>'
+    : nivel === 'falha' ? '<path class="traco" d="M29 26l6 6M35 26l-6 6M45 26l6 6M51 26l-6 6"/>'
+    : '<path class="traco" d="M28 30q4 3 8 0M44 30q4 3 8 0"/>';
+  return '<svg class="rob-bot" viewBox="0 0 80 88" aria-hidden="true"><ellipse class="sombra" cx="40" cy="83" rx="22" ry="3.5"/><g class="corpo">'
+    + '<path class="membro" d="M40 16V9"/><g class="bot-antena"><circle class="onda" cx="40" cy="7" r="5"/><circle class="luz" cx="40" cy="7" r="4"/></g>'
+    + '<g class="be"><path class="membro" d="M19 55q-9 3-9 13"/></g><g class="bd"><path class="membro" d="M61 55q9 3 9 13"/></g>'
+    + '<rect class="casco" x="16" y="16" width="48" height="28" rx="12"/><rect class="visor" x="22" y="21" width="36" height="17" rx="8"/><g class="olhos">' + olhos + '</g>'
+    + '<rect class="casco" x="20" y="47" width="40" height="28" rx="9"/><rect class="visor" x="25" y="51" width="30" height="20" rx="5"/>' + ROB_PEITO[tipo]
+    + '<path class="membro" d="M31 75v4M49 75v4"/></g>'
+    + (nivel === 'cinza' ? '<text class="z" x="64" y="18">z</text><text class="z" x="64" y="18">z</text>' : '') + '</svg>';
+}
+function robHtml() {
+  if (Date.now() - rob.lidoEm > 60000) robLer();
+  const agora = new Date(), lista = [robMonitor(agora), robPulso(agora), robTriagem(agora)];
+  const conta = n => lista.filter(r => r.nivel === n).length;
+  const resumo = [['ok', 'em dia'], ['cinza', 'aguardando'], ['falha', 'com falha']].map(n => '<span class="rob-' + n[0] + '">' + conta(n[0]) + ' ' + n[1] + '</span>').join('');
+  return '<div class="ce-sec"><h3>Robôs da implantação</h3><div class="rob-resumo">' + resumo + '</div></div>' + lista.map(r => {
+    const lig = c => '<span class="rob-lig ' + c + '" aria-hidden="true">' + (r.nivel === 'ok' ? '<i></i><i></i>' : '') + '</span>';   // os dados só correm no verde
+    const balao = r.nivel === 'ok' ? 'Tudo certo' : r.nivel === 'falha' ? 'Preciso de ajuda' : 'Aguardando';
+    return '<div class="rob-card rob-' + r.nivel + '"><div class="rob-fluxo"><div class="rob-no">' + r.origem + '</div>' + lig('rob-entrada')
+      + '<div class="rob-meio"><span class="rob-balao">' + balao + '</span>' + robDesenho(r.tipo, r.nivel) + r.nome + '<small>' + r.freq + '</small></div>' + lig('rob-saida')
+      + '<div class="rob-no">' + r.destino + (r.sub ? '<small>' + r.sub + '</small>' : '') + '</div></div>'
+      + '<div class="rob-pe"><span class="rob-selo">' + r.selo + '</span><span>Última: <b>' + r.ultima + '</b></span><span>Próxima: <b>' + r.proxima + '</b> <span data-falta="' + r.ate + '"></span></span>' + (r.nota ? '<span>' + novEsc(r.nota) + '</span>' : '') + '</div>'
+      + '<div class="rob-barra"><b data-de="' + r.de + '" data-ate="' + r.ate + '"></b></div></div>';
+  }).join('');
+}
+// contagem regressiva e barra até a próxima execução: mexem só no texto e na largura, sem redesenhar
+function robRelogio() {
+  const el = document.getElementById('rob-bloco'); if (!el) return;
+  const agora = Date.now();
+  el.querySelectorAll('[data-falta]').forEach(s => {
+    const seg = Math.round((+s.dataset.falta - agora) / 1000);
+    s.textContent = !(seg > 0) ? '' : seg < 60 ? '(em ' + seg + ' s)' : seg < 3600 ? '(em ' + Math.ceil(seg / 60) + ' min)' : seg < 172800 ? '(em ' + Math.round(seg / 3600) + ' h)' : '(em ' + Math.round(seg / 86400) + ' dias)';
+  });
+  el.querySelectorAll('[data-de]').forEach(b => {
+    const de = +b.dataset.de, ate = +b.dataset.ate;
+    b.style.width = ate > de ? Math.min(100, Math.max(0, (agora - de) / (ate - de) * 100)) + '%' : '0';
+  });
+}
+// só troca o HTML quando muda, para a animação não recomeçar à toa
+function robPintar() {
+  const el = document.getElementById('rob-bloco'); if (!el) return;
+  const h = robHtml(); if (el._h !== h) { el.innerHTML = h; el._h = h; }
+  robRelogio();
+}
+const robAberto = () => typeof activeTab !== 'undefined' && activeTab === 'central' && !document.hidden;
+setInterval(() => { if (robAberto()) robPintar(); }, 30000);
+setInterval(() => { if (robAberto()) robRelogio(); }, 1000);
 function ceFiltrar(f) { ceFiltro = f; renderCentral(); }
 function ceDoCliente(c) { ceCliente = c; renderCentral(); }
 function ceAbriu(id, aberta) { if (aberta) ceAbertas.add(id); else ceAbertas.delete(id); }
