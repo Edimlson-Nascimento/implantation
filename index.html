@@ -1501,7 +1501,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2027.01.01.3</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2027.01.01.4</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -14817,9 +14817,8 @@ async function ocImpCriar() {
     }
     for (var t = Math.ceil(ini / 3600000) * 3600000; t < fim; t += 3600000) {
       var h = sbSP(t).h;
-      if (h % 3) continue;
-      s += '<line x1="' + X(t) + '" x2="' + X(t) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#94A3B8" stroke-opacity=".25"/>';
-      s += sbTexto(X(t), H - 9, String(h).padStart(2, '0') + 'h', 'text-anchor="middle" fill="currentColor" fill-opacity=".7"');
+      s += '<line x1="' + X(t) + '" x2="' + X(t) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#94A3B8" stroke-opacity="' + (h % 3 ? '.1' : '.3') + '"/>';
+      s += sbTexto(X(t), H - 9, String(h).padStart(2, '0') + 'h', 'text-anchor="middle" fill="currentColor" fill-opacity="' + (h % 3 ? '.55' : '.9') + '"');
     }
     s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(LIMITE_MS) + '" y2="' + Y(LIMITE_MS) + '" stroke="#F59E0B" stroke-dasharray="5 4"/>';
     s += sbTexto(W - R, Y(LIMITE_MS) - 4, 'limite do aviso (3 s)', 'text-anchor="end" fill="#F59E0B" style="paint-order:stroke;stroke:var(--white);stroke-width:3px"');
@@ -14852,6 +14851,40 @@ async function ocImpCriar() {
     }
     s += marca(piorC, 'conexao_ms', 'pior conexão', '#3B82F6') + marca(piorS, 'sonda_ms', 'pior consulta', '#8B5CF6');
     return s + '</svg>';
+  }
+  // Momentos lentos das últimas 24 h: checagens ruins seguidas (até 5 min entre elas) viram uma linha só
+  function sbMomentos(dia) {
+    var grupos = [], g = null;
+    dia.forEach(function (l) {
+      if (!l.lento && !l.erro) return;
+      var t = new Date(l.quando).getTime();
+      if (!g || t - g.fim > 5 * 60000) { g = { ini: l, ult: l, fim: t, n: 0, conexao: null, sonda: null, travadas: 0, conexoes: 0, falha: false }; grupos.push(g); }
+      g.ult = l; g.fim = t; g.n++;
+      if (l.conexao_ms != null) g.conexao = Math.max(g.conexao || 0, l.conexao_ms);
+      if (l.sonda_ms != null) g.sonda = Math.max(g.sonda || 0, l.sonda_ms);
+      g.travadas = Math.max(g.travadas, l.travadas || 0);
+      g.conexoes = Math.max(g.conexoes, l.conexoes || 0);
+      if (l.erro || l.sonda_ms >= ESTOURO_MS) g.falha = true;
+    });
+    return grupos.reverse();
+  }
+  function sbMotivo(g) {
+    if (g.falha) return 'O banco não respondeu (erro ou mais de 8 s).';
+    if (g.travadas >= SB_TRAVADAS) return 'Banco travado: ' + g.travadas + ' sessões esperando trava.';
+    if (g.sonda > LIMITE_MS) return 'Banco ocupado: a consulta de teste levou ' + sbSeg(g.sonda, 1) + '.';
+    if (g.conexao > LIMITE_MS) return 'Só a conexão demorou (' + sbSeg(g.conexao, 1) + '). Consulta normal e sem travas relevantes: aponta para a entrada do banco ou a rede.';
+    return 'Muitas conexões abertas: ' + g.conexoes + '.';
+  }
+  function sbListaMomentos(dia) {
+    var lista = sbMomentos(dia);
+    if (!lista.length) return '<div class="sb-sub">Nenhum momento lento nas últimas 24 horas.</div>';
+    return '<div class="sb-svgwrap" style="max-height:230px;overflow:auto"><table class="sb-tab"><thead><tr><th>Quando</th><th>O que foi</th><th>Aviso</th></tr></thead><tbody>' +
+      lista.map(function (g) {
+        var a = sbDe(g.ini), b = sbDe(g.ult);
+        return '<tr><td style="white-space:nowrap">' + a.data + ' ' + a.hora + (g.n > 1 ? ' a ' + b.hora : '') + '</td><td style="text-align:left">' + sbMotivo(g) + '</td>' +
+          '<td style="white-space:nowrap">' + (g.falha || g.n > 1 ? 'dispara aviso' : 'isolado, sem aviso') + '</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<div class="sb-sub" style="margin:6px 0 0">O monitor olha só o banco. Falha em algum serviço do Intelipulse não aparece aqui.</div>';
   }
   function sbGraficoHoras(medias) {
     var W = 800, H = 170, L = 44, R = 12, T = 18, B = 24;
@@ -14901,6 +14934,7 @@ async function ocImpCriar() {
       '<h4>Pico das últimas 24 horas (pior de cada 20 min)</h4>' +
       (dia.length ? '<div class="sb-svgwrap">' + sbGraficoPico(dia) + '</div>' : '<div class="sb-sub">Nenhuma checagem nas últimas 24 horas.</div>') +
       '<div class="sb-leg"><span><i style="background:#3B82F6"></i>Tempo para conectar</span><span><i style="background:#8B5CF6"></i>Tempo de uma consulta de teste</span><span><i class="sb-quad" style="background:#DC2626;border-radius:50%"></i>Erro ou estouro</span></div>' +
+      '<h4>Momentos lentos nas últimas 24 horas</h4>' + sbListaMomentos(dia) +
       '<h4>Conexões abertas por hora do dia (média de 7 dias)</h4>' +
       '<div class="sb-svgwrap">' + sbGraficoHoras(cx.horas) + '</div>' +
       '<div class="sb-leg"><span><i class="sb-quad" style="background:#00C853"></i>horário comercial</span><span><i class="sb-quad" style="background:#94A3B8"></i>demais horas</span></div>' +
