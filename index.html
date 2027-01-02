@@ -1502,7 +1502,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2027.01.01.20</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2027.01.01.21</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -15404,23 +15404,20 @@ function robOcorrencias(r, agora) {
     });
     const u = rob.banco && rob.banco[0];
     if (u && r.selo === 'Atrasado' && Date.parse(u.quando) > desde) lista.push({ k: 'parado' + u.quando, q: Date.parse(u.quando), t: 'Monitor parado: mais de 8 min sem checagem' });
-  } else if (r.tipo === 'pulso' && rob.pulso) {
-    rob.pulso.forEach(m => {
+  } else if ((r.tipo === 'pulso' || r.tipo === 'msgpulso') && rob[r.tipo]) {
+    const msgs = rob[r.tipo];
+    msgs.forEach(m => {
       const t = Date.parse(m.criado_em), para = String((m.detalhe || {}).para || '');
       if (t > desde && /não enviada/i.test(para)) lista.push({ k: t, q: t, t: 'Mensagem ' + para });
     });
-    const mais = rob.pulso.length >= 20 ? Date.parse(rob.pulso[rob.pulso.length - 1].criado_em) : 0;
+    const mais = msgs.length >= 20 ? Date.parse(msgs[msgs.length - 1].criado_em) : 0;
     let s = robHorario(agora, [1, 4], [7], 47, -1);
     while (s && s.getTime() > Math.max(desde, mais)) {
       const prox = robHorario(s, [1, 4], [7], 47, 1);
-      if (agora - s >= 3600000 && !rob.pulso.some(m => Date.parse(m.criado_em) >= s && Date.parse(m.criado_em) < prox)) lista.push({ k: 'sem' + s.getTime(), q: s.getTime(), t: 'Envio previsto sem nenhum registro' });
+      if (agora - s >= 3600000 && !msgs.some(m => Date.parse(m.criado_em) >= s && Date.parse(m.criado_em) < prox)) lista.push({ k: 'sem' + s.getTime(), q: s.getTime(), t: 'Envio previsto sem nenhum registro' });
       s = robHorario(new Date(s.getTime() - 60000), [1, 4], [7], 47, -1);
     }
   }
-  if (r.tipo === 'msgpulso') (rob.msgpulso || []).forEach(m => {
-    const t = Date.parse(m.criado_em), para = String((m.detalhe || {}).para || '');
-    if (t > desde && robFalhou(para) && !(rob.msgpulso || []).some(o => Date.parse(o.criado_em) > t && !robFalhou(o.detalhe.para) && String(o.detalhe.para).split(',')[0] === para.split(',')[0])) lista.push({ k: t, q: t, t: 'Mensagem ' + para });
-  });
   if (r.tipo === 'noturno' && r.nivel === 'falha') {
     const q = robHorario(agora, [0, 1, 2, 3, 4, 5, 6], [23], 0, -1).getTime() - (agora.getHours() === 23 && agora.getMinutes() < 55 ? 86400000 : 0);
     if (q > desde) lista.push({ k: 'noite' + q, q, t: r.nota });
@@ -15432,7 +15429,7 @@ function robOcorrencias(r, agora) {
   return lista.sort((a, b) => b.q - a.q);
 }
 function robLista(agora) {
-  return [robMonitor(agora), robAvisoBanco(), robPulso(agora), robMsgPulso(), robTriagem(agora), robNoturno(agora), robContato(agora), robAgenda(agora)].map(r => {
+  return [robMonitor(agora), robAvisoBanco(), robPulso(agora), robMsgPulso(agora), robTriagem(agora), robNoturno(agora), robContato(agora), robAgenda(agora)].map(r => {
     r.falhas = robOcorrencias(r, agora);
     if (r.falhas.length && r.nivel !== 'falha') Object.assign(r, { nivel: 'falha', selo: 'Falhou (já voltou)' });
     return r;
@@ -15509,12 +15506,13 @@ function robMonitor(agora) {
 }
 const robFalhou = para => /não enviada/i.test(para);
 const robDe = (lista, nome) => lista.find(x => String((x.detalhe || {}).para || '').startsWith(nome));   // a mais nova primeiro
-function robPulso(agora) {
+function robPulso(agora, qual = 'pulso') {
+  const lista = rob[qual];
   const prox = robHorario(agora, [1, 4], [7], 47, 1), ant = robHorario(agora, [1, 4], [7], 47, -1), nomes = ['Jefferson', 'Leandro'];
   const r = { tipo: 'pulso', de: ant.getTime(), ate: prox.getTime(), origem: 'Pendências dos clientes', nome: 'Mensagens de pendências', freq: 'segunda e quinta, 7h47', destinos: nomes.map(n => [n, 'sem leitura']), nivel: 'cinza', selo: 'Sem leitura', ultima: '—', proxima: robQuando(prox), nota: '' };
-  if (!rob.pulso) return r;
-  if (rob.pulso[0]) r.ultima = robQuando(new Date(rob.pulso[0].criado_em));
-  const desta = rob.pulso.filter(m => new Date(m.criado_em) >= ant);
+  if (!lista) return r;
+  if (lista[0]) r.ultima = robQuando(new Date(lista[0].criado_em));
+  const desta = lista.filter(m => new Date(m.criado_em) >= ant);
   const por = nomes.map(nome => { const m = robDe(desta, nome); return { nome, m, falhou: !!m && robFalhou(m.detalhe.para) }; });
   r.destinos = por.map(p => [p.nome, !p.m ? 'sem registro' : p.falhou ? 'não enviada' : 'enviada']);
   if (!desta.length) {
@@ -15523,15 +15521,9 @@ function robPulso(agora) {
   }
   return Object.assign(r, por.some(p => p.falhou) ? { nivel: 'falha', selo: 'Falhou' } : { nivel: 'ok', selo: 'Em dia' });
 }
-// o Pulso de uso não tem dia marcado: vale a última mensagem de cada um
-function robMsgPulso() {
-  const r = { tipo: 'msgpulso', de: 0, ate: 0, origem: 'Pulso de uso', nome: 'Mensagens do Pulso', freq: 'quando você pede', destinos: [['Jefferson e Leandro', 'sem leitura']], nivel: 'cinza', selo: 'Sem leitura', ultima: '—', proxima: 'quando você pedir', nota: '' };
-  if (!rob.msgpulso) return r;
-  const por = ['Jefferson', 'Leandro'].map(nome => ({ nome, m: robDe(rob.msgpulso, nome) }));
-  r.destinos = por.map(p => [p.nome, !p.m ? 'sem registro' : robFalhou(p.m.detalhe.para) ? 'não enviada' : 'enviada']);
-  if (!rob.msgpulso[0]) return Object.assign(r, { selo: 'Sem registro' });
-  r.ultima = robQuando(new Date(rob.msgpulso[0].criado_em));
-  return Object.assign(r, por.some(p => p.m && robFalhou(p.m.detalhe.para)) ? { nivel: 'falha', selo: 'Falhou' } : { nivel: 'ok', selo: 'Em dia' });
+// o Pulso sai junto com as pendências (segunda e quinta, 7h47): mesma regra, outra lista
+function robMsgPulso(agora) {
+  return Object.assign(robPulso(agora, 'msgpulso'), { tipo: 'msgpulso', origem: 'Pulso de uso', nome: 'Mensagens do Pulso' });
 }
 // o envio do aviso não fica gravado onde o painel lê: a hora vem da regra do monitor (2 checagens ruins seguidas, ou erro)
 function robAvisoBanco() {
@@ -15590,7 +15582,7 @@ const ROB_CAMINHO = {
   avisobanco: { passos: [['sup', 'Função sentinela-banco', 'decide se avisa'], ['tg', 'Robô do Telegram', 'envia'], ['voce', 'Seu celular', 'recebe o aviso']], extra: [['duet', 'Tarefa no Duet', 'a criar', 'criar'], ['chat', 'Canal Integração_Intelipulse', 'a criar', 'criar']],
     obs: 'Sem confirmação de envio: o painel não consegue ler se o aviso saiu. A hora mostrada é calculada pela regra do monitor (duas checagens lentas seguidas, ou erro).' },
   pulso: { passos: [['duet', 'Tarefa agendada', 'acorda'], ['sup', 'Painel', 'entrega as pendências'], ['duet', 'Claude', 'escreve o resumo'], ['chat', 'Canal Integração_Intelipulse', 'envia'], ['voce', 'Jefferson e Leandro', 'recebem'], ['sup', 'Central', 'fica registrado']] },
-  msgpulso: { passos: [['voce', 'Você', 'pede no Duet'], ['sup', 'Painel', 'entrega a leitura de uso'], ['duet', 'Claude', 'escreve o Pulso'], ['chat', 'Canal Integração_Intelipulse', 'envia'], ['voce', 'Jefferson e Leandro', 'recebem'], ['sup', 'Central', 'fica registrado']] },
+  msgpulso: { passos: [['duet', 'Duet', 'segunda e quinta 7h47'], ['sup', 'Painel', 'entrega a leitura de uso'], ['duet', 'Claude', 'escreve o Pulso'], ['chat', 'Canal Integração_Intelipulse', 'envia'], ['voce', 'Jefferson e Leandro', 'recebem'], ['sup', 'Central', 'fica registrado']] },
   triagem: { passos: [['duet', 'Tarefa agendada', 'acorda'], ['chat', 'Tickets do Intelipulse', 'são lidos', 'confirmar'], ['duet', 'Claude', 'separa e sugere', 'confirmar'], ['duet', 'Canal do Duet', 'publica'], ['voce', 'Você', 'decide']], extraTitulo: 'Depois que você aprova:', extra: [['duet', 'Claude', 'registra'], ['sup', 'Central ou Ocorrência', 'entra em "Para resolver" ou vira ocorrência'], ['sup', 'Atividade', 'é criada']], obs: 'A triagem ainda não grava quando roda, por isso o painel não sabe se falhou.' },
   contato: { passos: [['sup', 'Agendamento', 'dispara'], ['sup', 'Função ultimo-contato', 'procura quem falou'], ['erp', 'Banco do Intelipulse', 'responde, só leitura'], ['sup', 'Contatos do cliente', 'grava a data'], ['voce', 'Você e a equipe', 'veem no painel']], extraTitulo: 'Aviso aos analistas, às 10h, 14h e 16h (tarefa separada no Duet):', extra: [['duet', 'Tarefa agendada', 'acorda'], ['erp', 'Conversas do dia', 'são lidas'], ['chat', 'Canal Integração_Intelipulse', 'envia'], ['voce', 'Jefferson e Leandro', 'recebem']], obs: 'O painel não sabe se o aviso do Duet saiu: o estado do cartão é o da função. Só avança a data: um contato mais novo registrado no painel não é apagado. A função não envia mensagem a ninguém.' },
   agenda: { passos: [['voce', 'Você', 'abre a Agenda ou Pendências'], ['sup', 'Função agenda-outlook', 'pede o calendário'], ['out', 'Calendário publicado', 'responde, só leitura'], ['sup', 'Agenda do painel', 'grava os compromissos'], ['voce', 'Você e a equipe', 'veem na Agenda']], obs: 'Não tem hora marcada: roda quando alguém abre a Agenda ou Pendências (no máximo a cada 10 min) ou aperta o botão. Nada volta para o Outlook.' },
@@ -15640,11 +15632,10 @@ function robEmpresa(ensaio) {
 // é hora de este robô trabalhar? (até 5 min depois do horário marcado ou da última execução)
 function empNaHora(tipo, agora) {
   const perto = (q, min) => !!q && agora - q >= 0 && agora - q < (min || 5) * 60000, util = [1, 2, 3, 4, 5];
-  if (tipo === 'pulso') return perto(robHorario(agora, [1, 4], [7], 47, -1));
+  if (tipo === 'pulso' || tipo === 'msgpulso') return perto(robHorario(agora, [1, 4], [7], 47, -1));
   if (tipo === 'triagem') return perto(robHorario(agora, util, [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], 17, -1));
   if (tipo === 'noturno') return perto(robHorario(agora, [0, 1, 2, 3, 4, 5, 6], [23], 0, -1), 10);
   if (tipo === 'contato') return agora >= new Date('2027-01-04T10:00:00-03:00') && perto(robHorario(agora, util, [10, 14, 16, 17], 0, -1));
-  if (tipo === 'msgpulso') return perto(rob.msgpulso && rob.msgpulso[0] && new Date(rob.msgpulso[0].criado_em));
   if (tipo === 'agenda') return perto(rob.agenda && new Date(rob.agenda.quando));
   return false;
 }
@@ -15688,7 +15679,7 @@ function empCena(ov, ensaio) {
   const todos = Object.keys(EMP_SALAS);
   if (ensaio) {
     const hora = ov.querySelector('.emp-hora');
-    const roteiro = [['07:47', 'pulso', 'pendências'], ['08:17', 'triagem', 'triando tickets'], ['09:00', 'agenda', 'compromissos'], ['10:00', 'contato', 'últimos contatos'], ['11:30', 'banco', ''], ['15:00', 'msgpulso', 'o Pulso'], ['23:00', 'noturno', 'leitura do uso']];
+    const roteiro = [['07:47', 'pulso', 'pendências'], ['07:47', 'msgpulso', 'o Pulso'], ['08:17', 'triagem', 'triando tickets'], ['09:00', 'agenda', 'compromissos'], ['10:00', 'contato', 'últimos contatos'], ['11:30', 'banco', ''], ['23:00', 'noturno', 'leitura do uso']];
     todos.forEach(t => { veste(t, 'cinza'); fala(t, ''); });
     (async () => {
       while (vivo()) for (const [h, t, txt] of roteiro) {
@@ -15715,7 +15706,7 @@ function empCena(ov, ensaio) {
       const r = robLista(new Date()).find(y => y.tipo === t);
       if (r.nivel === 'falha') { veste(t, 'falha'); fala(t, 'preciso de ajuda'); }
       else if (empNaHora(t, new Date())) { veste(t, 'ok'); await entrega(t, 'trabalhando'); }
-      else { veste(t, 'cinza'); fala(t, t === 'msgpulso' ? 'quando você pedir' : t === 'agenda' ? 'quando abrir a Agenda' : r.proxima); }
+      else { veste(t, 'cinza'); fala(t, t === 'agenda' ? 'quando abrir a Agenda' : r.proxima); }
       await pausa(4000);
     }
   })());
@@ -15768,7 +15759,7 @@ const ROB_TAMBEM_DUET = ['contato'];   // além da função, há uma tarefa do D
 const ROB_ESPECIE = (() => {
   const agente = t => ['✦ Agente Duet', '#F59E0B', 'A IA (Claude Duet) faz a tarefa' + t];
   const funcao = n => ['⚙ Função + cron', '#00C853', 'Função "' + n + '" do gestão, no Supabase, disparada por agendamento (cron)'];
-  return { banco: funcao('sentinela-banco'), avisobanco: funcao('sentinela-banco'), pulso: agente(', em horário marcado'), msgpulso: agente(', quando você pede'),
+  return { banco: funcao('sentinela-banco'), avisobanco: funcao('sentinela-banco'), pulso: agente(', em horário marcado'), msgpulso: agente(', em horário marcado'),
     triagem: agente(', em horário marcado'), noturno: funcao('tickets-erp'), contato: funcao('ultimo-contato'), agenda: ['⚙ Função', '#00C853', 'Função "agenda-outlook" do gestão: roda ao abrir a Agenda ou Pendências (sem cron)'] };
 })();
 function robHtml() {
@@ -15784,7 +15775,7 @@ function robHtml() {
     return '<div class="rob-card' + (dois ? ' rob-dois' : '') + ' rob-' + r.nivel + '"><button type="button" class="btn btn-sm rob-como-bt" onclick="robComo(\'' + r.tipo + '\')">Como funciona</button><span class="rob-canto">' + selo(ROB_ESPECIE[r.tipo]) + (dois ? selo(['✦ Agente Duet', '#F59E0B', 'Aviso aos analistas: tarefa agendada no Claude Duet']) : '') + '</span><div class="rob-fluxo"><div class="rob-no">' + r.origem + '</div>' + lig('rob-entrada')
       + '<div class="rob-meio"' + (r.nivel === 'falha' ? ' role="button" tabindex="0" title="Ver o problema" onclick="robVer(\'' + r.tipo + '\')" onkeydown="if(event.key===\'Enter\')robVer(\'' + r.tipo + '\')"' : '') + '><span class="rob-balao">' + balao + '</span>' + robDesenho(r.tipo, r.nivel) + r.nome + '<small>' + r.freq + '</small></div>' + lig('rob-saida')
       + '<div class="rob-destinos">' + r.destinos.map(d => '<div class="rob-no">' + d[0] + (d[1] ? '<small>' + d[1] + '</small>' : '') + '</div>').join('') + '</div></div>'
-      + '<div class="rob-pe"><span class="rob-selo">' + r.selo + '</span><span>' + (r.rotulo || (r.tipo === 'banco' ? 'Última checagem' : 'Última')) + ': <b>' + r.ultima + '</b></span>' + (r.tipo === 'avisobanco' || r.tipo === 'msgpulso' || r.tipo === 'agenda' ? '' : '<span>Próxima: <b>' + r.proxima + '</b> <span data-falta="' + r.ate + '"></span></span>') + (r.nota ? '<span>' + novEsc(r.nota) + '</span>' : '')
+      + '<div class="rob-pe"><span class="rob-selo">' + r.selo + '</span><span>' + (r.rotulo || (r.tipo === 'banco' ? 'Última checagem' : 'Última')) + ': <b>' + r.ultima + '</b></span>' + (r.tipo === 'avisobanco' || r.tipo === 'agenda' ? '' : '<span>Próxima: <b>' + r.proxima + '</b> <span data-falta="' + r.ate + '"></span></span>') + (r.nota ? '<span>' + novEsc(r.nota) + '</span>' : '')
       + (r.nivel === 'falha' ? '<button type="button" class="btn btn-sm" onclick="robVer(\'' + r.tipo + '\')">' + (robDetalhes.has(r.tipo) ? 'Fechar' : 'Ver o problema') + (r.falhas.length ? ' (' + r.falhas.length + ')' : '') + '</button>' : '')
       + (r.falhas.length && robDono() ? '<button type="button" class="btn btn-sm rob-ciente" onclick="robCiente(\'' + r.tipo + '\')">✓ Ciente</button>' : '') + '</div>' + robDetalhe(r)
       + '<div class="rob-barra"><b data-de="' + r.de + '" data-ate="' + r.ate + '"></b></div></div>';
