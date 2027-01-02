@@ -1502,7 +1502,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2027.01.01.13</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2027.01.01.14</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -15039,6 +15039,13 @@ async function ocImpCriar() {
   @keyframes rob-ficha { 0% { opacity: 0; transform: translate(0,0); } 12% { opacity: 1; } 50% { transform: translate(27px,-13px) rotate(-10deg); } 88% { opacity: 1; } 100% { opacity: 0; transform: translate(54px,0); } }
   .rob-grade .rob-card { position: relative; }
   .rob-como-bt { position: absolute; top: 10px; left: 14px; z-index: 1; font-size: 11px; padding: 3px 10px; }
+  .rob-especie { display: inline-block; font-size: 10.5px; font-weight: 700; white-space: nowrap; color: var(--text-main); border: 1px solid var(--c); background: rgba(127,127,127,.08); box-shadow: inset 3px 0 0 var(--c); border-radius: 6px; padding: 1px 7px 1px 9px; cursor: default; }
+  .rob-canto { position: absolute; top: 40px; left: 14px; z-index: 1; }
+  @media (min-width: 701px) { .rob-grade .rob-card { padding-top: 30px; } }
+  .rob-legenda { margin: 0 0 10px; font-size: 12px; color: var(--gray-text); line-height: 2; }
+  .rob-legenda .rob-especie { margin: 0 4px 0 0; }
+  .rob-legenda .rob-especie + .rob-especie, .rob-legenda span ~ span { margin-left: 14px; }
+  @media (max-width: 700px) { .rob-canto { position: static; margin: 0 0 8px; } }
   #rob-como { position: fixed; inset: 0; z-index: 3000; background: rgba(2,12,22,.7); display: flex; align-items: center; justify-content: center; padding: 12px; }
   .cam-caixa { background: var(--white); color: var(--text-main); border: 1px solid var(--border-light); border-radius: 16px; padding: 18px; width: min(960px, 100%); max-height: 100%; overflow: auto; }
   .cam-caixa h3 { margin: 0 0 16px; font-size: 16px; } .cam-caixa h3 small { color: var(--gray-text); font-weight: 500; font-size: 12.5px; margin-left: 6px; }
@@ -15596,15 +15603,22 @@ function robDesenho(tipo, nivel) {
     + '<rect class="casco" x="20" y="47" width="40" height="28" rx="9"/><rect class="visor" x="25" y="51" width="30" height="20" rx="5"/>' + peito
     + '<path class="membro" d="M31 75v4M49 75v4"/>' + frente + '</g>' + (nivel === 'cinza' ? '<text class="z" x="66" y="16">z</text><text class="z" x="66" y="16">z</text>' : '') + '</svg>';
 }
+// o que cada robô é: [selo, cor, explicação]
+const ROB_ESPECIE = (() => {
+  const agente = t => ['✦ Agente Duet', '#F59E0B', 'A IA (Claude Duet) faz a tarefa' + t];
+  const funcao = n => ['⚙ Função + cron', '#00C853', 'Função "' + n + '" do gestão, no Supabase, disparada por agendamento (cron)'];
+  return { banco: funcao('sentinela-banco'), avisobanco: funcao('sentinela-banco'), pulso: agente(', em horário marcado'), msgpulso: agente(', quando você pede'),
+    triagem: agente(', em horário marcado'), noturno: funcao('tickets-erp'), contato: funcao('ultimo-contato') };
+})();
 function robHtml() {
   if (Date.now() - rob.lidoEm > 60000) robLer();
   const agora = new Date(), lista = robLista(agora);
   const conta = n => lista.filter(r => r.nivel === n).length;
   const resumo = [['ok', 'em dia'], ['cinza', 'aguardando'], ['falha', 'com falha']].map(n => '<span class="rob-' + n[0] + '">' + conta(n[0]) + ' ' + n[1] + '</span>').join('');
-  return '<div class="ce-sec"><h3>Robôs da implantação</h3><div class="rob-resumo">' + resumo + '</div></div><div class="rob-grade">' + lista.map(r => {
+  return '<div class="ce-sec"><h3>Robôs da implantação</h3><div class="rob-resumo">' + resumo + '</div></div><p class="rob-legenda"><span class="rob-especie" style="--c:#F59E0B">✦ Agente Duet</span> a IA faz a tarefa <span class="rob-especie" style="--c:#00C853">⚙ Função + cron</span> programa do gestão (Supabase), com hora marcada</p><div class="rob-grade">' + lista.map(r => {
     const lig = c => '<span class="rob-lig ' + c + '" aria-hidden="true">' + (r.nivel === 'ok' ? '<i></i><i></i>' : '') + '</span>';   // os dados só correm no verde
     const balao = r.nivel === 'ok' ? 'Tudo certo' : r.nivel === 'falha' ? 'Preciso de ajuda' : 'Aguardando';
-    return '<div class="rob-card rob-' + r.nivel + '"><button type="button" class="btn btn-sm rob-como-bt" onclick="robComo(\'' + r.tipo + '\')">Como funciona</button><div class="rob-fluxo"><div class="rob-no">' + r.origem + '</div>' + lig('rob-entrada')
+    return '<div class="rob-card rob-' + r.nivel + '"><button type="button" class="btn btn-sm rob-como-bt" onclick="robComo(\'' + r.tipo + '\')">Como funciona</button><span class="rob-especie rob-canto" style="--c:' + ROB_ESPECIE[r.tipo][1] + '" title="' + novEsc(ROB_ESPECIE[r.tipo][2]).replace(/"/g, '&quot;') + '">' + ROB_ESPECIE[r.tipo][0] + '</span><div class="rob-fluxo"><div class="rob-no">' + r.origem + '</div>' + lig('rob-entrada')
       + '<div class="rob-meio"' + (r.nivel === 'falha' ? ' role="button" tabindex="0" title="Ver o problema" onclick="robVer(\'' + r.tipo + '\')" onkeydown="if(event.key===\'Enter\')robVer(\'' + r.tipo + '\')"' : '') + '><span class="rob-balao">' + balao + '</span>' + robDesenho(r.tipo, r.nivel) + r.nome + '<small>' + r.freq + '</small></div>' + lig('rob-saida')
       + '<div class="rob-destinos">' + r.destinos.map(d => '<div class="rob-no">' + d[0] + (d[1] ? '<small>' + d[1] + '</small>' : '') + '</div>').join('') + '</div></div>'
       + '<div class="rob-pe"><span class="rob-selo">' + r.selo + '</span><span>' + (r.rotulo || (r.tipo === 'banco' ? 'Última checagem' : 'Última')) + ': <b>' + r.ultima + '</b></span>' + (r.tipo === 'avisobanco' || r.tipo === 'msgpulso' ? '' : '<span>Próxima: <b>' + r.proxima + '</b> <span data-falta="' + r.ate + '"></span></span>') + (r.nota ? '<span>' + novEsc(r.nota) + '</span>' : '')
