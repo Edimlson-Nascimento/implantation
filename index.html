@@ -1501,7 +1501,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2027.01.01.10</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2027.01.01.11</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -15326,6 +15326,13 @@ async function robLerFalhas() {
     if (!l.error) rob.ruins = l.data || [];
   } catch (e) { /* sem leitura: fica o que já tinha */ }
 }
+// o carimbo que a função "ultimo-contato" deixa quando grava
+async function robLerContato() {
+  try {
+    const r = await sb.from('configuracoes').select('valor').eq('chave', 'contato_ultima_rodada').maybeSingle();
+    rob.contato = r.error ? undefined : (r.data && r.data.valor) || null;
+  } catch (e) { rob.contato = undefined; }
+}
 // a falha fica presa até o "Ciente": vale tudo o que aconteceu depois dele (ou desde que a regra começou)
 const ROB_INICIO = new Date('2027-01-01T00:00:00-03:00').getTime();
 const robDesde = tipo => Math.max(ROB_INICIO, Date.parse(((rob.marcas || {})[tipo] || {}).ciente) || 0);
@@ -15364,12 +15371,13 @@ function robOcorrencias(r, agora) {
     const q = robHorario(agora, [0, 1, 2, 3, 4, 5, 6], [23], 0, -1).getTime() - (agora.getHours() === 23 && agora.getMinutes() < 55 ? 86400000 : 0);
     if (q > desde) lista.push({ k: 'noite' + q, q, t: r.nota });
   }
+  if (r.tipo === 'contato' && r.nivel === 'falha' && r.de >= desde) lista.push({ k: 'contato' + r.de, q: r.de, t: r.nota });
   // o que já tinha sido guardado continua valendo mesmo depois de o registro sair do histórico de 7 dias
   (((rob.marcas || {})[r.tipo] || {}).guardadas || []).forEach(g => { if (g.q > desde && !lista.some(x => String(x.k) === String(g.k))) lista.push(g); });
   return lista.sort((a, b) => b.q - a.q);
 }
 function robLista(agora) {
-  return [robMonitor(agora), robAvisoBanco(), robPulso(agora), robMsgPulso(), robTriagem(agora), robNoturno(agora)].map(r => {
+  return [robMonitor(agora), robAvisoBanco(), robPulso(agora), robMsgPulso(), robTriagem(agora), robNoturno(agora), robContato(agora)].map(r => {
     r.falhas = robOcorrencias(r, agora);
     if (r.falhas.length && r.nivel !== 'falha') Object.assign(r, { nivel: 'falha', selo: 'Falhou (já voltou)' });
     return r;
@@ -15415,7 +15423,7 @@ async function robLer() {
     ler(sb.from('ocorrencia_novidades').select('criado_em,detalhe').eq('tipo', 'mensagem').ilike('detalhe->>texto', '%segue o Pulso%').order('criado_em', { ascending: false }).limit(20)),
     ler(sb.from('pulso_noite_log').select('quando,resultado').order('quando', { ascending: false }).limit(1))]);
   rob.noite = noite ? noite[0] || null : undefined;
-  await robLerFalhas();
+  await Promise.all([robLerFalhas(), robLerContato()]);
   await robGuardar();
   robPintar();
 }
@@ -15492,6 +15500,19 @@ function robNoturno(agora) {
   if (!cn || cn.ok === null) return Object.assign(r, { selo: 'Aguardando' });
   return Object.assign(r, cn.ok ? { nivel: 'ok', selo: 'Em dia' } : { nivel: 'falha', selo: 'Falhou', nota: cn.texto });
 }
+function robContato(agora) {
+  const horas = [10, 14, 16, 17], dias = [1, 2, 3, 4, 5], inicio = new Date('2027-01-04T10:00:00-03:00');
+  const prox = robHorario(agora > inicio ? agora : new Date(inicio.getTime() - 60000), dias, horas, 0, 1), ant = robHorario(agora, dias, horas, 0, -1);
+  const r = { tipo: 'contato', de: 0, ate: prox.getTime(), origem: 'Conversas da integração', nome: 'Último contato', freq: 'dia útil, 10h, 14h, 16h e 17h', destinos: [['Cadastro do cliente', 'último contato']], nivel: 'cinza', selo: 'Sem leitura', ultima: '—', proxima: robQuando(prox), nota: '' };
+  if (rob.contato === undefined) return r;
+  const u = rob.contato ? new Date(rob.contato) : null;
+  if (u) r.ultima = robQuando(u);
+  if (agora < inicio) return Object.assign(r, { selo: 'Começa dia 04' });
+  r.de = ant.getTime();
+  if (u && u >= ant) return Object.assign(r, { nivel: 'ok', selo: 'Em dia' });
+  if (agora - ant < 15 * 60000) return Object.assign(r, { selo: 'Aguardando' });
+  return Object.assign(r, { nivel: 'falha', selo: 'Atrasado', nota: 'nada gravado desde ' + robQuando(ant) });
+}
 function robTriagem(agora) {
   const horas = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], dias = [1, 2, 3, 4, 5];
   const prox = robHorario(agora, dias, horas, 17, 1), ant = robHorario(agora, dias, horas, 17, -1);
@@ -15507,6 +15528,7 @@ const ROB_CAMINHO = {
   pulso: { passos: [['duet', 'Tarefa agendada', 'acorda'], ['sup', 'Painel', 'entrega as pendências'], ['duet', 'Claude', 'escreve o resumo'], ['chat', 'Canal Integração_Intelipulse', 'envia'], ['voce', 'Jefferson e Leandro', 'recebem'], ['sup', 'Central', 'fica registrado']] },
   msgpulso: { passos: [['voce', 'Você', 'pede no Duet'], ['sup', 'Painel', 'entrega a leitura de uso'], ['duet', 'Claude', 'escreve o Pulso'], ['chat', 'Canal Integração_Intelipulse', 'envia'], ['voce', 'Jefferson e Leandro', 'recebem'], ['sup', 'Central', 'fica registrado']] },
   triagem: { passos: [['duet', 'Tarefa agendada', 'acorda'], ['chat', 'Tickets do Intelipulse', 'são lidos', 'confirmar'], ['duet', 'Claude', 'separa e sugere', 'confirmar'], ['duet', 'Canal do Duet', 'publica'], ['voce', 'Você', 'decide']], obs: 'A triagem ainda não grava quando roda, por isso o painel não sabe se falhou.' },
+  contato: { passos: [['sup', 'Agendamento', 'dispara'], ['sup', 'Função ultimo-contato', 'procura quem falou'], ['erp', 'Banco do Intelipulse', 'responde, só leitura'], ['sup', 'Cadastro do cliente', 'grava a data'], ['voce', 'Você e a equipe', 'veem no painel']], obs: 'Só avança a data: um contato mais novo registrado no painel não é apagado. Não envia mensagem a ninguém.' },
   noturno: { passos: [['sup', 'Agendamento', 'dispara às 23h'], ['sup', 'Função tickets-erp', 'lê o uso'], ['erp', 'Banco do Intelipulse', 'responde, só leitura'], ['sup', 'Pulso no painel', 'guarda a leitura'], ['tg', 'Aviso das 23h55', 'envia o resultado'], ['voce', 'Seu celular', 'recebe']] }
 };
 function robTrilho(l) {
@@ -15549,6 +15571,9 @@ function robDesenho(tipo, nivel) {
       : tipo === 'msgpulso' ? '<path class="traco" d="M31 67v-5M37 67V57M43 67v-8M49 67V54"/>'
       : '<path class="traco" d="M31 55h18v12H31zM31 56l9 7 9-7"/>';
     frente = '<path class="contorno" d="M24 47l36 24"/><rect class="peca" x="55" y="64" width="17" height="13" rx="3"/><path class="contorno" d="M55 69h17"/><g class="carta"><path class="peca" d="M60 52h15v10H60z"/><path class="contorno" d="M60 53l7.5 5 7.5-5"/></g>';
+  } else if (tipo === 'contato') {  // anotador: caderno de contatos no peito e lápis na mão
+    peito = '<path class="traco" d="M32 54h16v14H32zM32 58h16M36 52v4M44 52v4M36 63l3 3 5-5"/>';
+    frente = '<path class="contorno" d="M62 70l9-14 4 3-9 14-5 2z"/>';
   } else if (tipo === 'triagem') {   // triador: óculos e fichas mudando de pilha
     bracos = '<path class="membro" d="M19 55q-8 3-8 12M61 55q8 3 8 12"/>';
     antes = '<path class="contorno" d="M24 29a8 8 0 1 0 16 0a8 8 0 1 0-16 0M40 29a8 8 0 1 0 16 0a8 8 0 1 0-16 0M16 27h8M56 27h8"/>';
