@@ -1502,7 +1502,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2027.01.01.16</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2027.01.01.17</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -6555,17 +6555,23 @@ async function sincronizarOutlook(manual) {
     if (res.status === 404) { outlookIndisponivel = true; outlookStatus('Outlook: a função agenda-outlook ainda não foi publicada no Supabase.', true); return; }
     const j = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(j.error || ('erro ' + res.status));
-    if (j.erro) { if (j.configurado === false) outlookIndisponivel = true; outlookStatus('Outlook: ' + j.erro, true); return; }
+    if (j.erro) { if (j.configurado === false) outlookIndisponivel = true; outlookStatus('Outlook: ' + j.erro, true); outlookRegistrar(j.erro); return; }
     outlookIndisponivel = false;
+    outlookRegistrar('');
     const hm = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     outlookStatus('Outlook ✓ ' + hm + (j.inseridos || j.atualizados || j.removidos || j.concluidos ? ' · ' + j.inseridos + ' novos, ' + j.atualizados + ' atualizados, ' + j.removidos + ' removidos, ' + (j.concluidos || 0) + ' concluídos' : ' · tudo em dia'));
     if (j.inseridos || j.atualizados || j.removidos || j.concluidos) await refreshDados();
   } catch (e) {
     outlookStatus('Outlook: não consegui sincronizar (' + (e.message || e) + ')', true);
+    outlookRegistrar(e.message || e);
   } finally {
     outlookSyncRodando = false;
     const b2 = document.getElementById('btn-sync-outlook'); if (b2) b2.disabled = false;
   }
+}
+// o robô da Central lê daqui quando foi a última sincronização e se deu certo
+async function outlookRegistrar(erro) {
+  try { await sb.from('configuracoes').upsert({ chave: 'outlook_ultima_rodada', valor: JSON.stringify({ quando: new Date().toISOString(), erro: String(erro || '').slice(0, 200) }), atualizado_por: currentPessoaNome || '', atualizado_em: new Date().toISOString() }, { onConflict: 'chave' }); } catch (e) { /* o robô só fica sem a hora */ }
 }
 function sincronizarOutlookAuto() {
   if (outlookIndisponivel || outlookSyncRodando || Date.now() - outlookSyncEm < 10 * 60 * 1000) return;
@@ -15042,6 +15048,31 @@ async function ocImpCriar() {
   .rob-especie { display: inline-block; font-size: 10.5px; font-weight: 700; white-space: nowrap; color: var(--text-main); border: 1px solid var(--c); background: rgba(127,127,127,.08); box-shadow: inset 3px 0 0 var(--c); border-radius: 6px; padding: 1px 7px 1px 9px; cursor: default; }
   .rob-canto { position: absolute; top: 40px; left: 14px; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
   @media (min-width: 701px) { .rob-grade .rob-card { padding-top: 30px; } .rob-grade .rob-card.rob-dois { padding-top: 52px; } }
+  .rob-ver-empresa { margin-left: 14px; }
+  #rob-empresa { position: fixed; inset: 0; z-index: 4000; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(2,8,16,.75); }
+  .emp-caixa { width: min(1100px, 100%, calc((100vh - 90px) * 1.4545)); }
+  .emp-predio { position: relative; aspect-ratio: 16 / 11; container-type: inline-size; overflow: hidden; border: 3px solid #2b4157; border-radius: 16px; color: #e8eef5; background: repeating-linear-gradient(0deg, #0f1b28 0 27px, #122030 27px 28px); }
+  .emp-sala { position: absolute; border: 2px solid var(--c); border-radius: 10px; background: rgba(20,33,47,.92); box-shadow: inset 0 0 26px rgba(0,0,0,.45); }
+  .emp-sala b { position: absolute; top: 4px; left: 8px; font-size: 1.25cqw; color: var(--c); }
+  .emp-mesa { position: absolute; right: 8%; bottom: 12%; width: 36%; height: 15%; border-radius: 4px; background: #33475c; }
+  .emp-tela { position: absolute; right: 18%; bottom: 29%; width: 17%; height: 18%; border-radius: 3px; background: var(--c); animation: emp-tela 1.6s steps(3) infinite; }
+  @keyframes emp-tela { 50% { opacity: .35; } }
+  .emp-mezanino { position: absolute; left: 0; right: 0; top: 0; height: 19%; background: linear-gradient(#1b2d40, #14212f); border-bottom: 4px solid #3b556e; }
+  .emp-guarda { position: absolute; left: 0; right: 0; bottom: 0; height: 34%; background: repeating-linear-gradient(90deg, #4d6a86 0 3px, transparent 3px 40px); border-top: 3px solid #6b8aa8; }
+  .emp-placa { position: absolute; left: 2%; top: 14%; font-size: 1.7cqw; font-weight: 800; }
+  .emp-placa small { display: block; font-size: 1.15cqw; font-weight: 400; color: #94a3b8; }
+  .emp-gestor { position: absolute; left: 50%; bottom: 6%; width: 9%; margin-left: -4.5%; z-index: 3; animation: emp-olha 9s ease-in-out infinite; }
+  .emp-gestor svg { display: block; width: 100%; }
+  .emp-feixe { position: absolute; left: 50%; top: 18%; width: 34%; height: 82%; margin-left: -17%; background: linear-gradient(rgba(0,255,122,.13), transparent); clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); pointer-events: none; z-index: 1; animation: emp-olha 9s ease-in-out infinite; }
+  @keyframes emp-olha { 0%, 100% { left: 32%; } 50% { left: 68%; } }
+  .emp-corredor { position: absolute; left: 1%; right: 1%; top: 59%; border-top: 2px dashed #3b556e; }
+  .emp-robo { position: absolute; z-index: 2; width: 6%; margin: -6% 0 0 -3%; }
+  .emp-robo .rob-bot { display: block; width: 100%; height: auto; margin: 0; }
+  .emp-robo.rob-ok .corpo { animation: cam-passada .34s ease-in-out infinite alternate !important; }
+  .emp-nome { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 1.05cqw; background: #0b141f; border-radius: 5px; padding: 0 5px; }
+  .emp-robo.rob-falha .emp-nome { background: #D92D2D; color: #fff; }
+  .emp-pe { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; font-size: 12px; color: #cbd5e1; background: #0f1b28; border: 1px solid #2b4157; border-radius: 10px; padding: 6px 10px; }
+  @media (prefers-reduced-motion: reduce) { #rob-empresa * { animation: none !important; } }
   .rob-legenda { margin: 0 0 10px; font-size: 12px; color: var(--gray-text); line-height: 2; }
   .rob-legenda .rob-especie { margin: 0 4px 0 0; }
   .rob-legenda .rob-especie + .rob-especie, .rob-legenda span ~ span { margin-left: 14px; }
@@ -15345,6 +15376,10 @@ async function robLerContato() {
     const r = await sb.from('configuracoes').select('valor').eq('chave', 'contato_ultima_rodada').maybeSingle();
     rob.contato = r.error ? undefined : (r.data && r.data.valor) || null;
   } catch (e) { rob.contato = undefined; }
+  try {
+    const a = await sb.from('configuracoes').select('valor').eq('chave', 'outlook_ultima_rodada').maybeSingle();
+    rob.agenda = a.error ? undefined : JSON.parse((a.data && a.data.valor) || 'null');
+  } catch (e) { rob.agenda = undefined; }
 }
 // a falha fica presa até o "Ciente": vale tudo o que aconteceu depois dele (ou desde que a regra começou)
 const ROB_INICIO = new Date('2027-01-01T00:00:00-03:00').getTime();
@@ -15385,12 +15420,13 @@ function robOcorrencias(r, agora) {
     if (q > desde) lista.push({ k: 'noite' + q, q, t: r.nota });
   }
   if (r.tipo === 'contato' && r.nivel === 'falha' && r.de >= desde) lista.push({ k: 'contato' + r.de, q: r.de, t: r.nota });
+  if (r.tipo === 'agenda' && r.nivel === 'falha' && r.de >= desde) lista.push({ k: 'agenda' + r.de, q: r.de, t: r.nota });
   // o que já tinha sido guardado continua valendo mesmo depois de o registro sair do histórico de 7 dias
   (((rob.marcas || {})[r.tipo] || {}).guardadas || []).forEach(g => { if (g.q > desde && !lista.some(x => String(x.k) === String(g.k))) lista.push(g); });
   return lista.sort((a, b) => b.q - a.q);
 }
 function robLista(agora) {
-  return [robMonitor(agora), robAvisoBanco(), robPulso(agora), robMsgPulso(), robTriagem(agora), robNoturno(agora), robContato(agora)].map(r => {
+  return [robMonitor(agora), robAvisoBanco(), robPulso(agora), robMsgPulso(), robTriagem(agora), robNoturno(agora), robContato(agora), robAgenda(agora)].map(r => {
     r.falhas = robOcorrencias(r, agora);
     if (r.falhas.length && r.nivel !== 'falha') Object.assign(r, { nivel: 'falha', selo: 'Falhou (já voltou)' });
     return r;
@@ -15526,6 +15562,15 @@ function robContato(agora) {
   if (agora - ant < 15 * 60000) return Object.assign(r, { selo: 'Aguardando' });
   return Object.assign(r, { nivel: 'falha', selo: 'Atrasado', nota: 'nada gravado desde ' + robQuando(ant) });
 }
+// roda quando alguém abre a Agenda ou Pendências: não tem hora marcada
+function robAgenda(agora) {
+  const r = { tipo: 'agenda', de: 0, ate: 0, origem: 'Calendário do Outlook', nome: 'Agenda do Outlook', freq: 'ao abrir a Agenda ou Pendências', destinos: [['Agenda do painel', 'compromissos']], nivel: 'cinza', selo: 'Sem leitura', ultima: '—', proxima: 'quando abrir a Agenda', nota: '' };
+  if (rob.agenda === undefined) return r;
+  if (!rob.agenda) return Object.assign(r, { selo: 'Sem registro' });
+  const q = new Date(rob.agenda.quando); r.de = q.getTime(); r.ultima = robQuando(q);
+  if (rob.agenda.erro) return Object.assign(r, { nivel: 'falha', selo: 'Falhou', nota: rob.agenda.erro });
+  return Object.assign(r, agora - q > 86400000 ? { selo: 'Ninguém abriu' } : { nivel: 'ok', selo: 'Em dia' });
+}
 function robTriagem(agora) {
   const horas = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], dias = [1, 2, 3, 4, 5];
   const prox = robHorario(agora, dias, horas, 17, 1), ant = robHorario(agora, dias, horas, 17, -1);
@@ -15533,7 +15578,7 @@ function robTriagem(agora) {
 }
 // robô desenhado em SVG; o desenho do peito diz o que cada um faz
 // onde cada tarefa começa, por onde passa e onde termina. estação: [lugar, o que é, o que faz, 'criar' | 'confirmar']
-const ROB_LUGAR = { sup: ['Supabase (painel)', '#00C853'], erp: ['Banco do Intelipulse', '#8B5CF6'], duet: ['Claude Duet', '#F59E0B'], chat: ['Intelipulse, WhatsApp', '#14B8A6'], tg: ['Telegram', '#3B82F6'], voce: ['Você e a equipe', '#94A3B8'] };
+const ROB_LUGAR = { sup: ['Supabase (painel)', '#00C853'], erp: ['Banco do Intelipulse', '#8B5CF6'], duet: ['Claude Duet', '#F59E0B'], chat: ['Intelipulse, WhatsApp', '#14B8A6'], tg: ['Telegram', '#3B82F6'], out: ['Outlook', '#0EA5E9'], voce: ['Você e a equipe', '#94A3B8'] };
 const ROB_CAMINHO = {
   banco: { passos: [['sup', 'Agendamento', 'dispara'], ['sup', 'Função sentinela-banco', 'faz a medição'], ['erp', 'Banco do Intelipulse', 'responde, só leitura'], ['sup', 'Registro do monitor', 'guarda 7 dias'], ['voce', 'Saúde do banco', 'você vê no painel']] },
   avisobanco: { passos: [['sup', 'Função sentinela-banco', 'decide se avisa'], ['tg', 'Robô do Telegram', 'envia'], ['voce', 'Seu celular', 'recebe o aviso']], extra: [['duet', 'Tarefa no Duet', 'a criar', 'criar'], ['chat', 'Canal Integração_Intelipulse', 'a criar', 'criar']],
@@ -15542,6 +15587,7 @@ const ROB_CAMINHO = {
   msgpulso: { passos: [['voce', 'Você', 'pede no Duet'], ['sup', 'Painel', 'entrega a leitura de uso'], ['duet', 'Claude', 'escreve o Pulso'], ['chat', 'Canal Integração_Intelipulse', 'envia'], ['voce', 'Jefferson e Leandro', 'recebem'], ['sup', 'Central', 'fica registrado']] },
   triagem: { passos: [['duet', 'Tarefa agendada', 'acorda'], ['chat', 'Tickets do Intelipulse', 'são lidos', 'confirmar'], ['duet', 'Claude', 'separa e sugere', 'confirmar'], ['duet', 'Canal do Duet', 'publica'], ['voce', 'Você', 'decide']], extraTitulo: 'Depois que você aprova:', extra: [['duet', 'Claude', 'registra'], ['sup', 'Central ou Ocorrência', 'entra em "Para resolver" ou vira ocorrência'], ['sup', 'Atividade', 'é criada']], obs: 'A triagem ainda não grava quando roda, por isso o painel não sabe se falhou.' },
   contato: { passos: [['sup', 'Agendamento', 'dispara'], ['sup', 'Função ultimo-contato', 'procura quem falou'], ['erp', 'Banco do Intelipulse', 'responde, só leitura'], ['sup', 'Contatos do cliente', 'grava a data'], ['voce', 'Você e a equipe', 'veem no painel']], extraTitulo: 'Aviso aos analistas, às 10h, 14h e 16h (tarefa separada no Duet):', extra: [['duet', 'Tarefa agendada', 'acorda'], ['erp', 'Conversas do dia', 'são lidas'], ['chat', 'Canal Integração_Intelipulse', 'envia'], ['voce', 'Jefferson e Leandro', 'recebem']], obs: 'O painel não sabe se o aviso do Duet saiu: o estado do cartão é o da função. Só avança a data: um contato mais novo registrado no painel não é apagado. A função não envia mensagem a ninguém.' },
+  agenda: { passos: [['voce', 'Você', 'abre a Agenda ou Pendências'], ['sup', 'Função agenda-outlook', 'pede o calendário'], ['out', 'Calendário publicado', 'responde, só leitura'], ['sup', 'Agenda do painel', 'grava os compromissos'], ['voce', 'Você e a equipe', 'veem na Agenda']], obs: 'Não tem hora marcada: roda quando alguém abre a Agenda ou Pendências (no máximo a cada 10 min) ou aperta o botão. Nada volta para o Outlook.' },
   noturno: { passos: [['sup', 'Agendamento', 'dispara às 23h'], ['sup', 'Função tickets-erp', 'lê o uso'], ['erp', 'Banco do Intelipulse', 'responde, só leitura'], ['sup', 'Pulso no painel', 'guarda a leitura'], ['tg', 'Aviso das 23h55', 'envia o resultado'], ['voce', 'Seu celular', 'recebe']] }
 };
 function robTrilho(l) {
@@ -15565,6 +15611,33 @@ function robComo(tipo) {
   if (robo.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) robo.animate([{ left: ini, opacity: 1, offset: 0 }, { left: fim, opacity: 1, offset: (n - 1) / n }, { left: fim, opacity: 0, offset: 1 }], { duration: n * 1000, iterations: Infinity });
   else robo.style.left = ini;
 }
+// a "empresa" vista de cima: em dia anda até a Expedição, aguardando dorme na mesa, com falha para em vermelho
+const EMP_SALAS = { banco: ['Sala do banco', 2, 24, 23, '#8B5CF6'], avisobanco: ['Avisos', 27, 24, 22, '#3B82F6'], pulso: ['Correio', 51, 24, 23, '#F59E0B'], msgpulso: ['Pulso', 76, 24, 22, '#14B8A6'],
+  triagem: ['Triagem', 2, 70, 18, '#F59E0B'], noturno: ['Arquivo noturno', 21.5, 70, 18, '#94A3B8'], contato: ['Contatos', 41, 70, 18, '#00C853'], agenda: ['Agendas', 60.5, 70, 18, '#0EA5E9'] };
+function robEmpresa() {
+  robEmpresaFechar();
+  const lista = robLista(new Date()).filter(r => EMP_SALAS[r.tipo]);
+  const sala = (nome, x, y, w, cor) => '<div class="emp-sala" style="left:' + x + '%;top:' + y + '%;width:' + w + '%;height:' + (y < 50 ? 25 : 28) + '%;--c:' + cor + '"><b>' + nome + '</b><i class="emp-mesa"></i><i class="emp-tela"></i></div>';
+  const mesa = t => { const [, x, y, w] = EMP_SALAS[t]; return [x + w * 0.35, y + (y < 50 ? 20 : 19)]; };
+  const ov = document.createElement('div'); ov.id = 'rob-empresa';
+  ov.innerHTML = '<div class="emp-caixa" role="dialog" aria-modal="true" aria-label="A empresa dos robôs"><div class="emp-predio">'
+    + '<div class="emp-mezanino"><div class="emp-placa">Sala do gestor<small>visão de toda a operação</small></div><div class="emp-guarda"></div><div class="emp-gestor"><svg viewBox="0 0 60 70" aria-hidden="true"><path d="M8 70q2-26 22-26t22 26z" fill="#00C853"/><path d="M26 45l4 12 4-12z" fill="#e8eef5"/><circle cx="30" cy="28" r="15" fill="#d9a67e"/><path d="M15 26q0-16 16-16t15 15q-8-8-31 1z" fill="#3a2a22"/><circle cx="24" cy="30" r="2" fill="#14212f"/><circle cx="36" cy="30" r="2" fill="#14212f"/><path d="M25 37q5 3 10 0" stroke="#14212f" stroke-width="1.6" fill="none"/></svg></div></div>'
+    + '<div class="emp-feixe"></div><div class="emp-corredor"></div>'
+    + Object.values(EMP_SALAS).map(x => sala(x[0], x[1], x[2], x[3], x[4])).join('') + sala('Expedição', 80, 70, 18, '#CBD5E1')
+    + lista.map(r => { const m = mesa(r.tipo); return '<div class="emp-robo rob-' + r.nivel + '" data-tipo="' + r.tipo + '" style="left:' + m[0] + '%;top:' + m[1] + '%" title="' + r.nome + ': ' + r.selo + '"><span class="emp-nome">' + r.nome + '</span>' + robDesenho(r.tipo, r.nivel) + '</div>'; }).join('')
+    + '</div><div class="emp-pe"><span>Em dia anda · aguardando dorme na mesa · com falha fica parado em vermelho</span><button type="button" class="btn btn-sm" onclick="robEmpresaFechar()">Fechar</button></div></div>';
+  ov.addEventListener('click', e => { if (e.target === ov) robEmpresaFechar(); });
+  document.body.appendChild(ov);
+  ov.querySelector('button').focus();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  ov.querySelectorAll('.emp-robo.rob-ok').forEach((el, i) => {
+    const [, x, y, w] = EMP_SALAS[el.dataset.tipo], m = mesa(el.dataset.tipo), porta = [x + w / 2, y < 50 ? 55 : 63], fim = [85 + (i % 3) * 4, 82 + (i % 3) * 6], meio = [89, porta[1]];
+    const ponto = (a, offset) => ({ left: a[0] + '%', top: a[1] + '%', offset });
+    el.animate([ponto(m, 0), ponto(m, .14), ponto(porta, .24), ponto(meio, .42), ponto(fim, .5), ponto(fim, .6), ponto(meio, .68), ponto(porta, .88), ponto(m, 1)], { duration: (13 + i * 2) * 1000, iterations: Infinity, delay: -i * 2600 });
+  });
+}
+function robEmpresaFechar() { const o = document.getElementById('rob-empresa'); if (o) o.remove(); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') robEmpresaFechar(); });
 function robComoFechar() { const o = document.getElementById('rob-como'); if (o) o.remove(); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') robComoFechar(); });
 // robôs desenhados em SVG: o corpo é o mesmo; o acessório e o desenho do peito dizem o que cada um faz
@@ -15584,6 +15657,9 @@ function robDesenho(tipo, nivel) {
       : tipo === 'msgpulso' ? '<path class="traco" d="M31 67v-5M37 67V57M43 67v-8M49 67V54"/>'
       : '<path class="traco" d="M31 55h18v12H31zM31 56l9 7 9-7"/>';
     frente = '<path class="contorno" d="M24 47l36 24"/><rect class="peca" x="55" y="64" width="17" height="13" rx="3"/><path class="contorno" d="M55 69h17"/><g class="carta"><path class="peca" d="M60 52h15v10H60z"/><path class="contorno" d="M60 53l7.5 5 7.5-5"/></g>';
+  } else if (tipo === 'agenda') {   // agendador: folhinha no peito e relógio na mão
+    peito = '<path class="traco" d="M31 55h18v13H31zM31 59h18M36 53v4M44 53v4M35 63h2M39 63h2M43 63h2"/>';
+    frente = '<circle class="peca" cx="66" cy="68" r="7"/><path class="contorno" d="M66 64v4l3 2"/>';
   } else if (tipo === 'contato') {  // anotador: caderno de contatos no peito e lápis na mão
     peito = '<path class="traco" d="M32 54h16v14H32zM32 58h16M36 52v4M44 52v4M36 63l3 3 5-5"/>';
     frente = '<path class="contorno" d="M62 70l9-14 4 3-9 14-5 2z"/>';
@@ -15609,14 +15685,14 @@ const ROB_ESPECIE = (() => {
   const agente = t => ['✦ Agente Duet', '#F59E0B', 'A IA (Claude Duet) faz a tarefa' + t];
   const funcao = n => ['⚙ Função + cron', '#00C853', 'Função "' + n + '" do gestão, no Supabase, disparada por agendamento (cron)'];
   return { banco: funcao('sentinela-banco'), avisobanco: funcao('sentinela-banco'), pulso: agente(', em horário marcado'), msgpulso: agente(', quando você pede'),
-    triagem: agente(', em horário marcado'), noturno: funcao('tickets-erp'), contato: funcao('ultimo-contato') };
+    triagem: agente(', em horário marcado'), noturno: funcao('tickets-erp'), contato: funcao('ultimo-contato'), agenda: ['⚙ Função', '#00C853', 'Função "agenda-outlook" do gestão: roda ao abrir a Agenda ou Pendências (sem cron)'] };
 })();
 function robHtml() {
   if (Date.now() - rob.lidoEm > 60000) robLer();
   const agora = new Date(), lista = robLista(agora);
   const conta = n => lista.filter(r => r.nivel === n).length;
   const resumo = [['ok', 'em dia'], ['cinza', 'aguardando'], ['falha', 'com falha']].map(n => '<span class="rob-' + n[0] + '">' + conta(n[0]) + ' ' + n[1] + '</span>').join('');
-  return '<div class="ce-sec"><h3>Robôs da implantação</h3><div class="rob-resumo">' + resumo + '</div></div><p class="rob-legenda"><span class="rob-especie" style="--c:#F59E0B">✦ Agente Duet</span> a IA faz a tarefa <span class="rob-especie" style="--c:#00C853">⚙ Função + cron</span> programa do gestão (Supabase), com hora marcada</p><div class="rob-grade">' + lista.map(r => {
+  return '<div class="ce-sec"><h3>Robôs da implantação</h3><div class="rob-resumo">' + resumo + '</div></div><p class="rob-legenda"><span class="rob-especie" style="--c:#F59E0B">✦ Agente Duet</span> a IA faz a tarefa <span class="rob-especie" style="--c:#00C853">⚙ Função + cron</span> programa do gestão (Supabase), com hora marcada <button type="button" class="btn btn-sm rob-ver-empresa" onclick="robEmpresa()">🏢 Ver a empresa dos robôs</button></p><div class="rob-grade">' + lista.map(r => {
     const lig = c => '<span class="rob-lig ' + c + '" aria-hidden="true">' + (r.nivel === 'ok' ? '<i></i><i></i>' : '') + '</span>';   // os dados só correm no verde
     const balao = r.nivel === 'ok' ? 'Tudo certo' : r.nivel === 'falha' ? 'Preciso de ajuda' : 'Aguardando';
     const selo = e => '<span class="rob-especie" style="--c:' + e[1] + '" title="' + novEsc(e[2]).replace(/"/g, '&quot;') + '">' + e[0] + '</span>';
@@ -15624,7 +15700,7 @@ function robHtml() {
     return '<div class="rob-card' + (dois ? ' rob-dois' : '') + ' rob-' + r.nivel + '"><button type="button" class="btn btn-sm rob-como-bt" onclick="robComo(\'' + r.tipo + '\')">Como funciona</button><span class="rob-canto">' + selo(ROB_ESPECIE[r.tipo]) + (dois ? selo(['✦ Agente Duet', '#F59E0B', 'Aviso aos analistas: tarefa agendada no Claude Duet']) : '') + '</span><div class="rob-fluxo"><div class="rob-no">' + r.origem + '</div>' + lig('rob-entrada')
       + '<div class="rob-meio"' + (r.nivel === 'falha' ? ' role="button" tabindex="0" title="Ver o problema" onclick="robVer(\'' + r.tipo + '\')" onkeydown="if(event.key===\'Enter\')robVer(\'' + r.tipo + '\')"' : '') + '><span class="rob-balao">' + balao + '</span>' + robDesenho(r.tipo, r.nivel) + r.nome + '<small>' + r.freq + '</small></div>' + lig('rob-saida')
       + '<div class="rob-destinos">' + r.destinos.map(d => '<div class="rob-no">' + d[0] + (d[1] ? '<small>' + d[1] + '</small>' : '') + '</div>').join('') + '</div></div>'
-      + '<div class="rob-pe"><span class="rob-selo">' + r.selo + '</span><span>' + (r.rotulo || (r.tipo === 'banco' ? 'Última checagem' : 'Última')) + ': <b>' + r.ultima + '</b></span>' + (r.tipo === 'avisobanco' || r.tipo === 'msgpulso' ? '' : '<span>Próxima: <b>' + r.proxima + '</b> <span data-falta="' + r.ate + '"></span></span>') + (r.nota ? '<span>' + novEsc(r.nota) + '</span>' : '')
+      + '<div class="rob-pe"><span class="rob-selo">' + r.selo + '</span><span>' + (r.rotulo || (r.tipo === 'banco' ? 'Última checagem' : 'Última')) + ': <b>' + r.ultima + '</b></span>' + (r.tipo === 'avisobanco' || r.tipo === 'msgpulso' || r.tipo === 'agenda' ? '' : '<span>Próxima: <b>' + r.proxima + '</b> <span data-falta="' + r.ate + '"></span></span>') + (r.nota ? '<span>' + novEsc(r.nota) + '</span>' : '')
       + (r.nivel === 'falha' ? '<button type="button" class="btn btn-sm" onclick="robVer(\'' + r.tipo + '\')">' + (robDetalhes.has(r.tipo) ? 'Fechar' : 'Ver o problema') + (r.falhas.length ? ' (' + r.falhas.length + ')' : '') + '</button>' : '')
       + (r.falhas.length && robDono() ? '<button type="button" class="btn btn-sm rob-ciente" onclick="robCiente(\'' + r.tipo + '\')">✓ Ciente</button>' : '') + '</div>' + robDetalhe(r)
       + '<div class="rob-barra"><b data-de="' + r.de + '" data-ate="' + r.ate + '"></b></div></div>';
