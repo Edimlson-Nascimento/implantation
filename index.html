@@ -1501,7 +1501,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2027.01.01.9</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2027.01.01.10</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -15048,6 +15048,13 @@ async function ocImpCriar() {
   .cam-trilho li.confirmar i { border-style: dashed; }
   .cam-ramo { margin: 14px 0 10px; color: var(--gray-text); border-top: 1px dashed var(--border-light); padding-top: 10px; font-size: 12.5px; }
   .cam-obs { margin: 14px 0 0; color: var(--gray-text); font-size: 12.5px; }
+  .cam-pista { position: relative; padding-top: 52px; }
+  .cam-andarilho { position: absolute; top: 0; left: 0; width: 48px; margin-left: -24px; z-index: 2; pointer-events: none; }
+  .cam-andarilho .rob-bot { width: 48px; height: 52px; margin: 0; }
+  .cam-andarilho .corpo { animation: cam-passada .34s ease-in-out infinite alternate !important; }
+  @keyframes cam-passada { from { transform: translateY(0) rotate(-5deg); } to { transform: translateY(-5px) rotate(5deg); } }
+  @media (max-width: 700px) { .cam-pista { padding-top: 0; } .cam-andarilho { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .cam-andarilho * { animation: none !important; } }
   .cam-pe { display: flex; justify-content: flex-end; margin-top: 14px; }
   @keyframes cam-corre { to { background-position: 13px 0; } }
   @keyframes cam-acende { 0%, 14% { background: var(--c); color: #021F33; box-shadow: 0 0 14px var(--c); transform: scale(1.18); } 20%, 100% { background: var(--white); color: var(--text-main); box-shadow: none; transform: scale(1); } }
@@ -15513,11 +15520,15 @@ function robComo(tipo) {
   robComoFechar();
   const ov = document.createElement('div'); ov.id = 'rob-como';
   ov.innerHTML = '<div class="cam-caixa" role="dialog" aria-modal="true" aria-label="Como funciona: ' + r.nome + '"><h3>' + r.nome + ' <small>' + r.freq + '</small></h3>'
-    + robTrilho(c.passos) + (c.extra ? '<p class="cam-ramo">Segundo destino, ainda a criar:</p>' + robTrilho(c.extra) : '') + (c.obs ? '<p class="cam-obs">' + c.obs + '</p>' : '')
+    + '<div class="cam-pista rob-' + (r.nivel === 'falha' ? 'falha' : 'ok') + '"><div class="cam-andarilho" aria-hidden="true">' + robDesenho(tipo, r.nivel === 'falha' ? 'falha' : 'ok') + '</div>' + robTrilho(c.passos) + '</div>' + (c.extra ? '<p class="cam-ramo">Segundo destino, ainda a criar:</p>' + robTrilho(c.extra) : '') + (c.obs ? '<p class="cam-obs">' + c.obs + '</p>' : '')
     + '<div class="cam-pe"><button type="button" class="btn btn-sm" onclick="robComoFechar()">Fechar</button></div></div>';
   ov.addEventListener('click', e => { if (e.target === ov) robComoFechar(); });
   document.body.appendChild(ov);
   ov.querySelector('button').focus();
+  // um trecho por segundo, no mesmo compasso em que as estações acendem
+  const n = c.passos.length, ini = 50 / n + '%', fim = 100 - 50 / n + '%', robo = ov.querySelector('.cam-andarilho');
+  if (robo.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) robo.animate([{ left: ini, opacity: 1, offset: 0 }, { left: fim, opacity: 1, offset: (n - 1) / n }, { left: fim, opacity: 0, offset: 1 }], { duration: n * 1000, iterations: Infinity });
+  else robo.style.left = ini;
 }
 function robComoFechar() { const o = document.getElementById('rob-como'); if (o) o.remove(); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') robComoFechar(); });
