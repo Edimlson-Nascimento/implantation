@@ -1502,7 +1502,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2027.01.01.17</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2027.01.01.19</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -15062,13 +15062,19 @@ async function ocImpCriar() {
   .emp-placa { position: absolute; left: 2%; top: 14%; font-size: 1.7cqw; font-weight: 800; }
   .emp-placa small { display: block; font-size: 1.15cqw; font-weight: 400; color: #94a3b8; }
   .emp-gestor { position: absolute; left: 50%; bottom: 6%; width: 9%; margin-left: -4.5%; z-index: 3; animation: emp-olha 9s ease-in-out infinite; }
-  .emp-gestor svg { display: block; width: 100%; }
+  .emp-gestor svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 0 6px rgba(0,255,122,.45)); }
+  .sup-olho { animation: sup-olho 2.4s ease-in-out infinite alternate; }
+  @keyframes sup-olho { to { transform: translateX(20px); } }
+  .sup-nucleo { animation: emp-tela 1.4s ease-in-out infinite; }
+  .sup-anel { animation: emp-tela 2s ease-in-out infinite; }
   .emp-feixe { position: absolute; left: 50%; top: 18%; width: 34%; height: 82%; margin-left: -17%; background: linear-gradient(rgba(0,255,122,.13), transparent); clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); pointer-events: none; z-index: 1; animation: emp-olha 9s ease-in-out infinite; }
   @keyframes emp-olha { 0%, 100% { left: 32%; } 50% { left: 68%; } }
   .emp-corredor { position: absolute; left: 1%; right: 1%; top: 59%; border-top: 2px dashed #3b556e; }
   .emp-robo { position: absolute; z-index: 2; width: 6%; margin: -6% 0 0 -3%; }
   .emp-robo .rob-bot { display: block; width: 100%; height: auto; margin: 0; }
-  .emp-robo.rob-ok .corpo { animation: cam-passada .34s ease-in-out infinite alternate !important; }
+  .emp-fala { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: .95cqw; color: #06121d; background: #e8eef5; border-radius: 6px; padding: 0 5px; }
+  .emp-fala:empty { display: none; }
+  .emp-robo.andando .corpo { animation: cam-passada .34s ease-in-out infinite alternate !important; }
   .emp-nome { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 1.05cqw; background: #0b141f; border-radius: 5px; padding: 0 5px; }
   .emp-robo.rob-falha .emp-nome { background: #D92D2D; color: #fff; }
   .emp-pe { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; font-size: 12px; color: #cbd5e1; background: #0f1b28; border: 1px solid #2b4157; border-radius: 10px; padding: 6px 10px; }
@@ -15614,27 +15620,101 @@ function robComo(tipo) {
 // a "empresa" vista de cima: em dia anda até a Expedição, aguardando dorme na mesa, com falha para em vermelho
 const EMP_SALAS = { banco: ['Sala do banco', 2, 24, 23, '#8B5CF6'], avisobanco: ['Avisos', 27, 24, 22, '#3B82F6'], pulso: ['Correio', 51, 24, 23, '#F59E0B'], msgpulso: ['Pulso', 76, 24, 22, '#14B8A6'],
   triagem: ['Triagem', 2, 70, 18, '#F59E0B'], noturno: ['Arquivo noturno', 21.5, 70, 18, '#94A3B8'], contato: ['Contatos', 41, 70, 18, '#00C853'], agenda: ['Agendas', 60.5, 70, 18, '#0EA5E9'] };
-function robEmpresa() {
+function robEmpresa(ensaio) {
   robEmpresaFechar();
   const lista = robLista(new Date()).filter(r => EMP_SALAS[r.tipo]);
   const sala = (nome, x, y, w, cor) => '<div class="emp-sala" style="left:' + x + '%;top:' + y + '%;width:' + w + '%;height:' + (y < 50 ? 25 : 28) + '%;--c:' + cor + '"><b>' + nome + '</b><i class="emp-mesa"></i><i class="emp-tela"></i></div>';
   const mesa = t => { const [, x, y, w] = EMP_SALAS[t]; return [x + w * 0.35, y + (y < 50 ? 20 : 19)]; };
   const ov = document.createElement('div'); ov.id = 'rob-empresa';
   ov.innerHTML = '<div class="emp-caixa" role="dialog" aria-modal="true" aria-label="A empresa dos robôs"><div class="emp-predio">'
-    + '<div class="emp-mezanino"><div class="emp-placa">Sala do gestor<small>visão de toda a operação</small></div><div class="emp-guarda"></div><div class="emp-gestor"><svg viewBox="0 0 60 70" aria-hidden="true"><path d="M8 70q2-26 22-26t22 26z" fill="#00C853"/><path d="M26 45l4 12 4-12z" fill="#e8eef5"/><circle cx="30" cy="28" r="15" fill="#d9a67e"/><path d="M15 26q0-16 16-16t15 15q-8-8-31 1z" fill="#3a2a22"/><circle cx="24" cy="30" r="2" fill="#14212f"/><circle cx="36" cy="30" r="2" fill="#14212f"/><path d="M25 37q5 3 10 0" stroke="#14212f" stroke-width="1.6" fill="none"/></svg></div></div>'
+    + '<div class="emp-mezanino"><div class="emp-placa">Agente supervisor<small>o próximo passo no Duet: ainda não monitora</small><small class="emp-hora">visão de toda a operação</small></div><div class="emp-guarda"></div><div class="emp-gestor"><svg viewBox="0 0 100 100" aria-hidden="true"><ellipse class="sup-anel" cx="50" cy="91" rx="30" ry="6" fill="none" stroke="#00FF7A" stroke-width="2"/><ellipse cx="50" cy="91" rx="17" ry="3" fill="#00FF7A" opacity=".35"/><path d="M34 62h32l-6 20H40z" fill="#1c3247" stroke="#7fd8ff" stroke-width="2"/><circle class="sup-nucleo" cx="50" cy="71" r="5" fill="#00FF7A"/><path d="M31 64l-14 8-3 10M69 64l14 8 3 10" fill="none" stroke="#7fd8ff" stroke-width="3" stroke-linecap="round"/><path d="M30 18h40l10 12v16L68 58H32L20 46V30z" fill="#223c55" stroke="#bfefff" stroke-width="2.5"/><rect x="27" y="30" width="46" height="15" rx="7" fill="#04121f" stroke="#00FF7A" stroke-width="1.5"/><rect class="sup-olho" x="33" y="34" width="14" height="7" rx="3.5" fill="#00FF7A"/><path d="M38 18l-5-12M62 18l5-12M50 18V8" stroke="#bfefff" stroke-width="2" fill="none"/><circle cx="33" cy="6" r="3" fill="#7fd8ff"/><circle cx="67" cy="6" r="3" fill="#7fd8ff"/><circle class="sup-nucleo" cx="50" cy="7" r="3.5" fill="#00FF7A"/><path d="M20 34h-7v10h7M80 34h7v10h-7" fill="none" stroke="#bfefff" stroke-width="2"/></svg></div></div>'
     + '<div class="emp-feixe"></div><div class="emp-corredor"></div>'
     + Object.values(EMP_SALAS).map(x => sala(x[0], x[1], x[2], x[3], x[4])).join('') + sala('Expedição', 80, 70, 18, '#CBD5E1')
-    + lista.map(r => { const m = mesa(r.tipo); return '<div class="emp-robo rob-' + r.nivel + '" data-tipo="' + r.tipo + '" style="left:' + m[0] + '%;top:' + m[1] + '%" title="' + r.nome + ': ' + r.selo + '"><span class="emp-nome">' + r.nome + '</span>' + robDesenho(r.tipo, r.nivel) + '</div>'; }).join('')
-    + '</div><div class="emp-pe"><span>Em dia anda · aguardando dorme na mesa · com falha fica parado em vermelho</span><button type="button" class="btn btn-sm" onclick="robEmpresaFechar()">Fechar</button></div></div>';
+    + lista.map(r => { const m = mesa(r.tipo); return '<div class="emp-robo rob-' + r.nivel + '" data-tipo="' + r.tipo + '" style="left:' + m[0] + '%;top:' + m[1] + '%" title="' + r.nome + ': ' + r.selo + '"><span class="emp-nome">' + r.nome + '</span>' + robDesenho(r.tipo, r.nivel) + '<span class="emp-fala"></span></div>'; }).join('')
+    + '</div><div class="emp-pe"><span>' + (ensaio ? '<b>Ensaio de um dia</b> (não é o estado real)' : 'Cada um age na sua hora: fora dela, espera na mesa') + '</span><span><button type="button" class="btn btn-sm" onclick="robEmpresa(' + !ensaio + ')">' + (ensaio ? 'Voltar ao agora' : '▶ Ensaiar um dia') + '</button> <button type="button" class="btn btn-sm" onclick="robEmpresaFechar()">Fechar</button></span></div></div>';
   ov.addEventListener('click', e => { if (e.target === ov) robEmpresaFechar(); });
   document.body.appendChild(ov);
   ov.querySelector('button').focus();
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  ov.querySelectorAll('.emp-robo.rob-ok').forEach((el, i) => {
-    const [, x, y, w] = EMP_SALAS[el.dataset.tipo], m = mesa(el.dataset.tipo), porta = [x + w / 2, y < 50 ? 55 : 63], fim = [85 + (i % 3) * 4, 82 + (i % 3) * 6], meio = [89, porta[1]];
-    const ponto = (a, offset) => ({ left: a[0] + '%', top: a[1] + '%', offset });
-    el.animate([ponto(m, 0), ponto(m, .14), ponto(porta, .24), ponto(meio, .42), ponto(fim, .5), ponto(fim, .6), ponto(meio, .68), ponto(porta, .88), ponto(m, 1)], { duration: (13 + i * 2) * 1000, iterations: Infinity, delay: -i * 2600 });
-  });
+  empCena(ov, ensaio);
+}
+// é hora de este robô trabalhar? (até 5 min depois do horário marcado ou da última execução)
+function empNaHora(tipo, agora) {
+  const perto = (q, min) => !!q && agora - q >= 0 && agora - q < (min || 5) * 60000, util = [1, 2, 3, 4, 5];
+  if (tipo === 'pulso') return perto(robHorario(agora, [1, 4], [7], 47, -1));
+  if (tipo === 'triagem') return perto(robHorario(agora, util, [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], 17, -1));
+  if (tipo === 'noturno') return perto(robHorario(agora, [0, 1, 2, 3, 4, 5, 6], [23], 0, -1), 10);
+  if (tipo === 'contato') return agora >= new Date('2027-01-04T10:00:00-03:00') && perto(robHorario(agora, util, [10, 14, 16, 17], 0, -1));
+  if (tipo === 'msgpulso') return perto(rob.msgpulso && rob.msgpulso[0] && new Date(rob.msgpulso[0].criado_em));
+  if (tipo === 'agenda') return perto(rob.agenda && new Date(rob.agenda.quando));
+  return false;
+}
+function empCena(ov, ensaio) {
+  const parado = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const vivo = () => ov.isConnected, pausa = ms => new Promise(ok => setTimeout(ok, ms));
+  const el = t => ov.querySelector('.emp-robo[data-tipo="' + t + '"]');
+  const mesa = t => { const [, x, y, w] = EMP_SALAS[t]; return [x + w * 0.35, y + (y < 50 ? 20 : 19)]; };
+  const porta = t => { const [, x, y, w] = EMP_SALAS[t]; return [x + w / 2, y < 50 ? 55 : 64]; };
+  const veste = (t, nivel) => { const e = el(t); if (e.dataset.nivel === nivel) return; e.dataset.nivel = nivel; e.querySelector('.rob-bot').outerHTML = robDesenho(t, nivel); e.classList.remove('rob-ok', 'rob-cinza', 'rob-falha'); e.classList.add('rob-' + nivel); };
+  const fala = (t, txt) => { el(t).querySelector('.emp-fala').textContent = txt || ''; };
+  const anda = async (t, pontos, ms) => {
+    if (parado) return pausa(ms);
+    const e = el(t), fim = pontos[pontos.length - 1];
+    e.classList.add('andando');
+    const a = e.animate(pontos.map(q => ({ left: q[0] + '%', top: q[1] + '%' })), { duration: ms, fill: 'forwards' });
+    await pausa(ms);   // relógio, não o fim da animação: com a aba escondida o "finished" não chega
+    e.style.left = fim[0] + '%'; e.style.top = fim[1] + '%'; a.cancel(); e.classList.remove('andando');
+  };
+  // leva até a Expedição e volta para a mesa
+  const entrega = async (t, indo) => {
+    const caminho = [mesa(t), porta(t), [89, porta(t)[1]], [89, 85]];
+    fala(t, indo); await anda(t, caminho, 3200); if (!vivo()) return;
+    fala(t, 'entregue ✓'); await pausa(900); fala(t, ''); await anda(t, [...caminho].reverse(), 3200);
+  };
+  // o monitor corre até a sala de avisos; se o banco está lento, o mensageiro sai para avisar
+  const recado = async lento => {
+    const la = [mesa('avisobanco')[0] - 7, mesa('avisobanco')[1]], ida = [mesa('banco'), porta('banco'), porta('avisobanco'), la];
+    veste('banco', lento ? 'falha' : 'ok'); fala('banco', lento ? 'banco lento!' : 'banco ok');
+    await anda('banco', ida, 1300); if (!vivo()) return;
+    veste('avisobanco', 'ok'); fala('avisobanco', lento ? 'vou avisar!' : 'ok, sem aviso'); await pausa(1200); if (!vivo()) return;
+    const volta = anda('banco', [...ida].reverse(), 1300).then(() => fala('banco', ''));
+    if (lento) await entrega('avisobanco', 'aviso no Telegram');
+    await volta; if (!vivo()) return;
+    veste('avisobanco', 'cinza'); fala('avisobanco', 'aguardando o monitor');
+  };
+  const todos = Object.keys(EMP_SALAS);
+  if (ensaio) {
+    const hora = ov.querySelector('.emp-hora');
+    const roteiro = [['07:47', 'pulso', 'pendências'], ['08:17', 'triagem', 'triando tickets'], ['09:00', 'agenda', 'compromissos'], ['10:00', 'contato', 'últimos contatos'], ['11:30', 'banco', ''], ['15:00', 'msgpulso', 'o Pulso'], ['23:00', 'noturno', 'leitura do uso']];
+    todos.forEach(t => { veste(t, 'cinza'); fala(t, ''); });
+    (async () => {
+      while (vivo()) for (const [h, t, txt] of roteiro) {
+        if (!vivo()) return;
+        hora.textContent = 'Ensaio: ' + h;
+        if (t === 'banco') { await recado(true); veste('banco', 'cinza'); }
+        else { veste(t, 'ok'); await entrega(t, txt); if (!vivo()) return; veste(t, 'cinza'); }
+        await pausa(600);
+      }
+    })();
+    return;
+  }
+  veste('avisobanco', 'cinza'); fala('avisobanco', 'aguardando o monitor');
+  (async () => {   // o monitor corre o tempo todo (ele checa a cada 2 min)
+    while (vivo()) {
+      const m = robMonitor(new Date()), x = rob.banco && rob.banco[0];
+      if (!x || m.selo === 'Atrasado') { veste('banco', x ? 'falha' : 'cinza'); fala('banco', x ? 'parado!' : 'sem leitura'); }
+      else await recado(!!(x.lento || x.erro));
+      await pausa(3500);
+    }
+  })();
+  todos.filter(t => t !== 'banco' && t !== 'avisobanco').forEach(t => (async () => {
+    while (vivo()) {
+      const r = robLista(new Date()).find(y => y.tipo === t);
+      if (r.nivel === 'falha') { veste(t, 'falha'); fala(t, 'preciso de ajuda'); }
+      else if (empNaHora(t, new Date())) { veste(t, 'ok'); await entrega(t, 'trabalhando'); }
+      else { veste(t, 'cinza'); fala(t, t === 'msgpulso' ? 'quando você pedir' : t === 'agenda' ? 'quando abrir a Agenda' : r.proxima); }
+      await pausa(4000);
+    }
+  })());
 }
 function robEmpresaFechar() { const o = document.getElementById('rob-empresa'); if (o) o.remove(); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') robEmpresaFechar(); });
