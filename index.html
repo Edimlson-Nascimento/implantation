@@ -1502,7 +1502,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2027.01.01.15</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2027.01.01.16</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -15040,8 +15040,8 @@ async function ocImpCriar() {
   .rob-grade .rob-card { position: relative; }
   .rob-como-bt { position: absolute; top: 10px; left: 14px; z-index: 1; font-size: 11px; padding: 3px 10px; }
   .rob-especie { display: inline-block; font-size: 10.5px; font-weight: 700; white-space: nowrap; color: var(--text-main); border: 1px solid var(--c); background: rgba(127,127,127,.08); box-shadow: inset 3px 0 0 var(--c); border-radius: 6px; padding: 1px 7px 1px 9px; cursor: default; }
-  .rob-canto { position: absolute; top: 40px; left: 14px; z-index: 1; }
-  @media (min-width: 701px) { .rob-grade .rob-card { padding-top: 30px; } }
+  .rob-canto { position: absolute; top: 40px; left: 14px; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+  @media (min-width: 701px) { .rob-grade .rob-card { padding-top: 30px; } .rob-grade .rob-card.rob-dois { padding-top: 52px; } }
   .rob-legenda { margin: 0 0 10px; font-size: 12px; color: var(--gray-text); line-height: 2; }
   .rob-legenda .rob-especie { margin: 0 4px 0 0; }
   .rob-legenda .rob-especie + .rob-especie, .rob-legenda span ~ span { margin-left: 14px; }
@@ -15493,7 +15493,7 @@ function robMsgPulso() {
 }
 // o envio do aviso não fica gravado onde o painel lê: a hora vem da regra do monitor (2 checagens ruins seguidas, ou erro)
 function robAvisoBanco() {
-  const r = { tipo: 'avisobanco', de: 0, ate: 0, origem: 'Monitor do banco', nome: 'Mensagens do banco', freq: 'quando fica lento ou trava', destinos: [['Telegram', 'sem leitura'], ['Intelipulse', 'a criar']], nivel: 'cinza', selo: 'Sem leitura', rotulo: 'Último aviso', ultima: '—', proxima: 'só quando precisar', nota: '' };
+  const r = { tipo: 'avisobanco', de: 0, ate: 0, origem: 'Monitor do banco', nome: 'Mensagem monitor do banco', freq: 'quando fica lento ou trava', destinos: [['Telegram', 'sem leitura'], ['Intelipulse', 'a criar']], nivel: 'cinza', selo: 'Sem leitura', rotulo: 'Último aviso', ultima: '—', proxima: 'só quando precisar', nota: '' };
   if (!rob.ruins) return r;
   let quando = 0, fim = 0, n = 0;
   [...rob.ruins].reverse().forEach(l => {
@@ -15516,7 +15516,7 @@ function robNoturno(agora) {
 function robContato(agora) {
   const horas = [10, 14, 16, 17], dias = [1, 2, 3, 4, 5], inicio = new Date('2027-01-04T10:00:00-03:00');
   const prox = robHorario(agora > inicio ? agora : new Date(inicio.getTime() - 60000), dias, horas, 0, 1), ant = robHorario(agora, dias, horas, 0, -1);
-  const r = { tipo: 'contato', de: 0, ate: prox.getTime(), origem: 'Último Contato', nome: 'Último contato', freq: 'dia útil, 10h, 14h, 16h e 17h', destinos: [['Contatos do cliente', 'último contato']], nivel: 'cinza', selo: 'Sem leitura', ultima: '—', proxima: robQuando(prox), nota: '' };
+  const r = { tipo: 'contato', de: 0, ate: prox.getTime(), origem: 'Último Contato', nome: 'Último contato', freq: 'dia útil, 10h, 14h, 16h e 17h', destinos: [['Contatos do cliente', 'último contato'], ['Jefferson e Leandro', 'aviso do Duet']], nivel: 'cinza', selo: 'Sem leitura', ultima: '—', proxima: robQuando(prox), nota: '' };
   if (rob.contato === undefined) return r;
   const u = rob.contato ? new Date(rob.contato) : null;
   if (u) r.ultima = robQuando(u);
@@ -15541,7 +15541,7 @@ const ROB_CAMINHO = {
   pulso: { passos: [['duet', 'Tarefa agendada', 'acorda'], ['sup', 'Painel', 'entrega as pendências'], ['duet', 'Claude', 'escreve o resumo'], ['chat', 'Canal Integração_Intelipulse', 'envia'], ['voce', 'Jefferson e Leandro', 'recebem'], ['sup', 'Central', 'fica registrado']] },
   msgpulso: { passos: [['voce', 'Você', 'pede no Duet'], ['sup', 'Painel', 'entrega a leitura de uso'], ['duet', 'Claude', 'escreve o Pulso'], ['chat', 'Canal Integração_Intelipulse', 'envia'], ['voce', 'Jefferson e Leandro', 'recebem'], ['sup', 'Central', 'fica registrado']] },
   triagem: { passos: [['duet', 'Tarefa agendada', 'acorda'], ['chat', 'Tickets do Intelipulse', 'são lidos', 'confirmar'], ['duet', 'Claude', 'separa e sugere', 'confirmar'], ['duet', 'Canal do Duet', 'publica'], ['voce', 'Você', 'decide']], extraTitulo: 'Depois que você aprova:', extra: [['duet', 'Claude', 'registra'], ['sup', 'Central ou Ocorrência', 'entra em "Para resolver" ou vira ocorrência'], ['sup', 'Atividade', 'é criada']], obs: 'A triagem ainda não grava quando roda, por isso o painel não sabe se falhou.' },
-  contato: { passos: [['sup', 'Agendamento', 'dispara'], ['sup', 'Função ultimo-contato', 'procura quem falou'], ['erp', 'Banco do Intelipulse', 'responde, só leitura'], ['sup', 'Contatos do cliente', 'grava a data'], ['voce', 'Você e a equipe', 'veem no painel']], obs: 'Só avança a data: um contato mais novo registrado no painel não é apagado. Não envia mensagem a ninguém.' },
+  contato: { passos: [['sup', 'Agendamento', 'dispara'], ['sup', 'Função ultimo-contato', 'procura quem falou'], ['erp', 'Banco do Intelipulse', 'responde, só leitura'], ['sup', 'Contatos do cliente', 'grava a data'], ['voce', 'Você e a equipe', 'veem no painel']], extraTitulo: 'Aviso aos analistas, às 10h, 14h e 16h (tarefa separada no Duet):', extra: [['duet', 'Tarefa agendada', 'acorda'], ['erp', 'Conversas do dia', 'são lidas'], ['chat', 'Canal Integração_Intelipulse', 'envia'], ['voce', 'Jefferson e Leandro', 'recebem']], obs: 'O painel não sabe se o aviso do Duet saiu: o estado do cartão é o da função. Só avança a data: um contato mais novo registrado no painel não é apagado. A função não envia mensagem a ninguém.' },
   noturno: { passos: [['sup', 'Agendamento', 'dispara às 23h'], ['sup', 'Função tickets-erp', 'lê o uso'], ['erp', 'Banco do Intelipulse', 'responde, só leitura'], ['sup', 'Pulso no painel', 'guarda a leitura'], ['tg', 'Aviso das 23h55', 'envia o resultado'], ['voce', 'Seu celular', 'recebe']] }
 };
 function robTrilho(l) {
@@ -15604,6 +15604,7 @@ function robDesenho(tipo, nivel) {
     + '<path class="membro" d="M31 75v4M49 75v4"/>' + frente + '</g>' + (nivel === 'cinza' ? '<text class="z" x="66" y="16">z</text><text class="z" x="66" y="16">z</text>' : '') + '</svg>';
 }
 // o que cada robô é: [selo, cor, explicação]
+const ROB_TAMBEM_DUET = ['contato'];   // além da função, há uma tarefa do Duet ligada a ele
 const ROB_ESPECIE = (() => {
   const agente = t => ['✦ Agente Duet', '#F59E0B', 'A IA (Claude Duet) faz a tarefa' + t];
   const funcao = n => ['⚙ Função + cron', '#00C853', 'Função "' + n + '" do gestão, no Supabase, disparada por agendamento (cron)'];
@@ -15618,7 +15619,9 @@ function robHtml() {
   return '<div class="ce-sec"><h3>Robôs da implantação</h3><div class="rob-resumo">' + resumo + '</div></div><p class="rob-legenda"><span class="rob-especie" style="--c:#F59E0B">✦ Agente Duet</span> a IA faz a tarefa <span class="rob-especie" style="--c:#00C853">⚙ Função + cron</span> programa do gestão (Supabase), com hora marcada</p><div class="rob-grade">' + lista.map(r => {
     const lig = c => '<span class="rob-lig ' + c + '" aria-hidden="true">' + (r.nivel === 'ok' ? '<i></i><i></i>' : '') + '</span>';   // os dados só correm no verde
     const balao = r.nivel === 'ok' ? 'Tudo certo' : r.nivel === 'falha' ? 'Preciso de ajuda' : 'Aguardando';
-    return '<div class="rob-card rob-' + r.nivel + '"><button type="button" class="btn btn-sm rob-como-bt" onclick="robComo(\'' + r.tipo + '\')">Como funciona</button><span class="rob-especie rob-canto" style="--c:' + ROB_ESPECIE[r.tipo][1] + '" title="' + novEsc(ROB_ESPECIE[r.tipo][2]).replace(/"/g, '&quot;') + '">' + ROB_ESPECIE[r.tipo][0] + '</span><div class="rob-fluxo"><div class="rob-no">' + r.origem + '</div>' + lig('rob-entrada')
+    const selo = e => '<span class="rob-especie" style="--c:' + e[1] + '" title="' + novEsc(e[2]).replace(/"/g, '&quot;') + '">' + e[0] + '</span>';
+    const dois = ROB_TAMBEM_DUET.includes(r.tipo);
+    return '<div class="rob-card' + (dois ? ' rob-dois' : '') + ' rob-' + r.nivel + '"><button type="button" class="btn btn-sm rob-como-bt" onclick="robComo(\'' + r.tipo + '\')">Como funciona</button><span class="rob-canto">' + selo(ROB_ESPECIE[r.tipo]) + (dois ? selo(['✦ Agente Duet', '#F59E0B', 'Aviso aos analistas: tarefa agendada no Claude Duet']) : '') + '</span><div class="rob-fluxo"><div class="rob-no">' + r.origem + '</div>' + lig('rob-entrada')
       + '<div class="rob-meio"' + (r.nivel === 'falha' ? ' role="button" tabindex="0" title="Ver o problema" onclick="robVer(\'' + r.tipo + '\')" onkeydown="if(event.key===\'Enter\')robVer(\'' + r.tipo + '\')"' : '') + '><span class="rob-balao">' + balao + '</span>' + robDesenho(r.tipo, r.nivel) + r.nome + '<small>' + r.freq + '</small></div>' + lig('rob-saida')
       + '<div class="rob-destinos">' + r.destinos.map(d => '<div class="rob-no">' + d[0] + (d[1] ? '<small>' + d[1] + '</small>' : '') + '</div>').join('') + '</div></div>'
       + '<div class="rob-pe"><span class="rob-selo">' + r.selo + '</span><span>' + (r.rotulo || (r.tipo === 'banco' ? 'Última checagem' : 'Última')) + ': <b>' + r.ultima + '</b></span>' + (r.tipo === 'avisobanco' || r.tipo === 'msgpulso' ? '' : '<span>Próxima: <b>' + r.proxima + '</b> <span data-falta="' + r.ate + '"></span></span>') + (r.nota ? '<span>' + novEsc(r.nota) + '</span>' : '')
