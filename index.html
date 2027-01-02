@@ -1501,7 +1501,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2027.01.01.6</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2027.01.01.7</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -15011,6 +15011,26 @@ async function ocImpCriar() {
 
   /* o robô */
   .rob-bot { display: block; width: 78px; height: 86px; margin: 2px auto; overflow: visible; }
+  .rob-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(480px, 45%)), 1fr)); gap: 10px; margin-bottom: 10px; }
+  .rob-grade .rob-card { margin: 0; }
+  .rob-grade .rob-no { flex: 0 1 130px; padding: 8px; font-size: 12px; }
+  .rob-destinos { flex: 0 1 130px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .rob-grade .rob-destinos .rob-no { flex: none; }
+  .rob-grade .rob-meio { flex: 0 0 150px; }
+  .rob-grade .rob-lig { min-width: 18px; }
+  .rob-bot .contorno { fill: none; stroke: var(--text-main); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .rob-bot .peca { fill: var(--white); stroke: var(--text-main); stroke-width: 2; stroke-linejoin: round; }
+  .rob-bot .varre { transform-box: view-box; transform-origin: 40px 61px; }
+  .rob-bot .prato { transform-box: view-box; transform-origin: 40px 10px; }
+  .rob-bot .carta, .rob-bot .ficha { opacity: 0; }
+  .rob-ok .varre { animation: rob-gira 2.4s linear infinite; }
+  .rob-ok .prato { animation: rob-prato 3s ease-in-out infinite; }
+  .rob-ok .carta { animation: rob-carta 2.8s ease-in infinite; }
+  .rob-ok .ficha { animation: rob-ficha 2.2s ease-in-out infinite; }
+  @keyframes rob-gira { to { transform: rotate(360deg); } }
+  @keyframes rob-prato { 50% { transform: scaleX(.25); } }
+  @keyframes rob-carta { 0% { opacity: 0; transform: translate(0,0); } 15% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(34px,-26px) rotate(14deg); } }
+  @keyframes rob-ficha { 0% { opacity: 0; transform: translate(0,0); } 12% { opacity: 1; } 50% { transform: translate(27px,-13px) rotate(-10deg); } 88% { opacity: 1; } 100% { opacity: 0; transform: translate(54px,0); } }
   .rob-falha .rob-meio { cursor: pointer; }
   .rob-ciente { border-color: var(--rob-cor); font-weight: 700; }
   .rob-detalhe { margin-top: 8px; padding: 8px 12px; border: 1px solid var(--rob-cor); border-radius: 10px; font-size: 12.5px; max-height: 200px; overflow: auto; }
@@ -15068,6 +15088,7 @@ async function ocImpCriar() {
 
   @media (max-width: 700px) {
     .rob-fluxo { flex-direction: column; gap: 4px; }
+    .rob-destinos, .rob-grade .rob-meio, .rob-grade .rob-fluxo > .rob-no { flex: none; width: 100%; }
     .rob-no, .rob-meio { flex: none; width: 100%; }
     .rob-lig { flex: none; width: 22px; min-width: 0; height: 34px; }
     .rob-lig::before { left: 10px; right: auto; top: 0; bottom: 0; width: 2px; height: auto; background: repeating-linear-gradient(180deg, var(--rob-cor) 0 6px, transparent 6px 12px); animation-name: rob-traco-v; }
@@ -15262,13 +15283,13 @@ function ceTrocarAba(a) { ceAba = a; renderCentral(); }
 function ceDiaAlternar(k, abrir) { ceDiasAbertos.set(k, abrir); renderCentral(); }
 function ceTodosDias(abrir) { ceDiasNaTela.forEach(k => ceDiasAbertos.set(k, abrir)); renderCentral(); }
 // ── Robôs da implantação (só leitura): última execução e próxima; os horários são os das rotinas, repetidos aqui ──
-const rob = { banco: undefined, pulso: undefined, lidoEm: 0 };   // undefined = lendo ou sem leitura
+const rob = { banco: undefined, pulso: undefined, msgpulso: undefined, noite: undefined, lidoEm: 0 };   // undefined = lendo ou sem leitura
 async function robLerFalhas() {
   try {
     const c = await sb.from('configuracoes').select('valor').eq('chave', 'robos_falhas').maybeSingle();
     if (c.error) return;
     try { rob.marcas = JSON.parse((c.data && c.data.valor) || '{}') || {}; } catch (e) { rob.marcas = {}; }
-    const l = await sb.from('sentinela_log').select('quando,erro,lento,conexao_ms,sonda_ms,travadas').gte('quando', new Date(robDesde('banco')).toISOString()).or('lento.eq.true,erro.not.is.null').order('quando', { ascending: false }).limit(500);
+    const l = await sb.from('sentinela_log').select('quando,erro,lento,conexao_ms,sonda_ms,travadas').gte('quando', new Date(Date.now() - 7 * 86400000).toISOString()).or('lento.eq.true,erro.not.is.null').order('quando', { ascending: false }).limit(500);
     if (!l.error) rob.ruins = l.data || [];
   } catch (e) { /* sem leitura: fica o que já tinha */ }
 }
@@ -15302,12 +15323,20 @@ function robOcorrencias(r, agora) {
       s = robHorario(new Date(s.getTime() - 60000), [1, 4], [7], 47, -1);
     }
   }
+  if (r.tipo === 'msgpulso') (rob.msgpulso || []).forEach(m => {
+    const t = Date.parse(m.criado_em), para = String((m.detalhe || {}).para || '');
+    if (t > desde && robFalhou(para) && !(rob.msgpulso || []).some(o => Date.parse(o.criado_em) > t && !robFalhou(o.detalhe.para) && String(o.detalhe.para).split(',')[0] === para.split(',')[0])) lista.push({ k: t, q: t, t: 'Mensagem ' + para });
+  });
+  if (r.tipo === 'noturno' && r.nivel === 'falha') {
+    const q = robHorario(agora, [0, 1, 2, 3, 4, 5, 6], [23], 0, -1).getTime() - (agora.getHours() === 23 && agora.getMinutes() < 55 ? 86400000 : 0);
+    if (q > desde) lista.push({ k: 'noite' + q, q, t: r.nota });
+  }
   // o que já tinha sido guardado continua valendo mesmo depois de o registro sair do histórico de 7 dias
   (((rob.marcas || {})[r.tipo] || {}).guardadas || []).forEach(g => { if (g.q > desde && !lista.some(x => String(x.k) === String(g.k))) lista.push(g); });
   return lista.sort((a, b) => b.q - a.q);
 }
 function robLista(agora) {
-  return [robMonitor(agora), robPulso(agora), robTriagem(agora)].map(r => {
+  return [robMonitor(agora), robAvisoBanco(), robPulso(agora), robMsgPulso(), robTriagem(agora), robNoturno(agora)].map(r => {
     r.falhas = robOcorrencias(r, agora);
     if (r.falhas.length && r.nivel !== 'falha') Object.assign(r, { nivel: 'falha', selo: 'Falhou (já voltou)' });
     return r;
@@ -15340,15 +15369,19 @@ function robDetalhe(r) {
   const linhas = r.falhas.map(f => '<li><b>' + robQuando(new Date(f.q)) + '</b> ' + novEsc(f.t) + (f.n > 1 ? ' (' + f.n + ' checagens seguidas)' : '') + '</li>').join('');
   const ciente = Date.parse(((rob.marcas || {})[r.tipo] || {}).ciente);
   const desde = ciente ? 'Falhas desde o ' + (robDono() ? 'seu ' : '') + 'ciente de ' + robQuando(new Date(ciente)) : 'Falhas desde ' + robQuando(new Date(ROB_INICIO));
-  return '<div class="rob-detalhe"><p style="margin:0 0 6px;color:var(--gray-text)">' + desde + '</p>' + (linhas ? '<ul>' + linhas + '</ul>' : '<p>' + novEsc(r.nota || r.selo) + ' (já com o seu ciente, mas ainda não normalizou)</p>')
+  return '<div class="rob-detalhe"><p style="margin:0 0 6px;color:var(--gray-text)">' + desde + '</p>' + (linhas ? '<ul>' + linhas + '</ul>' : '<p>' + novEsc(r.nota || r.selo) + (ciente ? ' (já com o seu ciente, mas ainda não normalizou)' : '') + '</p>')
     + (r.tipo === 'banco' ? '<button type="button" class="btn btn-sm" onclick="sbAbrir()">Abrir Saúde do banco</button>' : '') + '</div>';
 }
 async function robLer() {
   rob.lidoEm = Date.now();
   const ler = async q => { try { const r = await q; return r.error ? undefined : r.data || []; } catch (e) { return undefined; } };
-  [rob.banco, rob.pulso] = await Promise.all([
+  let noite;
+  [rob.banco, rob.pulso, rob.msgpulso, noite] = await Promise.all([
     ler(sb.from('sentinela_log').select('quando,erro,lento').order('quando', { ascending: false }).limit(1)),
-    ler(sb.from('ocorrencia_novidades').select('criado_em,detalhe').eq('tipo', 'mensagem').ilike('detalhe->>texto', '%resumo das pendências%').order('criado_em', { ascending: false }).limit(20))]);
+    ler(sb.from('ocorrencia_novidades').select('criado_em,detalhe').eq('tipo', 'mensagem').ilike('detalhe->>texto', '%resumo das pendências%').order('criado_em', { ascending: false }).limit(20)),
+    ler(sb.from('ocorrencia_novidades').select('criado_em,detalhe').eq('tipo', 'mensagem').ilike('detalhe->>texto', '%segue o Pulso%').order('criado_em', { ascending: false }).limit(20)),
+    ler(sb.from('pulso_noite_log').select('quando,resultado').order('quando', { ascending: false }).limit(1))]);
+  rob.noite = noite ? noite[0] || null : undefined;
   await robLerFalhas();
   await robGuardar();
   robPintar();
@@ -15366,7 +15399,7 @@ function robHorario(agora, dias, horas, minuto, sentido) {
 }
 const robQuando = d => (d.toDateString() === new Date().toDateString() ? 'hoje' : d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })) + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 function robMonitor(agora) {
-  const r = { tipo: 'banco', de: 0, ate: 0, origem: 'Banco do Intelipulse', nome: 'Monitor do banco', freq: 'a cada 2 min', destino: 'Telegram e painel', nivel: 'cinza', selo: 'Sem leitura', ultima: '—', proxima: 'a cada 2 min', nota: '' };
+  const r = { tipo: 'banco', de: 0, ate: 0, origem: 'Banco do Intelipulse', nome: 'Monitor do banco', freq: 'a cada 2 min', destinos: [['Saúde do banco', 'painel']], nivel: 'cinza', selo: 'Sem leitura', ultima: '—', proxima: 'a cada 2 min', nota: '' };
   if (!rob.banco) return r;
   const x = rob.banco[0];
   if (!x) return Object.assign(r, { nivel: 'falha', selo: 'Atrasado', ultima: 'nenhuma checagem gravada' });
@@ -15378,62 +15411,113 @@ function robMonitor(agora) {
   if (x.lento) return Object.assign(r, { nivel: 'falha', selo: 'Banco lento' });
   return Object.assign(r, { nivel: 'ok', selo: 'Em dia' });
 }
+const robFalhou = para => /não enviada/i.test(para);
+const robDe = (lista, nome) => lista.find(x => String((x.detalhe || {}).para || '').startsWith(nome));   // a mais nova primeiro
 function robPulso(agora) {
-  const prox = robHorario(agora, [1, 4], [7], 47, 1), ant = robHorario(agora, [1, 4], [7], 47, -1);
-  const r = { tipo: 'pulso', de: ant.getTime(), ate: prox.getTime(), origem: 'Mensagens Pulso e Pendência', nome: 'Pulso de pendências', freq: 'segunda e quinta, 7h47', destino: 'Jefferson e Leandro', sub: 'WhatsApp', nivel: 'cinza', selo: 'Sem leitura', ultima: '—', proxima: robQuando(prox), nota: '' };
+  const prox = robHorario(agora, [1, 4], [7], 47, 1), ant = robHorario(agora, [1, 4], [7], 47, -1), nomes = ['Jefferson', 'Leandro'];
+  const r = { tipo: 'pulso', de: ant.getTime(), ate: prox.getTime(), origem: 'Pendências dos clientes', nome: 'Mensagens de pendências', freq: 'segunda e quinta, 7h47', destinos: nomes.map(n => [n, 'sem leitura']), nivel: 'cinza', selo: 'Sem leitura', ultima: '—', proxima: robQuando(prox), nota: '' };
   if (!rob.pulso) return r;
   if (rob.pulso[0]) r.ultima = robQuando(new Date(rob.pulso[0].criado_em));
-  const desta = rob.pulso.filter(m => new Date(m.criado_em) >= ant);   // a mais nova primeiro
+  const desta = rob.pulso.filter(m => new Date(m.criado_em) >= ant);
+  const por = nomes.map(nome => { const m = robDe(desta, nome); return { nome, m, falhou: !!m && robFalhou(m.detalhe.para) }; });
+  r.destinos = por.map(p => [p.nome, !p.m ? 'sem registro' : p.falhou ? 'não enviada' : 'enviada']);
   if (!desta.length) {
     const espera = agora - ant < 60 * 60000;   // 1 h de tolerância para a mensagem ser registrada
     return Object.assign(r, espera ? { selo: 'Aguardando' } : { nivel: 'falha', selo: 'Atrasado', nota: 'nada registrado desde ' + robQuando(ant) });
   }
-  const por = ['Jefferson', 'Leandro'].map(nome => {
-    const m = desta.find(x => String((x.detalhe || {}).para || '').startsWith(nome));
-    return { nome, m, falhou: !!m && /não enviada/i.test(m.detalhe.para) };
+  return Object.assign(r, por.some(p => p.falhou) ? { nivel: 'falha', selo: 'Falhou' } : { nivel: 'ok', selo: 'Em dia' });
+}
+// o Pulso de uso não tem dia marcado: vale a última mensagem de cada um
+function robMsgPulso() {
+  const r = { tipo: 'msgpulso', de: 0, ate: 0, origem: 'Pulso de uso', nome: 'Mensagens do Pulso', freq: 'quando você pede', destinos: [['Jefferson e Leandro', 'sem leitura']], nivel: 'cinza', selo: 'Sem leitura', ultima: '—', proxima: 'quando você pedir', nota: '' };
+  if (!rob.msgpulso) return r;
+  const por = ['Jefferson', 'Leandro'].map(nome => ({ nome, m: robDe(rob.msgpulso, nome) }));
+  r.destinos = por.map(p => [p.nome, !p.m ? 'sem registro' : robFalhou(p.m.detalhe.para) ? 'não enviada' : 'enviada']);
+  if (!rob.msgpulso[0]) return Object.assign(r, { selo: 'Sem registro' });
+  r.ultima = robQuando(new Date(rob.msgpulso[0].criado_em));
+  return Object.assign(r, por.some(p => p.m && robFalhou(p.m.detalhe.para)) ? { nivel: 'falha', selo: 'Falhou' } : { nivel: 'ok', selo: 'Em dia' });
+}
+// o envio do aviso não fica gravado onde o painel lê: a hora vem da regra do monitor (2 checagens ruins seguidas, ou erro)
+function robAvisoBanco() {
+  const r = { tipo: 'avisobanco', de: 0, ate: 0, origem: 'Monitor do banco', nome: 'Mensagens do banco', freq: 'quando fica lento ou trava', destinos: [['Telegram', 'sem leitura'], ['Intelipulse', 'a criar']], nivel: 'cinza', selo: 'Sem leitura', rotulo: 'Último aviso', ultima: '—', proxima: 'só quando precisar', nota: '' };
+  if (!rob.ruins) return r;
+  let quando = 0, fim = 0, n = 0;
+  [...rob.ruins].reverse().forEach(l => {
+    const t = Date.parse(l.quando); n = t - fim <= 5 * 60000 ? n + 1 : 1; fim = t;
+    if (n === 2 || (n === 1 && (l.erro || l.sonda_ms >= 8000))) quando = t;
   });
-  r.nota = por.map(p => p.nome + ': ' + (!p.m ? 'sem registro' : p.falhou ? 'não enviada' : 'enviada')).join(' · ');
-  const falhou = por.some(p => p.falhou) || desta.some(m => !por.some(p => p.m) && /não enviada/i.test((m.detalhe || {}).para || ''));
-  return Object.assign(r, falhou ? { nivel: 'falha', selo: 'Falhou' } : { nivel: 'ok', selo: 'Em dia' });
+  r.ultima = quando ? robQuando(new Date(quando)) : 'nenhum em 7 dias';
+  r.destinos[0][1] = quando ? 'pela regra: ' + r.ultima : 'nenhum em 7 dias';
+  return Object.assign(r, { selo: 'Sem confirmação de envio' });
+}
+function robNoturno(agora) {
+  const prox = robHorario(agora, [0, 1, 2, 3, 4, 5, 6], [23], 0, 1);
+  const r = { tipo: 'noturno', de: 0, ate: prox.getTime(), origem: 'Uso no Intelipulse', nome: 'Leitura das 23h', freq: 'todo dia, 23h', destinos: [['Pulso', 'painel'], ['Telegram', '23h55']], nivel: 'cinza', selo: 'Sem leitura', ultima: '—', proxima: robQuando(prox), nota: '' };
+  if (rob.noite === undefined) return r;
+  const cn = pulsoCriticaNoite(agora, rob.noite);
+  if (rob.noite) { r.ultima = robQuando(new Date(rob.noite.quando)); r.de = Date.parse(rob.noite.quando); }
+  if (!cn || cn.ok === null) return Object.assign(r, { selo: 'Aguardando' });
+  return Object.assign(r, cn.ok ? { nivel: 'ok', selo: 'Em dia' } : { nivel: 'falha', selo: 'Falhou', nota: cn.texto });
 }
 function robTriagem(agora) {
   const horas = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], dias = [1, 2, 3, 4, 5];
   const prox = robHorario(agora, dias, horas, 17, 1), ant = robHorario(agora, dias, horas, 17, -1);
-  return { tipo: 'triagem', de: ant.getTime(), ate: prox.getTime(), origem: 'Tickets do Intelipulse', nome: 'Triagem de tickets', freq: 'segunda a sexta, de hora em hora, 8h17 às 18h17', destino: 'Canal do Duet', nivel: 'cinza', selo: 'Só o previsto', ultima: 'ainda não é gravada', proxima: robQuando(prox), nota: '' };
+  return { tipo: 'triagem', de: ant.getTime(), ate: prox.getTime(), origem: 'Tickets do Intelipulse', nome: 'Triagem de tickets', freq: 'segunda a sexta, de hora em hora, 8h17 às 18h17', destinos: [['Canal do Duet', '']], nivel: 'cinza', selo: 'Só o previsto', ultima: 'ainda não é gravada', proxima: robQuando(prox), nota: '' };
 }
 // robô desenhado em SVG; o desenho do peito diz o que cada um faz
-const ROB_PEITO = {
-  banco: '<path class="traco tela" d="M27 60h6l3-6 5 11 4-8 2 3h6"/>',
-  pulso: '<path class="traco tela" d="M30 54h20v13H30zM30 55l10 7 10-7"/>',
-  triagem: '<path class="traco tela" d="M29 56h22v4a3 3 0 0 0 0 5v2H29v-2a3 3 0 0 0 0-5zM36 61h8"/>' };
+// robôs desenhados em SVG: o corpo é o mesmo; o acessório e o desenho do peito dizem o que cada um faz
 function robDesenho(tipo, nivel) {
+  const antena = '<path class="membro" d="M40 16V9"/><g class="bot-antena"><circle class="onda" cx="40" cy="7" r="5"/><circle class="luz" cx="40" cy="7" r="4"/></g>';
   const olhos = nivel === 'ok' ? '<circle class="luz" cx="32" cy="29" r="4"/><circle class="luz" cx="48" cy="29" r="4"/>'
     : nivel === 'falha' ? '<path class="traco" d="M29 26l6 6M35 26l-6 6M45 26l6 6M51 26l-6 6"/>'
     : '<path class="traco" d="M28 30q4 3 8 0M44 30q4 3 8 0"/>';
-  return '<svg class="rob-bot" viewBox="0 0 80 88" aria-hidden="true"><ellipse class="sombra" cx="40" cy="83" rx="22" ry="3.5"/><g class="corpo">'
-    + '<path class="membro" d="M40 16V9"/><g class="bot-antena"><circle class="onda" cx="40" cy="7" r="5"/><circle class="luz" cx="40" cy="7" r="4"/></g>'
-    + '<g class="be"><path class="membro" d="M19 55q-9 3-9 13"/></g><g class="bd"><path class="membro" d="M61 55q9 3 9 13"/></g>'
-    + '<rect class="casco" x="16" y="16" width="48" height="28" rx="12"/><rect class="visor" x="22" y="21" width="36" height="17" rx="8"/><g class="olhos">' + olhos + '</g>'
-    + '<rect class="casco" x="20" y="47" width="40" height="28" rx="9"/><rect class="visor" x="25" y="51" width="30" height="20" rx="5"/>' + ROB_PEITO[tipo]
-    + '<path class="membro" d="M31 75v4M49 75v4"/></g>'
-    + (nivel === 'cinza' ? '<text class="z" x="64" y="18">z</text><text class="z" x="64" y="18">z</text>' : '') + '</svg>';
+  let topo = antena, peito = '', antes = '', frente = '';
+  let bracos = '<g class="be"><path class="membro" d="M19 55q-9 3-9 13"/></g><g class="bd"><path class="membro" d="M61 55q9 3 9 13"/></g>';
+  if (tipo === 'banco') {          // vigia: radar no alto e no peito
+    topo = '<path class="membro" d="M40 16V10"/><g class="prato"><path class="peca" d="M31 5q9 11 18 0z"/></g><g class="bot-antena"><circle class="onda" cx="40" cy="4" r="5"/><circle class="luz" cx="40" cy="4" r="2.6"/></g>';
+    peito = '<circle class="traco" cx="40" cy="61" r="8" opacity=".55"/><circle class="luz" cx="40" cy="61" r="1.6"/><g class="varre"><path class="traco" d="M40 61V53"/></g><circle class="luz" cx="45" cy="57" r="1.3"/>';
+  } else if (tipo === 'avisobanco') {   // avisador: sino e megafone
+    peito = '<path class="traco" d="M33 65h14c-3-3-2-11-7-11s-4 8-7 11zM38 68h4"/>';
+    frente = '<path class="peca" d="M62 50l14-7v20l-14-7z"/><path class="contorno" d="M79 47q4 6 0 12"/>';
+  } else if (tipo === 'pulso') {   // carteiro: quepe, bolsa e a carta que sai
+    topo = '<path class="peca" d="M22 18q2-12 18-12t18 12z"/><path class="contorno" d="M17 19h46"/><g class="bot-antena"><circle class="onda" cx="40" cy="12" r="4"/><circle class="luz" cx="40" cy="12" r="2.8"/></g>';
+    peito = '<path class="traco" d="M31 55h18v12H31zM31 56l9 7 9-7"/>';
+    frente = '<path class="contorno" d="M24 47l36 24"/><rect class="peca" x="55" y="64" width="17" height="13" rx="3"/><path class="contorno" d="M55 69h17"/><g class="carta"><path class="peca" d="M60 52h15v10H60z"/><path class="contorno" d="M60 53l7.5 5 7.5-5"/></g>';
+  } else if (tipo === 'msgpulso') {   // repórter de números: fone e gráfico
+    peito = '<path class="traco" d="M31 67v-5M37 67V57M43 67v-8M49 67V54"/>';
+    frente = '<path class="contorno" d="M16 30q-4-2-4 4t4 4M64 30q4-2 4 4t-4 4M15 30q2-16 25-16t25 16M64 39q-2 8-14 8"/>';
+  } else if (tipo === 'triagem') {   // triador: óculos e fichas mudando de pilha
+    bracos = '<path class="membro" d="M19 55q-8 3-8 12M61 55q8 3 8 12"/>';
+    antes = '<path class="contorno" d="M24 29a8 8 0 1 0 16 0a8 8 0 1 0-16 0M40 29a8 8 0 1 0 16 0a8 8 0 1 0-16 0M16 27h8M56 27h8"/>';
+    peito = '<path class="traco" d="M30 56h20M30 61h20M30 66h12"/>';
+    const pilha = x => '<path class="peca" d="M' + x + ' 74h16v5H' + x + 'zM' + x + ' 70h16v4H' + x + 'zM' + x + ' 66h16v4H' + x + 'z"/>';
+    frente = pilha(-1) + pilha(65) + '<g class="ficha"><rect class="peca" x="3" y="56" width="14" height="9" rx="2"/><path class="traco" d="M6 60.5h8"/></g>';
+  } else {                          // noturno: lua, relógio e lanterna
+    topo = '<path class="peca" d="M42 3a7 7 0 1 0 8 9a6 6 0 0 1-8-9z"/><g class="bot-antena"><circle class="luz" cx="31" cy="11" r="2.6"/></g>';
+    peito = '<circle class="traco" cx="40" cy="61" r="8"/><path class="traco" d="M40 56v5l4 3"/>';
+    frente = '<path class="contorno" d="M65 58h10v14H65zM68 55h4v3"/>';
+  }
+  return '<svg class="rob-bot" viewBox="-2 0 84 88" aria-hidden="true"><ellipse class="sombra" cx="40" cy="83" rx="22" ry="3.5"/><g class="corpo">' + topo + bracos
+    + '<rect class="casco" x="16" y="16" width="48" height="28" rx="12"/><rect class="visor" x="22" y="21" width="36" height="17" rx="8"/><g class="olhos">' + olhos + '</g>' + antes
+    + '<rect class="casco" x="20" y="47" width="40" height="28" rx="9"/><rect class="visor" x="25" y="51" width="30" height="20" rx="5"/>' + peito
+    + '<path class="membro" d="M31 75v4M49 75v4"/>' + frente + '</g>' + (nivel === 'cinza' ? '<text class="z" x="66" y="16">z</text><text class="z" x="66" y="16">z</text>' : '') + '</svg>';
 }
 function robHtml() {
   if (Date.now() - rob.lidoEm > 60000) robLer();
   const agora = new Date(), lista = robLista(agora);
   const conta = n => lista.filter(r => r.nivel === n).length;
   const resumo = [['ok', 'em dia'], ['cinza', 'aguardando'], ['falha', 'com falha']].map(n => '<span class="rob-' + n[0] + '">' + conta(n[0]) + ' ' + n[1] + '</span>').join('');
-  return '<div class="ce-sec"><h3>Robôs da implantação</h3><div class="rob-resumo">' + resumo + '</div></div>' + lista.map(r => {
+  return '<div class="ce-sec"><h3>Robôs da implantação</h3><div class="rob-resumo">' + resumo + '</div></div><div class="rob-grade">' + lista.map(r => {
     const lig = c => '<span class="rob-lig ' + c + '" aria-hidden="true">' + (r.nivel === 'ok' ? '<i></i><i></i>' : '') + '</span>';   // os dados só correm no verde
     const balao = r.nivel === 'ok' ? 'Tudo certo' : r.nivel === 'falha' ? 'Preciso de ajuda' : 'Aguardando';
     return '<div class="rob-card rob-' + r.nivel + '"><div class="rob-fluxo"><div class="rob-no">' + r.origem + '</div>' + lig('rob-entrada')
       + '<div class="rob-meio"' + (r.nivel === 'falha' ? ' role="button" tabindex="0" title="Ver o problema" onclick="robVer(\'' + r.tipo + '\')" onkeydown="if(event.key===\'Enter\')robVer(\'' + r.tipo + '\')"' : '') + '><span class="rob-balao">' + balao + '</span>' + robDesenho(r.tipo, r.nivel) + r.nome + '<small>' + r.freq + '</small></div>' + lig('rob-saida')
-      + '<div class="rob-no">' + r.destino + (r.sub ? '<small>' + r.sub + '</small>' : '') + '</div></div>'
-      + '<div class="rob-pe"><span class="rob-selo">' + r.selo + '</span><span>' + (r.tipo === 'banco' ? 'Última checagem' : 'Última') + ': <b>' + r.ultima + '</b></span><span>Próxima: <b>' + r.proxima + '</b> <span data-falta="' + r.ate + '"></span></span>' + (r.nota ? '<span>' + novEsc(r.nota) + '</span>' : '')
+      + '<div class="rob-destinos">' + r.destinos.map(d => '<div class="rob-no">' + d[0] + (d[1] ? '<small>' + d[1] + '</small>' : '') + '</div>').join('') + '</div></div>'
+      + '<div class="rob-pe"><span class="rob-selo">' + r.selo + '</span><span>' + (r.rotulo || (r.tipo === 'banco' ? 'Última checagem' : 'Última')) + ': <b>' + r.ultima + '</b></span><span>Próxima: <b>' + r.proxima + '</b> <span data-falta="' + r.ate + '"></span></span>' + (r.nota ? '<span>' + novEsc(r.nota) + '</span>' : '')
       + (r.nivel === 'falha' ? '<button type="button" class="btn btn-sm" onclick="robVer(\'' + r.tipo + '\')">' + (robDetalhes.has(r.tipo) ? 'Fechar' : 'Ver o problema') + (r.falhas.length ? ' (' + r.falhas.length + ')' : '') + '</button>' : '')
       + (r.falhas.length && robDono() ? '<button type="button" class="btn btn-sm rob-ciente" onclick="robCiente(\'' + r.tipo + '\')">✓ Ciente</button>' : '') + '</div>' + robDetalhe(r)
       + '<div class="rob-barra"><b data-de="' + r.de + '" data-ate="' + r.ate + '"></b></div></div>';
-  }).join('');
+  }).join('') + '</div>';
 }
 // contagem regressiva e barra até a próxima execução: mexem só no texto e na largura, sem redesenhar
 function robRelogio() {
