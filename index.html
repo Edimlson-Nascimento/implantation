@@ -1501,7 +1501,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2027.01.01.7</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2027.01.01.8</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -15031,6 +15031,32 @@ async function ocImpCriar() {
   @keyframes rob-prato { 50% { transform: scaleX(.25); } }
   @keyframes rob-carta { 0% { opacity: 0; transform: translate(0,0); } 15% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(34px,-26px) rotate(14deg); } }
   @keyframes rob-ficha { 0% { opacity: 0; transform: translate(0,0); } 12% { opacity: 1; } 50% { transform: translate(27px,-13px) rotate(-10deg); } 88% { opacity: 1; } 100% { opacity: 0; transform: translate(54px,0); } }
+  .rob-grade .rob-card { position: relative; }
+  .rob-como-bt { position: absolute; top: 10px; left: 14px; z-index: 1; font-size: 11px; padding: 3px 10px; }
+  #rob-como { position: fixed; inset: 0; z-index: 3000; background: rgba(2,12,22,.7); display: flex; align-items: center; justify-content: center; padding: 12px; }
+  .cam-caixa { background: var(--white); color: var(--text-main); border: 1px solid var(--border-light); border-radius: 16px; padding: 18px; width: min(960px, 100%); max-height: 100%; overflow: auto; }
+  .cam-caixa h3 { margin: 0 0 16px; font-size: 16px; } .cam-caixa h3 small { color: var(--gray-text); font-weight: 500; font-size: 12.5px; margin-left: 6px; }
+  .cam-trilho { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); font-size: 12.5px; }
+  .cam-trilho li { position: relative; text-align: center; padding: 0 4px; overflow-wrap: anywhere; }
+  .cam-trilho li::before { content: ''; position: absolute; top: 14px; left: -50%; width: 100%; height: 3px; background: repeating-linear-gradient(90deg, var(--c) 0 7px, transparent 7px 13px); animation: cam-corre .9s linear infinite; }
+  .cam-trilho li:first-child::before { display: none; }
+  .cam-trilho i { position: relative; z-index: 1; display: block; width: 30px; height: 30px; margin: 0 auto 6px; border-radius: 50%; border: 3px solid var(--c); background: var(--white); font-style: normal; font-weight: 700; line-height: 24px; text-align: center; animation: cam-acende var(--t) infinite; animation-delay: calc(var(--i) * 1s); }
+  .cam-trilho em { display: block; font-style: normal; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--gray-text); }
+  .cam-trilho b { display: block; } .cam-trilho small { display: block; color: var(--gray-text); }
+  .cam-trilho span { display: inline-block; margin-top: 5px; font-size: 10.5px; border: 1px solid var(--c); border-radius: 999px; padding: 1px 8px; }
+  .cam-trilho li.criar { opacity: .55; } .cam-trilho li.criar i { border-style: dashed; animation: none; } .cam-trilho li.criar::before { animation: none; }
+  .cam-trilho li.confirmar i { border-style: dashed; }
+  .cam-ramo { margin: 14px 0 10px; color: var(--gray-text); border-top: 1px dashed var(--border-light); padding-top: 10px; font-size: 12.5px; }
+  .cam-obs { margin: 14px 0 0; color: var(--gray-text); font-size: 12.5px; }
+  .cam-pe { display: flex; justify-content: flex-end; margin-top: 14px; }
+  @keyframes cam-corre { to { background-position: 13px 0; } }
+  @keyframes cam-acende { 0%, 14% { background: var(--c); color: #021F33; box-shadow: 0 0 14px var(--c); transform: scale(1.18); } 20%, 100% { background: var(--white); color: var(--text-main); box-shadow: none; transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .cam-trilho i, .cam-trilho li::before { animation: none !important; } }
+  @media (max-width: 700px) {
+    .rob-como-bt { position: static; display: block; margin: 0 0 8px; }
+    .cam-trilho { grid-template-columns: 1fr; gap: 10px; } .cam-trilho li { text-align: left; padding-left: 40px; min-height: 44px; }
+    .cam-trilho li::before { display: none; } .cam-trilho i { position: absolute; left: 0; top: 0; margin: 0; }
+  }
   .rob-falha .rob-meio { cursor: pointer; }
   .rob-ciente { border-color: var(--rob-cor); font-weight: 700; }
   .rob-detalhe { margin-top: 8px; padding: 8px 12px; border: 1px solid var(--rob-cor); border-radius: 10px; font-size: 12.5px; max-height: 200px; overflow: auto; }
@@ -15448,7 +15474,7 @@ function robAvisoBanco() {
   });
   r.ultima = quando ? robQuando(new Date(quando)) : 'nenhum em 7 dias';
   r.destinos[0][1] = quando ? 'pela regra: ' + r.ultima : 'nenhum em 7 dias';
-  return Object.assign(r, { selo: 'Sem confirmação de envio' });
+  return Object.assign(r, { selo: 'Sem confirmação' });
 }
 function robNoturno(agora) {
   const prox = robHorario(agora, [0, 1, 2, 3, 4, 5, 6], [23], 0, 1);
@@ -15465,6 +15491,36 @@ function robTriagem(agora) {
   return { tipo: 'triagem', de: ant.getTime(), ate: prox.getTime(), origem: 'Tickets do Intelipulse', nome: 'Triagem de tickets', freq: 'segunda a sexta, de hora em hora, 8h17 às 18h17', destinos: [['Canal do Duet', '']], nivel: 'cinza', selo: 'Só o previsto', ultima: 'ainda não é gravada', proxima: robQuando(prox), nota: '' };
 }
 // robô desenhado em SVG; o desenho do peito diz o que cada um faz
+// onde cada tarefa começa, por onde passa e onde termina. estação: [lugar, o que é, o que faz, 'criar' | 'confirmar']
+const ROB_LUGAR = { sup: ['Supabase (painel)', '#00C853'], erp: ['Banco do Intelipulse', '#8B5CF6'], duet: ['Claude Duet', '#F59E0B'], chat: ['Intelipulse, WhatsApp', '#14B8A6'], tg: ['Telegram', '#3B82F6'], voce: ['Você e a equipe', '#94A3B8'] };
+const ROB_CAMINHO = {
+  banco: { passos: [['sup', 'Agendamento', 'dispara'], ['sup', 'Função sentinela-banco', 'faz a medição'], ['erp', 'Banco do Intelipulse', 'responde, só leitura'], ['sup', 'Registro do monitor', 'guarda 7 dias'], ['voce', 'Saúde do banco', 'você vê no painel']] },
+  avisobanco: { passos: [['sup', 'Função sentinela-banco', 'decide se avisa'], ['tg', 'Robô do Telegram', 'envia'], ['voce', 'Seu celular', 'recebe o aviso']], extra: [['duet', 'Tarefa no Duet', 'a criar', 'criar'], ['chat', 'Canal Integração_Intelipulse', 'a criar', 'criar']],
+    obs: 'Sem confirmação de envio: o painel não consegue ler se o aviso saiu. A hora mostrada é calculada pela regra do monitor (duas checagens lentas seguidas, ou erro).' },
+  pulso: { passos: [['duet', 'Tarefa agendada', 'acorda'], ['sup', 'Painel', 'entrega as pendências'], ['duet', 'Claude', 'escreve o resumo'], ['chat', 'Canal Integração_Intelipulse', 'envia'], ['voce', 'Jefferson e Leandro', 'recebem'], ['sup', 'Central', 'fica registrado']] },
+  msgpulso: { passos: [['voce', 'Você', 'pede no Duet'], ['sup', 'Painel', 'entrega a leitura de uso'], ['duet', 'Claude', 'escreve o Pulso'], ['chat', 'Canal Integração_Intelipulse', 'envia'], ['voce', 'Jefferson e Leandro', 'recebem'], ['sup', 'Central', 'fica registrado']] },
+  triagem: { passos: [['duet', 'Tarefa agendada', 'acorda'], ['chat', 'Tickets do Intelipulse', 'são lidos', 'confirmar'], ['duet', 'Claude', 'separa e sugere', 'confirmar'], ['duet', 'Canal do Duet', 'publica'], ['voce', 'Você', 'decide']], obs: 'A triagem ainda não grava quando roda, por isso o painel não sabe se falhou.' },
+  noturno: { passos: [['sup', 'Agendamento', 'dispara às 23h'], ['sup', 'Função tickets-erp', 'lê o uso'], ['erp', 'Banco do Intelipulse', 'responde, só leitura'], ['sup', 'Pulso no painel', 'guarda a leitura'], ['tg', 'Aviso das 23h55', 'envia o resultado'], ['voce', 'Seu celular', 'recebe']] }
+};
+function robTrilho(l) {
+  return '<ol class="cam-trilho" style="--n:' + l.length + ';--t:' + l.length + 's">' + l.map((e, i) => {
+    const fim = i === l.length - 1, lugar = ROB_LUGAR[e[0]];
+    return '<li class="' + (e[3] || '') + '" style="--c:' + lugar[1] + ';--i:' + i + '"><i>' + (i === 0 ? '▶' : fim ? '⚑' : i + 1) + '</i><em>' + (i === 0 ? 'Começa' : fim ? 'Termina' : 'Passa') + '</em><b>' + e[1] + '</b><small>' + e[2] + (e[3] === 'confirmar' ? ' (a confirmar)' : '') + '</small><span>' + lugar[0] + '</span></li>';
+  }).join('') + '</ol>';
+}
+function robComo(tipo) {
+  const r = robLista(new Date()).find(x => x.tipo === tipo), c = ROB_CAMINHO[tipo]; if (!r || !c) return;
+  robComoFechar();
+  const ov = document.createElement('div'); ov.id = 'rob-como';
+  ov.innerHTML = '<div class="cam-caixa" role="dialog" aria-modal="true" aria-label="Como funciona: ' + r.nome + '"><h3>' + r.nome + ' <small>' + r.freq + '</small></h3>'
+    + robTrilho(c.passos) + (c.extra ? '<p class="cam-ramo">Segundo destino, ainda a criar:</p>' + robTrilho(c.extra) : '') + (c.obs ? '<p class="cam-obs">' + c.obs + '</p>' : '')
+    + '<div class="cam-pe"><button type="button" class="btn btn-sm" onclick="robComoFechar()">Fechar</button></div></div>';
+  ov.addEventListener('click', e => { if (e.target === ov) robComoFechar(); });
+  document.body.appendChild(ov);
+  ov.querySelector('button').focus();
+}
+function robComoFechar() { const o = document.getElementById('rob-como'); if (o) o.remove(); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') robComoFechar(); });
 // robôs desenhados em SVG: o corpo é o mesmo; o acessório e o desenho do peito dizem o que cada um faz
 function robDesenho(tipo, nivel) {
   const antena = '<path class="membro" d="M40 16V9"/><g class="bot-antena"><circle class="onda" cx="40" cy="7" r="5"/><circle class="luz" cx="40" cy="7" r="4"/></g>';
@@ -15510,10 +15566,10 @@ function robHtml() {
   return '<div class="ce-sec"><h3>Robôs da implantação</h3><div class="rob-resumo">' + resumo + '</div></div><div class="rob-grade">' + lista.map(r => {
     const lig = c => '<span class="rob-lig ' + c + '" aria-hidden="true">' + (r.nivel === 'ok' ? '<i></i><i></i>' : '') + '</span>';   // os dados só correm no verde
     const balao = r.nivel === 'ok' ? 'Tudo certo' : r.nivel === 'falha' ? 'Preciso de ajuda' : 'Aguardando';
-    return '<div class="rob-card rob-' + r.nivel + '"><div class="rob-fluxo"><div class="rob-no">' + r.origem + '</div>' + lig('rob-entrada')
+    return '<div class="rob-card rob-' + r.nivel + '"><button type="button" class="btn btn-sm rob-como-bt" onclick="robComo(\'' + r.tipo + '\')">Como funciona</button><div class="rob-fluxo"><div class="rob-no">' + r.origem + '</div>' + lig('rob-entrada')
       + '<div class="rob-meio"' + (r.nivel === 'falha' ? ' role="button" tabindex="0" title="Ver o problema" onclick="robVer(\'' + r.tipo + '\')" onkeydown="if(event.key===\'Enter\')robVer(\'' + r.tipo + '\')"' : '') + '><span class="rob-balao">' + balao + '</span>' + robDesenho(r.tipo, r.nivel) + r.nome + '<small>' + r.freq + '</small></div>' + lig('rob-saida')
       + '<div class="rob-destinos">' + r.destinos.map(d => '<div class="rob-no">' + d[0] + (d[1] ? '<small>' + d[1] + '</small>' : '') + '</div>').join('') + '</div></div>'
-      + '<div class="rob-pe"><span class="rob-selo">' + r.selo + '</span><span>' + (r.rotulo || (r.tipo === 'banco' ? 'Última checagem' : 'Última')) + ': <b>' + r.ultima + '</b></span><span>Próxima: <b>' + r.proxima + '</b> <span data-falta="' + r.ate + '"></span></span>' + (r.nota ? '<span>' + novEsc(r.nota) + '</span>' : '')
+      + '<div class="rob-pe"><span class="rob-selo">' + r.selo + '</span><span>' + (r.rotulo || (r.tipo === 'banco' ? 'Última checagem' : 'Última')) + ': <b>' + r.ultima + '</b></span>' + (r.tipo === 'avisobanco' || r.tipo === 'msgpulso' ? '' : '<span>Próxima: <b>' + r.proxima + '</b> <span data-falta="' + r.ate + '"></span></span>') + (r.nota ? '<span>' + novEsc(r.nota) + '</span>' : '')
       + (r.nivel === 'falha' ? '<button type="button" class="btn btn-sm" onclick="robVer(\'' + r.tipo + '\')">' + (robDetalhes.has(r.tipo) ? 'Fechar' : 'Ver o problema') + (r.falhas.length ? ' (' + r.falhas.length + ')' : '') + '</button>' : '')
       + (r.falhas.length && robDono() ? '<button type="button" class="btn btn-sm rob-ciente" onclick="robCiente(\'' + r.tipo + '\')">✓ Ciente</button>' : '') + '</div>' + robDetalhe(r)
       + '<div class="rob-barra"><b data-de="' + r.de + '" data-ate="' + r.ate + '"></b></div></div>';
