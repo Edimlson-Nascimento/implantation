@@ -1501,7 +1501,7 @@
 <div class="app-shell" id="app-shell" style="display:none;">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2027.01.01.5</span></span></div>
+      <div class="header-tag"><span class="ht-txt">Gestão de Implantação<span class="app-versao" id="app-versao" title="Versão do painel carregada neste navegador. Se estiver diferente da última, aperte Ctrl+F5.">v.2027.01.01.6</span></span></div>
       <img src="logo-intelipulse.png" alt="Intelipulse" class="sidebar-logo-img">
     </div>
     <div class="user-wrap" id="user-wrap">
@@ -15338,7 +15338,9 @@ function robVer(tipo) { if (robDetalhes.has(tipo)) robDetalhes.delete(tipo); els
 function robDetalhe(r) {
   if (r.nivel !== 'falha' || !robDetalhes.has(r.tipo)) return '';
   const linhas = r.falhas.map(f => '<li><b>' + robQuando(new Date(f.q)) + '</b> ' + novEsc(f.t) + (f.n > 1 ? ' (' + f.n + ' checagens seguidas)' : '') + '</li>').join('');
-  return '<div class="rob-detalhe">' + (linhas ? '<ul>' + linhas + '</ul>' : '<p>' + novEsc(r.nota || r.selo) + ' (já com o seu ciente, mas ainda não normalizou)</p>')
+  const ciente = Date.parse(((rob.marcas || {})[r.tipo] || {}).ciente);
+  const desde = ciente ? 'Falhas desde o ' + (robDono() ? 'seu ' : '') + 'ciente de ' + robQuando(new Date(ciente)) : 'Falhas desde ' + robQuando(new Date(ROB_INICIO));
+  return '<div class="rob-detalhe"><p style="margin:0 0 6px;color:var(--gray-text)">' + desde + '</p>' + (linhas ? '<ul>' + linhas + '</ul>' : '<p>' + novEsc(r.nota || r.selo) + ' (já com o seu ciente, mas ainda não normalizou)</p>')
     + (r.tipo === 'banco' ? '<button type="button" class="btn btn-sm" onclick="sbAbrir()">Abrir Saúde do banco</button>' : '') + '</div>';
 }
 async function robLer() {
@@ -15427,7 +15429,7 @@ function robHtml() {
     return '<div class="rob-card rob-' + r.nivel + '"><div class="rob-fluxo"><div class="rob-no">' + r.origem + '</div>' + lig('rob-entrada')
       + '<div class="rob-meio"' + (r.nivel === 'falha' ? ' role="button" tabindex="0" title="Ver o problema" onclick="robVer(\'' + r.tipo + '\')" onkeydown="if(event.key===\'Enter\')robVer(\'' + r.tipo + '\')"' : '') + '><span class="rob-balao">' + balao + '</span>' + robDesenho(r.tipo, r.nivel) + r.nome + '<small>' + r.freq + '</small></div>' + lig('rob-saida')
       + '<div class="rob-no">' + r.destino + (r.sub ? '<small>' + r.sub + '</small>' : '') + '</div></div>'
-      + '<div class="rob-pe"><span class="rob-selo">' + r.selo + '</span><span>Última: <b>' + r.ultima + '</b></span><span>Próxima: <b>' + r.proxima + '</b> <span data-falta="' + r.ate + '"></span></span>' + (r.nota ? '<span>' + novEsc(r.nota) + '</span>' : '')
+      + '<div class="rob-pe"><span class="rob-selo">' + r.selo + '</span><span>' + (r.tipo === 'banco' ? 'Última checagem' : 'Última') + ': <b>' + r.ultima + '</b></span><span>Próxima: <b>' + r.proxima + '</b> <span data-falta="' + r.ate + '"></span></span>' + (r.nota ? '<span>' + novEsc(r.nota) + '</span>' : '')
       + (r.nivel === 'falha' ? '<button type="button" class="btn btn-sm" onclick="robVer(\'' + r.tipo + '\')">' + (robDetalhes.has(r.tipo) ? 'Fechar' : 'Ver o problema') + (r.falhas.length ? ' (' + r.falhas.length + ')' : '') + '</button>' : '')
       + (r.falhas.length && robDono() ? '<button type="button" class="btn btn-sm rob-ciente" onclick="robCiente(\'' + r.tipo + '\')">✓ Ciente</button>' : '') + '</div>' + robDetalhe(r)
       + '<div class="rob-barra"><b data-de="' + r.de + '" data-ate="' + r.ate + '"></b></div></div>';
